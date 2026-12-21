@@ -593,6 +593,9 @@ def _nilai_pola(p, tegur=None):
     n_tekan, kilat = p.get('n_tekan') or 0, p.get('tekan_kilat') or 0
     if n_tekan >= POLA_MIN_KLIK and kilat / n_tekan >= 0.6:
         tambah(2, f'Tombol mouse ditekan-lepas secepat kilat (< 15 ms) di {kilat} dari {n_tekan} klik')
+    n_tombol, t_kilat = p.get('n_tombol') or 0, p.get('tombol_kilat') or 0
+    if n_tombol >= POLA_MIN_KLIK and t_kilat / n_tombol >= 0.6:
+        tambah(3, f'Tombol keyboard (Tab/Enter/panah) ditekan-lepas secepat kilat (< 15 ms) di {t_kilat} dari {n_tombol} tekanan')
     n_pos = p.get('n_pos') or 0
     persis = p.get('tengah_persis') or 0
     rms = p.get('rms_pos')

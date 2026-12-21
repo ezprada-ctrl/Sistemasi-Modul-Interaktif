@@ -2918,7 +2918,7 @@ function artDengarDok(doc, blockId){
   try{
     polaPasang(doc, blockId);
     const cek = function(){ setTimeout(tegurCek, 0); };
-    ['click','input','paste'].forEach(function(n){ doc.addEventListener(n, cek, { capture: true, passive: true }); });
+    ['click','input','paste','keyup'].forEach(function(n){ doc.addEventListener(n, cek, { capture: true, passive: true }); });
   }catch(e){}
   const tanda = function(){ artCallerBlock = blockId; artNoteActivity(blockId); };
   ['mousemove','mousedown','keydown','touchstart','wheel','scroll'].forEach(function(n){
@@ -3871,9 +3871,11 @@ const pola = {
   tidakTepercaya: 0,
   jenisPointer: '', gerak: 0, xAkhir: null, yAkhir: null, nPindah: 0, melompat: 0,
   tDown: 0, nTekan: 0, tekanKilat: 0, sumT: 0, sumT2: 0,
-  tKeyAkhir: 0, ketukan: 0, hurufMasuk: 0, hurufTanpaKetik: 0, tempel: 0, hurufTempel: 0
+  tKeyAkhir: 0, ketukan: 0, hurufMasuk: 0, hurufTanpaKetik: 0, tempel: 0, hurufTempel: 0,
+  /* tombol keyboard di luar isian (Tab/Enter/Spasi/panah) - AI yang cuma pakai keyboard */
+  kDown: null, nTombol: 0, tombolKilat: 0, nKlikKeyboard: 0
 };
-const POLA_TARGET = 'button,a,[role=button],[role=tab],[role=menuitem],summary,label,input,select,textarea,[onclick],[tabindex]';
+const POLA_TARGET = 'video,button,a,[role=button],[role=tab],[role=menuitem],summary,label,input,select,textarea,[onclick],[tabindex]';
 function polaEditable(el){
   if(!el) return false;
   if(el.isContentEditable) return true;
@@ -3947,7 +3949,19 @@ function polaPasang(sasaran, artBlok){
       if(!diArt && !polaKlikModul && !DEMO){ pola.tidakTepercaya++; pola.kotor = true; }
       return;
     }
-    if(e.detail === 0) return;      /* diaktifkan keyboard - gak punya posisi */
+    if(e.detail === 0){
+      /* Diaktifkan keyboard - gak punya posisi, tapi iramanya tetap dinilai:
+         AI yang cuma pakai Tab+Enter jangan sampai lolos dari sinyal jeda. */
+      pola.nKlikKeyboard++;
+      const nowK = performance.now();
+      if(pola.tKlikAkhir){
+        const j = nowK - pola.tKlikAkhir;
+        if(j > 0 && j < 30000){ pola.nJeda++; pola.sumJ += j; pola.sumJ2 += j * j; }
+      }
+      pola.tKlikAkhir = nowK;
+      pola.kotor = true;
+      return;
+    }
     const el = diArt ? polaElArt(e.target, artBlok) : (e.target && e.target.closest ? e.target.closest(POLA_TARGET) : null);
     if(!el) return;
     const r = el.getBoundingClientRect();
@@ -3983,6 +3997,24 @@ function polaPasang(sasaran, artBlok){
        (kode 229) dari keyboard virtual HP, kalau enggak semua peserta HP
        dianggap mengisi tanpa mengetik. */
     if(e.isTrusted && polaEditable(e.target)){ pola.tKeyAkhir = performance.now(); pola.ketukan++; }
+    /* Lama tombol ditahan di LUAR isian (Tab, Enter, Spasi, panah). Manusia
+       menahan tiap tombol puluhan milidetik; alat otomatis mengirim tekan-lepas
+       nyaris bersamaan. Tombol yang ditahan sampai berulang (e.repeat) dilewati. */
+    else if(e.isTrusted && !e.repeat && /^(Tab|Enter| |Spacebar|Arrow\w+|PageUp|PageDown|Home|End)$/.test(e.key)){
+      if(!pola.kDown) pola.kDown = {};
+      pola.kDown[e.code || e.key] = performance.now();
+    }
+  }, opt);
+  sasaran.addEventListener('keyup', function(e){
+    if(!e.isTrusted || !pola.kDown) return;
+    const k = e.code || e.key, t = pola.kDown[k];
+    if(!t) return;
+    delete pola.kDown[k];
+    const d = performance.now() - t;
+    if(d > 3000) return;
+    pola.nTombol++;
+    if(d < 15) pola.tombolKilat++;
+    pola.kotor = true;
   }, opt);
   sasaran.addEventListener('input', function(e){
     if(!e.isTrusted || !polaEditable(e.target)) return;
@@ -4031,7 +4063,10 @@ function polaKirim(paksa){
     huruf_masuk: pola.hurufMasuk,
     huruf_tanpa_ketik: pola.hurufTanpaKetik,
     tempel: pola.tempel,
-    huruf_tempel: pola.hurufTempel
+    huruf_tempel: pola.hurufTempel,
+    n_tombol: pola.nTombol,
+    tombol_kilat: pola.tombolKilat,
+    klik_keyboard: pola.nKlikKeyboard
   });
 }
 
@@ -4067,7 +4102,7 @@ function tegurSalinPola(){
 /* Cermin _nilai_pola, tapi atas selisih sejak patokan. Alasan dikirim sebagai
    KODE singkat, bukan kalimat: kode modul bisa dibaca peserta lewat "lihat
    sumber", jadi daftar sinyalnya jangan tertulis gamblang di sana. Arti kode:
-   w webdriver, t klik program, m kursor melompat, k klik kilat, p tepat di
+   w webdriver, t klik program, m kursor melompat, k klik kilat, b tombol keyboard kilat, p tepat di
    tengah, j jeda klik seragam, d teks tanpa diketik, c tempel.
    Irama verifikasi (tegurIrama): i1 tanpa tombol, i2 ketukan kurang,
    i3 terlalu cepat, i4 terlalu seragam, i5 tekan-lepas kilat. */
@@ -4082,6 +4117,9 @@ function tegurSkor(){
   const nPindah = d('nPindah');
   if(nPindah >= MIN && d('melompat') / nPindah >= 0.6){ skor += 2; alasan.push('m'); }
   if(nTekan >= MIN && d('tekanKilat') / nTekan >= 0.6){ skor += 2; alasan.push('k'); }
+  const nTombol = d('nTombol');
+  if(nTombol >= MIN && d('tombolKilat') / nTombol >= 0.6){ skor += 3; alasan.push('b'); }
+  if(navigator.webdriver && nTekan < 5 && d('nKlikKeyboard') >= 5){ skor += 3; alasan.push('w'); }
   const nPos = d('nPos');
   if(nPos >= MIN){
     const rms = Math.sqrt(d('sumR2') / nPos);
@@ -4240,6 +4278,7 @@ function tegurBind(){
   window.addEventListener('click', cek, { capture: true, passive: true });
   window.addEventListener('input', cek, { capture: true, passive: true });
   window.addEventListener('paste', cek, { capture: true, passive: true });
+  window.addEventListener('keyup', cek, { capture: true, passive: true });
   /* Jeda yang belum habis tetap berlaku walau modul dibuka ulang. */
   if(tegurAktif() && tegurMuat().jedaSampai > Date.now()) tegurTampil(tegurMuat(), null);
 }
