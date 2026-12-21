@@ -394,6 +394,14 @@ export interface ModuleData {
   // unopened interactive menus) with narrative tuned to how they did.
   // Requires trackActivity — without it there is no data to show at all.
   showRecap?: boolean;
+  // Nilai Aktivitas (0-100), dihitung server dari rekaman peserta. Tampil
+  // di jendela Rekap Aktivitas dan ditarik di Command Center.
+  // tampilkanCaraNilai: kotak "cara penilaian" di layar sampul.
+  tampilkanCaraNilai?: boolean;
+  // Bobot per jenis panel; kosong = bawaan (lihat BOBOT_NILAI_BAWAAN).
+  // Komponen yang panelnya tidak ada di modul otomatis dibuang & bobotnya
+  // dibagi ulang ke yang ada.
+  bobotAktivitas?: Partial<Record<KomponenNilai, number>>;
   // Fitur Co-creation: peserta bisa mencatat apa pun yang terbesit di tiap
   // slide materi, lalu meninjau semua catatannya dari satu menu (dan lompat
   // balik ke slide asalnya) - bahan rujukan waktu materinya dibahas klasikal
@@ -803,3 +811,13 @@ export function changeBlockType(block: Block, newType: BlockType): Block {
   const fresh = applyBlockText(newBlock(newType), text);
   return { ...fresh, id: block.id };
 }
+
+// Harus sama dengan BOBOT_BAWAAN di server/api/activity_store.py.
+export type KomponenNilai = 'halaman' | 'interaktif' | 'video' | 'articulate' | 'latihan' | 'refleksi';
+export const BOBOT_NILAI_BAWAAN: Record<KomponenNilai, number> = {
+  halaman: 20, interaktif: 15, video: 25, articulate: 25, latihan: 10, refleksi: 15,
+};
+export const LABEL_NILAI: Record<KomponenNilai, string> = {
+  halaman: 'Membaca halaman', interaktif: 'Menu interaktif', video: 'Video',
+  articulate: 'Articulate', latihan: 'Latihan singkat', refleksi: 'Refleksi',
+};

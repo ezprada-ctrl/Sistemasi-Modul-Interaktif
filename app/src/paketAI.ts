@@ -21,6 +21,7 @@ export interface BahanPaket {
   videoCsv: string;
   catatanCsv: string;
   refleksiCsv: string;
+  nilaiCsv: string;           // Nilai Aktivitas per peserta (ccNilai), termasuk rincian
   mentahCsv: string;
   jumlahSesi: number;
   jumlahPeserta: number;
@@ -85,13 +86,60 @@ bawah dan menyusun temuan yang bisa ditindaklanjuti oleh penyusun modul.
 6. **Isi catatan & refleksi peserta.** Kelompokkan isi tulisan peserta ke dalam
    tema-tema utama, sebutkan berapa peserta di tiap tema, dan kutip 1-2 contoh
    singkat. Tandai jawaban yang tampak ditempel atau sangat mirip antarpeserta.
-7. **Saran perbaikan modul.** Berdasarkan temuan 2-6, apa 3-5 perbaikan paling
+7. **Saran perbaikan modul.** Berdasarkan temuan 2-10, apa 3-5 perbaikan paling
    berdampak untuk modul ini? Urutkan dari yang paling penting.
+8. **Peta halaman.** Dari tabel B (dan \`slide_view\` di data mentah bila perlu),
+   golongkan setiap slide ke salah satu kategori berikut, lalu sajikan sebagai
+   tabel: Slide | Peserta yang membuka | Median menit aktif | % peserta
+   \`ditandai_cepat\` | Rata-rata kunjungan | Kategori | Alasan singkat.
+   - **Disukai**: waktu aktif wajar sampai lama, jarang \`ditandai_cepat\`, dan
+     dikunjungi ulang secara sukarela (kunjungan > 1 tanpa tanda bingung).
+   - **Dilewati**: banyak peserta \`ditandai_cepat\` atau waktu aktif jauh di
+     bawah slide lain.
+   - **Membingungkan**: waktu aktif sangat lama, banyak kunjungan ulang, dan
+     (bila ada) latihan singkat/kuis terkait sering salah.
+   - **Biasa**: tidak menonjol. Slide dengan sedikit peserta (n < 5) beri tanda
+     "data sedikit", jangan dikategorikan tegas.
+   Kategori ini tafsiran, bukan fakta: sebutkan angka yang mendasarinya.
+9. **Pola video.** Dari tabel C: (a) **titik lompat bersama**, yaitu rentang
+   menit:detik di \`titik_lompat\` yang tumpang-tindih pada banyak peserta (sebut
+   rentangnya dan jumlah peserta); (b) video yang paling sering **ditonton
+   ulang** (\`ditonton_ulang\` > 0); (c) berapa peserta yang **tontonan
+   pertamanya utuh** per video. Lompatan saat menonton ulang tidak dihitung
+   sebagai pelanggaran.
+10. **Nilai Aktivitas & peserta Perlu Ditinjau.** Dari tabel F:
+    - Ringkas sebaran Nilai Aktivitas (terendah, median, tertinggi, berapa
+      peserta di bawah 60) dan komponen mana yang paling sering menurunkannya
+      (lihat \`rincian_komponen\` dan \`pengurang\`).
+    - Daftar semua peserta yang \`perlu_ditinjau\` = YA, dalam tabel: Nama | NIP |
+      Nilai Aktivitas | Alasan (dari \`alasan_ditinjau\`, ditulis ulang dengan
+      bahasa awam) | Saran pengecekan. Ingat aturan 3: indikasi, bukan bukti.
+    - **JANGAN menghitung ulang Nilai Aktivitas.** Angka di tabel F adalah angka
+      resmi yang juga tampil di Command Center dan di layar peserta. Kalau
+      menurut Anda ada yang janggal, tulis sebagai catatan, angkanya tetap.
+    - Di akhir jawaban, siapkan **tabel siap tempel ke Excel** dalam satu blok
+      kode, kolom dipisah TAB, satu baris judul lalu satu baris per peserta,
+      tepat lima kolom berurutan: Nama, NIP, Modul, Nilai Aktivitas, Perlu
+      Ditinjau. NIP ditulis utuh (jangan dibulatkan atau diberi notasi
+      ilmiah). Perlu Ditinjau berisi "YA" atau kosong.
 
 ### Bentuk jawaban
 - Mulai dengan **3-5 kesimpulan utama** dalam poin singkat.
 - Lalu satu bagian per pertanyaan di atas, masing-masing dengan angka pendukung.
-- Akhiri dengan **batasan data** (apa yang tidak bisa disimpulkan dari data ini).
+- Akhiri dengan **batasan data** (apa yang tidak bisa disimpulkan dari data ini),
+  lalu tabel siap tempel ke Excel dari pertanyaan 10.
+
+### Istilah (pakai persis seperti ini, sama dengan yang tampil di modul dan Command Center)
+- **Nilai Aktivitas**: angka 0-100 per peserta per modul. Bukan nilai kuis.
+- **Komponen Nilai Aktivitas**: Membaca halaman, Menu interaktif, Menonton
+  video, Konten Articulate, Latihan singkat, Refleksi.
+- **Bonus**: tambahan +5 karena ikut menulis catatan bersama.
+- **Pengurang**: potongan karena memaksa lanjut padahal diingatkan, atau
+  ditegur karena terindikasi AI.
+- **Perlu Ditinjau**: tanda untuk penyelenggara (tidak ditampilkan ke peserta).
+- **Latihan singkat** = knowledge check (KC). **Catatan bersama** = catatan
+  co-creation. **Tontonan pertama**, **ditonton ulang**, **titik lompat**:
+  lihat kamus tabel C.
 
 ---
 
@@ -122,6 +170,14 @@ Satu baris = satu peserta x satu slide.
 Satu baris = satu peserta x satu video.
 - \`persen_terjauh\`: titik terjauh yang ditonton; \`dilewat\`: ada bagian yang
   dilompati; \`kecepatan_maks\`: kecepatan putar tertinggi.
+- \`tontonan_pertama_utuh\`: YA = tontonan pertama sampai ujung tanpa melompat.
+- \`ditonton_ulang\`: berapa kali video ditonton ulang SESUDAH tontonan pertama
+  selesai. Tanda positif (videonya dianggap layak ditonton lagi); lompatan di
+  tontonan ulang tidak dihitung sebagai pelanggaran.
+- \`titik_lompat\`: bagian yang dilompati di tontonan pertama, format
+  menit:detik (mis. "1:20-3:05"). Bagian yang sering dilompati banyak peserta
+  = kandidat bagian video yang membosankan.
+- \`durasi_video_menit\`: panjang video.
 
 ### D. Catatan co-creation
 Satu baris = satu catatan yang ditulis peserta pada slide tertentu.
@@ -129,7 +185,41 @@ Satu baris = satu catatan yang ditulis peserta pada slide tertentu.
 ### E. Jawaban refleksi
 Satu baris = satu jawaban peserta pada satu pertanyaan refleksi.
 
-### F. Data mentah (semua kejadian)
+### F. Nilai Aktivitas
+Satu baris = satu peserta (ber-NIP) x satu modul, semua sesinya digabung.
+Angka resmi; sama dengan tombol "Excel Nilai Aktivitas" dan tabel "Lihat
+Nilai Aktivitas" di Command Center. Jangan dihitung ulang.
+- \`nama\`, \`nip\`, \`modul\` (judul), \`slug\` (kode modul).
+- \`nilai_aktivitas\`: 0-100.
+- \`perlu_ditinjau\`: "YA" bila pola klik/ketikan terindikasi AI atau peserta
+  pernah ditegur modul; kosong bila tidak. Hanya untuk penyelenggara.
+- \`rincian_komponen\`: skor 0-100 tiap komponen beserta bobotnya, mis.
+  "Membaca halaman 85 (bobot 20%)". Bobot bawaan: Membaca halaman 20, Menu
+  interaktif 15, Menonton video 25, Konten Articulate 25, Latihan singkat 10,
+  Refleksi 15. Komponen yang tidak ada di modul dibuang dan bobotnya dibagi
+  ulang (jadi bobot di sini sudah disesuaikan), penyusun juga bisa mengubah
+  bobot per modul.
+  - Membaca halaman: porsi slide yang dibaca minimal separuh waktu baca wajar.
+  - Menu interaktif: porsi menu interaktif yang dibuka.
+  - Menonton video: rata-rata semua video modul, dari tontonan pertama
+    (bagian yang dilompati dikurangi, putar sangat cepat dipotong); ditonton
+    ulang +10.
+  - Konten Articulate: 100 hanya bila semua objek dicoba DAN konten selesai.
+  - Latihan singkat: porsi latihan yang dijawab (bukan benar-salahnya).
+  - Refleksi: terkirim = 100; sebagian besar ditempel = 50; isian rata-rata
+    kurang dari 5 kata = dikali 0,6.
+- \`bonus\`: +5 bila ikut menulis catatan bersama.
+- \`pengurang\`: mis. "-5 Memaksa lanjut padahal diingatkan (1 kali)" (−5 per
+  kali, maks −15) atau "-10 Ditegur karena terindikasi AI (1 kali)" (−10/−20/−30).
+- \`alasan_ditinjau\`: alasan teknis tanda Perlu Ditinjau.
+- Catatan: modul yang dibuat/di-export sebelum 21 Des 2026 belum mengirim
+  jumlah latihan, jumlah refleksi, dan waktu baca wajar per slide. Untuk modul
+  seperti itu Nilai Aktivitas dihitung dari komponen yang terekam saja, jadi
+  kurang akurat sampai modulnya di-export ulang. Sebutkan ini di batasan data
+  bila \`rincian_komponen\` tidak memuat Latihan singkat/Refleksi padahal modul
+  punya keduanya.
+
+### G. Data mentah (semua kejadian)
 Satu baris = satu kejadian, diurutkan per sesi. \`event_type\` menunjukkan
 jenisnya, rinciannya ada di kolom \`payload\` (JSON):
 - \`session_start\` / \`session_end\`: awal dan akhir sesi.
@@ -159,11 +249,12 @@ pola per jam, atau kaitan lama baca dengan jawaban kuis.
   bagian.push(`### C. Rincian per video\n\n${blok(b.videoCsv)}`);
   bagian.push(`### D. Catatan co-creation\n\n${blok(b.catatanCsv)}`);
   bagian.push(`### E. Jawaban refleksi\n\n${blok(b.refleksiCsv)}`);
+  bagian.push(`### F. Nilai Aktivitas\n\n${blok(b.nilaiCsv)}`);
   bagian.push(mentahMuat
-    ? `### F. Data mentah (semua kejadian)\n\n${blok(b.mentahCsv)}`
+    ? `### G. Data mentah (semua kejadian)\n\n${blok(b.mentahCsv)}`
     : b.mentahCsv
-      ? `### F. Data mentah (semua kejadian)\n\n_Data mentah terlalu besar untuk dimuat di berkas ini. Unduh "CSV mentah (semua event)" dari Command Center dan unggah bersama berkas ini bila analisis memerlukannya._`
-      : `### F. Data mentah (semua kejadian)\n\n_(tidak ada data)_`);
+      ? `### G. Data mentah (semua kejadian)\n\n_Data mentah terlalu besar untuk dimuat di berkas ini. Unduh "CSV mentah (semua event)" dari Command Center dan unggah bersama berkas ini bila analisis memerlukannya._`
+      : `### G. Data mentah (semua kejadian)\n\n_(tidak ada data)_`);
 
   return bagian.join('\n\n') + '\n';
 }

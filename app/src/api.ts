@@ -497,12 +497,28 @@ export interface RincianVideo {
   slide: number | ''; blok: string;
   persen_terjauh: number; dilewat: string; kecepatan_maks: number | '';
   total_video_di_modul: number | '';
+  durasi_video_menit: number | ''; tontonan_pertama_utuh: string;
+  ditonton_ulang: number | ''; titik_lompat: string;
 }
 export async function ccRincian(password: string, moduleSlug?: string): Promise<{
   slide: RincianSlide[]; video: RincianVideo[]; terpotong: boolean;
 }> {
   const d = await ccPost('rincian', { password, module_slug: moduleSlug || '' });
   return { slide: d.slide || [], video: d.video || [], terpotong: !!d.terpotong };
+}
+
+// Nilai Aktivitas (0-100) per peserta per modul. Lima kolom pertama = tarikan
+// inti untuk Excel (dikali 40%); sisanya rincian alasan angkanya.
+export interface NilaiAktivitasRow {
+  nama: string; nip: string; modul: string; slug: string;
+  nilai_aktivitas: number; perlu_ditinjau: string;
+  rincian_komponen: string; bonus: number | ''; pengurang: string; alasan_ditinjau: string;
+}
+export async function ccNilai(password: string, moduleSlug?: string): Promise<{
+  nilai: NilaiAktivitasRow[]; terpotong: boolean;
+}> {
+  const d = await ccPost('nilai', { password, module_slug: moduleSlug || '' });
+  return { nilai: d.nilai || [], terpotong: !!d.terpotong };
 }
 
 // Sesi yang ditandai "bukan peserta" (data uji penyusun).

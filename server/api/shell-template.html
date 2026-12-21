@@ -1341,6 +1341,28 @@ html.pv-restoring *,html.pv-restoring *::before,html.pv-restoring *::after{
 /* Tombol buka-lagi di slide Ringkasan — rekapnya bisa ditengok berkali-kali,
    bukan sekali lewat terus hilang. */
 .recap-reopen{margin-top:22px;}
+/* Nilai Aktivitas - kartu di Ringkasan Belajarmu */
+.nilai-kartu{border:1px solid var(--border);border-radius:14px;padding:16px 18px;margin-bottom:18px;background:var(--surface);}
+.nilai-angka{display:flex;align-items:baseline;gap:4px;color:var(--navy-ink);}
+.nilai-angka span{font-size:40px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;}
+.nilai-angka small{font-size:14px;font-weight:700;color:var(--text-faint);}
+.nilai-ket{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-faint);margin:4px 0 12px;}
+.nilai-kp{margin-top:8px;}
+.nilai-kp-atas{display:flex;justify-content:space-between;font-size:12.5px;color:var(--text-dim);}
+.nilai-kp-atas b{color:var(--navy-ink);font-variant-numeric:tabular-nums;}
+.nilai-kp-atas i{font-style:normal;color:var(--text-faint);}
+.nilai-kp-bar{height:6px;border-radius:3px;background:var(--surface-hover);margin-top:4px;overflow:hidden;}
+.nilai-kp-bar span{display:block;height:100%;border-radius:3px;}
+.nilai-tambahan{font-size:11.5px;color:var(--text-dim);margin-top:12px;line-height:1.9;}
+.nilai-tag{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.04em;padding:1px 7px;border-radius:999px;margin-right:4px;}
+.nilai-tag.plus{background:var(--green-soft);color:var(--green);}
+.nilai-tag.minus{background:var(--amber-soft);color:var(--amber);}
+/* Cara penilaian di sampul (sakelar penyusun) */
+.nilai-cara{position:relative;z-index:2;max-width:560px;margin:22px auto 0;text-align:left;font-size:12.5px;line-height:1.55;
+  background:rgba(0,0,0,.35);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:14px 16px;}
+.nilai-cara-judul{font-weight:800;margin-bottom:6px;}
+.nilai-cara ul{margin:0 0 8px;padding-left:18px;}
+.nilai-cara p{margin:0;opacity:.85;}
 @media(max-width:620px){
   .recap-panel{padding:22px 18px;}
   .recap-stat{flex:1 1 100%;}
@@ -2430,6 +2452,10 @@ const TOTAL_INTERAKTIF = __TOTAL_INTERAKTIF_JS__;
 // Articulate di Command Center - tanpa ini "0 selesai" gak bisa dibedain
 // antara peserta yang gak nyentuh dan modul yang emang gak punya paket.
 const TOTAL_ARTICULATE = __TOTAL_ARTICULATE_JS__;
+/* Nilai Aktivitas: {bobot:{halaman,interaktif,video,articulate,latihan,refleksi},
+   tampil_cara}. Rumusnya dihitung di SERVER (activity_store.nilai_aktivitas) -
+   modul cuma mengirim bobot & penyebutnya, dan menampilkan hasilnya. */
+const NILAI_CFG = __NILAI_CFG_JS__;
 // {sectionId: judul} HANYA buat section yang punya kuis. Dipakai narasi rekap
 // ("paling banyak gagal di Section B (Judulnya)") sekaligus penanda buat
 // backend bahwa modul ini emang punya kuis - modul tanpa kuis gak boleh
@@ -2474,6 +2500,85 @@ function artTotalObjek(){
     n += k.total;
   }
   return blok.size ? n : null;
+}
+
+/* ---------------- Nilai Aktivitas: penyebut & tampilan ----------------
+   Rumusnya ada di server (activity_store.nilai_aktivitas). Yang di sini cuma
+   (1) penyebut yang hanya diketahui modul, dikirim di session_start, dan
+   (2) tampilan: kotak "cara penilaian" di sampul (kalau penyusun
+   menyalakannya) dan kartu nilai di jendela Ringkasan Belajarmu. */
+const NILAI_LABEL = {
+  halaman: 'Membaca halaman', interaktif: 'Menu interaktif', video: 'Menonton video',
+  articulate: 'Konten Articulate', latihan: 'Latihan singkat', refleksi: 'Refleksi'
+};
+const NILAI_PENJELASAN = {
+  halaman: 'halaman dibaca dengan waktu yang wajar, bukan diklik lewat',
+  interaktif: 'menu yang perlu diklik (kartu, tab, alur) dibuka',
+  video: 'video ditonton utuh pada kecepatan wajar; menonton ulang menambah nilai',
+  articulate: 'semua objek di konten Articulate dicoba sampai selesai',
+  latihan: 'soal latihan singkat dijawab',
+  refleksi: 'refleksi dikirim dengan jawaban yang kamu ketik sendiri'
+};
+function nilaiTotalKc(){
+  return Object.keys(SLIDE_KC).reduce(function(n, k){ return n + (SLIDE_KC[k] || []).length; }, 0);
+}
+function nilaiTotalRefleksi(){
+  return Object.keys(SLIDES).reduce(function(n, k){ return n + ((SLIDES[k] || '').split('class="refl"').length - 1); }, 0);
+}
+/* {idBlok: jumlah objek bisa-diklik} - null untuk paket yang daftarnya tak diketahui. */
+function nilaiArtObjekBlok(){
+  const hasil = {};
+  Object.keys(SLIDE_ART).forEach(function(k){
+    SLIDE_ART[k].forEach(function(a){
+      const d = ART_KLIK && ART_KLIK[a.block];
+      hasil[a.block] = (d && d.total) || null;
+    });
+  });
+  return hasil;
+}
+/* Komponen yang ADA di modul ini + bobotnya sesudah dibagi ulang ke 100.
+   Harus sejalan dengan nilai_aktivitas() di server. */
+function nilaiKomponenAda(){
+  const ada = {
+    halaman: TOTAL_SLIDES > 0, interaktif: TOTAL_INTERAKTIF > 0, video: TOTAL_VIDEO > 0,
+    articulate: TOTAL_ARTICULATE > 0, latihan: nilaiTotalKc() > 0, refleksi: nilaiTotalRefleksi() > 0
+  };
+  const b = NILAI_CFG.bobot || {};
+  const kunci = Object.keys(NILAI_LABEL).filter(function(k){ return ada[k] && (b[k] || 0) > 0; });
+  const total = kunci.reduce(function(n, k){ return n + b[k]; }, 0);
+  return kunci.map(function(k){ return { kunci: k, bobot: total ? Math.round(b[k] * 1000 / total) / 10 : 0 }; });
+}
+function nilaiCaraHtml(){
+  if(!NILAI_CFG.tampil_cara || !TRACK_ACTIVITY) return '';
+  const k = nilaiKomponenAda();
+  if(!k.length) return '';
+  return `<div class="nilai-cara">
+    <div class="nilai-cara-judul">Cara Nilai Aktivitasmu dihitung (0–100)</div>
+    <ul>${k.map(function(x){ return `<li><b>${NILAI_LABEL[x.kunci]} (${x.bobot}%)</b>: ${NILAI_PENJELASAN[x.kunci]}</li>`; }).join('')}</ul>
+    <p>Yang dinilai kesungguhanmu, bukan lamanya. Menulis catatan bersama menambah nilai. Memaksa lanjut saat diingatkan membaca, atau terdeteksi dikerjakan AI, mengurangi nilai.</p>
+  </div>`;
+}
+function nilaiRecapHtml(n){
+  if(!n || !n.komponen || !n.komponen.length) return '';
+  const cara = !!NILAI_CFG.tampil_cara;
+  const baris = n.komponen.map(function(k){
+    const warna = k.skor >= 70 ? 'var(--green)' : 'var(--amber)';
+    return `<div class="nilai-kp">
+      <div class="nilai-kp-atas"><span>${recapEsc(k.label)}${cara ? ` <i>(${k.bobot}%)</i>` : ''}</span><b>${k.skor}</b></div>
+      <div class="nilai-kp-bar"><span style="width:${Math.max(0, Math.min(100, k.skor))}%;background:${warna}"></span></div>
+    </div>`;
+  }).join('');
+  /* Bonus & Pengurang ditampilkan berlabel, supaya angka akhir yang beda dari
+     skor komponen tetap bisa dipahami peserta sendiri. */
+  const tambahan = [];
+  if(n.bonus) tambahan.push(`<span class="nilai-tag plus">Bonus</span> +${n.bonus} karena ikut menulis catatan bersama`);
+  (n.pengurang || []).forEach(function(x){ tambahan.push(`<span class="nilai-tag minus">Pengurang</span> −${x.poin} karena ${recapEsc(x.alasan.charAt(0).toLowerCase() + x.alasan.slice(1))}`); });
+  return `<div class="nilai-kartu">
+    <div class="nilai-angka"><span>${n.nilai}</span><small>/100</small></div>
+    <div class="nilai-ket">Nilai Aktivitas</div>
+    ${baris}
+    ${tambahan.length ? `<div class="nilai-tambahan">${tambahan.join('<br>')}</div>` : ''}
+  </div>`;
 }
 
 /* ---------------- Quiz data ---------------- */
@@ -2842,9 +2947,11 @@ function artMarkDone(blockId, status){
       (Rise, atau gagal dibaca) pakai elemen interaktif HTML biasa, dan
       Command Center gak dapat penyebutnya.
 
-   Batas yang disadari: nonton video di dalam Storyline tanpa nyentuh apa pun
-   lebih dari ambang tetap berhenti dihitung - isi player-nya gak bisa
-   diandalkan buat disadap. */
+   4. Video/audio di dalam Storyline yang LAGI DIPUTAR dihitung aktif walau
+      peserta gak nyentuh apa pun (sejak 2026-12-21, lihat tandaMedia di
+      artDengarDok). Video yang dijeda lalu ditinggal tetap kena idle biasa.
+      Batasnya: cuma paket se-origin (yang dibungkus TEMPA) - sama dengan
+      semua penyadapan lain di sini. */
 const artTrack = {};   /* blockId -> {ms, t0, last, klik, objek:Set} selama slide ini terbuka */
 function artTrackOf(blockId){
   return artTrack[blockId] || (artTrack[blockId] = { ms: 0, t0: 0, last: 0, klik: 0, objek: new Set() });
@@ -2923,6 +3030,27 @@ function artDengarDok(doc, blockId){
   const tanda = function(){ artCallerBlock = blockId; artNoteActivity(blockId); };
   ['mousemove','mousedown','keydown','touchstart','wheel','scroll'].forEach(function(n){
     doc.addEventListener(n, tanda, { passive: true, capture: true });
+  });
+  /* Video/audio DI DALAM Storyline yang lagi diputar = peserta masih nonton,
+     walau gak nyentuh apa pun (dulu kena vonis idle di menit ke-4 - lihat
+     "Batas yang disadari" di atas). Event media gak naik (bubble), tapi tetap
+     lewat fase capture di dokumen, jadi satu pendengar di dokumen cukup buat
+     semua <video>/<audio> Storyline, termasuk yang baru dibuat belakangan.
+     timeupdate nembak ~4x per detik selama PLAYING dan berhenti begitu dijeda -
+     persis sinyal yang dibutuhkan. Dijarangkan ke tiap 5 detik biar murah.
+     Tab yang disembunyikan tetap gak dihitung: visibilitychange menutup slide-nya. */
+  let mediaTerakhir = 0;
+  const tandaMedia = function(e){
+    const m = e.target;
+    if(!m || m.paused) return;
+    const now = Date.now();
+    if(now - mediaTerakhir < 5000) return;
+    mediaTerakhir = now;
+    artCallerBlock = blockId;
+    artNoteActivity(blockId);
+  };
+  ['playing','timeupdate'].forEach(function(n){
+    doc.addEventListener(n, tandaMedia, { passive: true, capture: true });
   });
   /* Klik = tekan lalu lepas di objek yang SAMA. Sengaja pointerdown/up, bukan
      'click': pemutar yang membatalkan sentuhan (preventDefault di touchstart)
@@ -4305,6 +4433,11 @@ function actStart(){
     art_aktif: 2,
     /* penyebut "x/y klik objek" di Command Center (lihat artTotalObjek) */
     art_total_objek: artTotalObjek(),
+    /* Penyebut & bobot Nilai Aktivitas (2026-12-21). */
+    total_kc: nilaiTotalKc(),
+    total_refleksi: nilaiTotalRefleksi(),
+    art_objek_blok: nilaiArtObjekBlok(),
+    bobot: NILAI_CFG.bobot,
     /* Judul section berkuis ikut dikirim (kecil, cuma beberapa entri) karena
        rekap perlu nyebut "Section B (Judulnya)" DAN perlu tau modul ini punya
        kuis apa nggak. Judul SLIDE sengaja TIDAK ikut: jumlahnya gak terbatas
@@ -4501,7 +4634,10 @@ function actCloseSlide(){
   if(ms < 400) return;
   actEvent('slide_view', {
     key: m.key, label: m.label, kind: m.kind,
-    num: m.num, section: m.section, ms: ms
+    num: m.num, section: m.section, ms: ms,
+    /* Waktu baca wajar slide ini - server butuh ini buat komponen "Membaca
+       halaman" di Nilai Aktivitas (dulu ambangnya cuma hidup di modul). */
+    min: (m.kind === 'slide' && m.num != null && SLIDE_MIN_MS[m.num] != null) ? SLIDE_MIN_MS[m.num] : null
   });
 }
 
@@ -5030,6 +5166,7 @@ function renderHero(){
     <h1 class="hero-title">__HERO_TITLE_HTML__</h1>
     <p class="hero-desc">__HERO_DESC__</p>
     <button class="btn-primary" onclick="goNext()">Mulai Belajar →</button>
+    ${nilaiCaraHtml()}
   </div>`;
 }
 
@@ -5823,6 +5960,7 @@ function recapRender(d){
     <div class="recap-eyebrow">Ringkasan Belajarmu</div>
     <h2 class="recap-headline">${headline}</h2>
     <p class="recap-sub">${sapaan} catatan sesi belajarmu di modul ini. Cuma kamu yang lihat halaman ini.</p>
+    ${nilaiRecapHtml(d.nilai_aktivitas)}
     ${recapStatsHtml(d)}
     ${recapChartHtml(d)}
     ${poin}
@@ -5931,7 +6069,20 @@ function videoState(blockId){
   return window._videoProgress[blockId] || (window._videoProgress[blockId] = {
     furthest:0, duration:0, lastSent:-1, started:false, slide:null,
     maxRate:1, skipped:false, _lastCheckAt:null, _lastCurrentTime:null,
+    /* lompat: [[dari, sampai], ...] detik, wilayah BARU yang dilompati di
+       tontonan pertama. selesai: tontonan pertama sudah sampai ujung.
+       ulang: berapa kali ditonton ULANG sesudah selesai (dihitung begitu
+       tontonan ulangnya maju >= 20% durasi - geser-geser sebentar ke awal
+       gak dihitung). */
+    lompat:[], selesai:false, ulang:0, _ulangDari:null,
+    lastUlangSent:0, lastLompatSent:0,
   });
+}
+/* Detik -> "m:ss" buat daftar titik lompat yang dibaca manusia. */
+function videoJam(s){
+  s = Math.max(0, Math.round(s));
+  const m = Math.floor(s / 60), d = s % 60;
+  return m + ':' + (d < 10 ? '0' : '') + d;
 }
 /* `rate` cuma dipakai buat satu hal: bedain wilayah video yang MAJU (belum
    pernah dicapai) ditonton wajar, dipercepat, atau dilompatin sama sekali -
@@ -5960,6 +6111,10 @@ function videoTrackTime(blockId, currentTime, duration, rate){
       // pembanding kaku bakal salah tuduh video normal sebagai lompatan.
       if(majuVideo > wajar * 1.5 + 2){
         st.skipped = true;
+        /* Titik lompatnya ikut dicatat: dari wilayah terjauh yang sudah
+           ditonton sampai titik mendarat. Dibatasi 20 - cukup buat peta
+           "bagian mana yang dilewati", dan payload event dibatasi 8 KB. */
+        if(st.lompat.length < 20) st.lompat.push([Math.round(st.furthest), Math.round(currentTime)]);
       } else if(rate > 1.01 && rate > st.maxRate){
         // >1.01, bukan >1 persis - hindari rate 1.0000001 dari API
         // kebaca "dipercepat" padahal itu kecepatan normal.
@@ -5967,6 +6122,26 @@ function videoTrackTime(blockId, currentTime, duration, rate){
       }
     }
     st.furthest = currentTime;
+  }
+  /* Tontonan pertama dianggap sampai ujung kalau terjauhnya >= 95% durasi
+     (YouTube sering berhenti beberapa detik sebelum detik terakhir). */
+  if(!st.selesai && st.furthest >= duration * 0.95) st.selesai = true;
+  /* Tontonan ULANG: sudah selesai, lalu diputar lagi dari bagian awal
+     (mundur ke < 10% durasi dari posisi > 50%). Baru dihitung sesudah
+     tontonan ulang itu maju >= 20% durasi. Lompatan di tontonan ulang
+     sengaja TIDAK dicatat dan tidak menghukum - wilayahnya bukan wilayah
+     baru (currentTime <= furthest), jadi cabang di atas gak tersentuh. */
+  if(st.selesai && st._lastCurrentTime != null){
+    if(currentTime < duration * 0.1 && st._lastCurrentTime > duration * 0.5){
+      st._ulangDari = 0;   /* mulai menghitung detik yang BENAR-BENAR diputar */
+    } else if(st._ulangDari != null && st._lastCheckAt != null){
+      /* Cuma langkah maju sewajar kecepatan putar yang dihitung - geser
+         maju (seek) ke ujung bukan "menonton ulang". */
+      const langkah = currentTime - st._lastCurrentTime;
+      const batas = (Date.now() - st._lastCheckAt) / 1000 * (rate || 1) * 1.5 + 2;
+      if(langkah > 0 && langkah <= batas) st._ulangDari += langkah;
+      if(st._ulangDari >= duration * 0.2){ st.ulang++; st._ulangDari = null; }
+    }
   }
   st._lastCheckAt = Date.now();
   st._lastCurrentTime = currentTime;
@@ -5987,8 +6162,13 @@ function videoSendCheckpoint(blockId, ended){
   if(!st || !st.started || !st.duration) return;
   const raw = ended ? st.duration : st.furthest;
   const persen = Math.max(0, Math.min(100, Math.round(raw/st.duration*100)));
-  if(persen <= st.lastSent) return; // nilai ini (atau lebih tinggi) udah pernah kekirim
-  st.lastSent = persen;
+  /* Dikirim kalau ADA yang baru: persen naik, tontonan ulang bertambah, atau
+     titik lompat bertambah. Dulu cuma persen - tontonan ulang (persennya
+     sudah mentok 100) gak akan pernah kekirim. */
+  if(persen <= st.lastSent && st.ulang <= st.lastUlangSent && st.lompat.length <= st.lastLompatSent) return;
+  st.lastSent = Math.max(st.lastSent, persen);
+  st.lastUlangSent = st.ulang;
+  st.lastLompatSent = st.lompat.length;
   // slide ikut dikirim tiap checkpoint (bukan cuma sekali) - persen TERJAUH
   // per video baru diketahui backend-nya dari baris TERAKHIR yang menang
   // (lihat activity_store.py), jadi baris itu perlu bawa slide-nya sendiri.
@@ -5998,6 +6178,12 @@ function videoSendCheckpoint(blockId, ended){
     block: blockId, persen: persen, slide: st.slide,
     rate: st.maxRate > 1.01 ? Math.round(st.maxRate*100)/100 : null,
     skip: st.skipped || null,
+    /* Tiga isian baru (2026-12-21). Semuanya nilai KUMULATIF sesi ini, jadi
+       server cukup ambil yang terbesar/terpanjang - urutan baris gak penting. */
+    lompat: st.lompat.length ? st.lompat.map(function(p){ return videoJam(p[0]) + '-' + videoJam(p[1]); }) : null,
+    selesai: st.selesai || null,
+    ulang: st.ulang || null,
+    dur: Math.round(st.duration),
   });
 }
 /* Dipanggil dari goTo() SEBELUM slide yang lagi ditinggalkan diganti -
@@ -8179,6 +8365,18 @@ presDemoInit();
      per modul+NIP+blok: membuka ulang slide/modul menampilkan jawaban yang
      sudah terkunci. */
 var REFL_EVENT = 'reflection_submit';
+/* Huruf yang ditempel ke isian refleksi, per blok. Satu pendengar di dokumen
+   (fase capture) cukup untuk semua kotak isian refleksi, termasuk yang baru
+   dirender sesudah pindah slide. */
+var reflTempel = {};
+document.addEventListener('paste', function(e){
+  const t = e.target;
+  const root = t && t.closest ? t.closest('.refl') : null;
+  if(!root || !root.dataset.refl) return;
+  let n = 0;
+  try{ n = ((e.clipboardData || window.clipboardData).getData('text') || '').length; }catch(er){}
+  reflTempel[root.dataset.refl] = (reflTempel[root.dataset.refl] || 0) + n;
+}, true);
 
 function reflKey(bid){
   const id = state.identity || {};
@@ -8338,7 +8536,12 @@ function reflKirim(bid, root, jawaban){
       block: bid, sub: sub, slide: slide, judul_slide: judul,
       id: a.id, no: a.no, q: a.q, tipe: a.tipe, pilihan: a.pilihan, lainnya: a.lainnya, teks: a.teks });
   });
-  baris.push(reflBaris('reflection_submit', { block: bid, sub: sub, slide: slide, total: rec.jawaban.length }));
+  /* Rasio teks isian yang DITEMPEL (bukan diketik) - dipakai komponen
+     Refleksi di Nilai Aktivitas. 0 kalau tidak ada isian teks. */
+  const hurufIsian = rec.jawaban.reduce(function(n, a){ return n + (a.teks || '').length + (a.lainnya || '').length; }, 0);
+  const tempel = hurufIsian ? Math.min(1, (reflTempel[bid] || 0) / hurufIsian) : 0;
+  baris.push(reflBaris('reflection_submit', { block: bid, sub: sub, slide: slide, total: rec.jawaban.length,
+                                              tempel: Math.round(tempel * 100) / 100 }));
 
   const st = root.querySelector('.refl-status');
   const tombol = root.querySelector('.refl-submit');

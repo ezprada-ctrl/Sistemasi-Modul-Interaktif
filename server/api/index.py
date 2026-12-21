@@ -499,6 +499,23 @@ def api_activity_rincian():
         return jsonify({'error': str(e)}), 503
 
 
+@app.post('/api/activity/nilai')
+def api_activity_nilai():
+    """Nilai Aktivitas (0-100) per peserta per modul - lihat
+    activity_store.nilai_semua_peserta. `module_slug` opsional."""
+    data = request.get_json(silent=True) or {}
+    denied = _check_cc_password(data)
+    if denied:
+        return denied
+    try:
+        activity_store.reset_truncation()
+        slug = (data.get('module_slug') or '').strip() or None
+        return jsonify({'nilai': activity_store.nilai_semua_peserta(module_slug=slug),
+                        'terpotong': activity_store.was_truncated()})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 503
+
+
 @app.post('/api/activity/my-recap')
 def api_activity_my_recap():
     """Rekap belajar SATU peserta, dipanggil dari dalam modul yang lagi dia buka.

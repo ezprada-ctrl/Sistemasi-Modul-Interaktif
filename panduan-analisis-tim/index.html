@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panduan analisis aktivitas modul TEMPA</title>
+<meta name="claude:search" content="Panduan singkat untuk tim tentang cara menganalisis aktivitas peserta modul TEMPA dengan AI. Berisi langkah mengunduh Paket untuk AI dari Command Center, kalimat pembuka yang bisa disalin untuk Claude, ChatGPT, atau Gemini, kapan perlu skill analisis, dan tombol unduh skill versi 1.2.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a2540);--ink:light-dark(#0a2540,#eef6ff);--mut:light-dark(#46607a,#a9c3dc);--sea:#0a2540;--sky:#8fd3ff;--pink:#ff5c8a;--line:light-dark(#d7e3ee,#21456b);--card:light-dark(#f3f8fc,#0f3152)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+header{background:var(--sea);color:#fff;padding:44px 0 36px}
+header h1{font-weight:300;font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0 0 14px}
+header p{max-width:62ch;margin:0;color:#d6ecff}
+.jalur{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin-top:28px}
+.jalur div{background:#123a63;border-radius:10px;padding:18px}
+.jalur b{display:block;color:var(--sky);font-size:19px;margin-bottom:4px}
+.jalur div.utama{background:#fff;color:var(--sea)}.jalur div.utama b{color:var(--pink)}
+nav{border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:2}
+nav .wrap{display:flex;gap:18px;overflow-x:auto;padding-block:10px;white-space:nowrap}
+nav a{color:var(--mut);text-decoration:none;font-weight:600}nav a:hover{color:var(--pink)}
+@media(max-width:900px){nav{position:static}}
+section{padding:34px 0;border-bottom:1px solid var(--line)}
+h2{font-size:28px;line-height:1.15;margin:0 0 12px}
+p,li{max-width:70ch}
+ol.langkah{counter-reset:n;list-style:none;padding:0;display:grid;gap:12px}
+ol.langkah li{counter-increment:n;padding-left:46px;position:relative}
+ol.langkah li::before{content:counter(n);position:absolute;left:0;top:0;width:32px;height:32px;border-radius:50%;background:var(--sky);color:var(--sea);font-weight:700;display:grid;place-items:center}
+.kotak{background:var(--card);border-radius:10px;padding:16px 18px;position:relative}
+.kotak pre{margin:0;white-space:pre-wrap;font:14.5px/1.55 ui-monospace,Consolas,monospace}
+button{font:inherit;font-weight:600;min-height:44px;padding:0 18px;border-radius:8px;border:0;cursor:pointer;background:var(--pink);color:#fff}
+button.dua{background:transparent;color:var(--ink);border:2px solid var(--line)}
+button:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.baris{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
+.ket{color:var(--mut);font-size:14px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:600}
+.tip{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}
+.tip div{border-left:4px solid var(--sky);padding:4px 0 4px 14px}
+.tip b{display:block}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Analisis aktivitas modul cukup dengan satu berkas: Paket untuk AI</h1>
+<p>Unduh Paket dari Command Center, unggah ke AI pilihan Anda, tempel kalimat pembuka di bawah. Skill Claude hanya perlu untuk laporan resmi yang angkanya harus konsisten antarmodul.</p>
+<div class="jalur">
+<div class="utama"><b>Jalur utama: semua anggota</b>Paket untuk AI (.md) + Claude, ChatGPT, Gemini, atau AI lain. Tanpa pemasangan apa pun.</div>
+<div><b>Jalur laporan resmi</b>Paket untuk AI + skill analisis-aktivitas-modul v1.3 di Claude. Hitungan memakai skrip tetap, format laporan selalu sama.</div>
+</div>
+</div></header>
+
+<nav><div class="wrap"><a href="#unduh-paket">Unduh Paket</a><a href="#kalimat">Kalimat pembuka</a><a href="#ai-lain">ChatGPT &amp; Gemini</a><a href="#kapan">Kapan pakai skill</a><a href="#skill">Unduh skill v1.3</a></div></nav>
+
+<section id="unduh-paket"><div class="wrap">
+<h2>1. Unduh Paket untuk AI dari Command Center</h2>
+<ol class="langkah">
+<li>Buka Command Center TEMPA dan masuk dengan kata sandi penyelenggara.</li>
+<li>Pilih modul yang ingin dianalisis.</li>
+<li>Di tab <b>Sesi</b>, klik <b>Paket untuk AI (.md)</b>. Satu berkas berisi petunjuk analisis, kamus data, Nilai Aktivitas, dan semua tabel aktivitas.</li>
+<li>Kalau berkasnya menyebut "data mentah terlalu besar", unduh juga <b>CSV mentah (semua event)</b> dan unggah bersamaan.</li>
+</ol>
+<p class="ket">Butuh nilai untuk kertas kerja saja? Tab <b>Per Peserta</b> → <b>Excel Nilai Aktivitas</b> (5 kolom: Nama, NIP, Modul, Nilai Aktivitas, Perlu Ditinjau). Tidak perlu AI.</p>
+</div></section>
+
+<section id="kalimat"><div class="wrap">
+<h2>2. Kalimat pembuka, sama untuk AI apa pun</h2>
+<p>Unggah berkas Paket sebagai lampiran (jangan ditempel ke kotak chat), lalu kirim kalimat ini:</p>
+<div class="kotak"><pre id="prompt">Berkas terlampir adalah Paket untuk AI dari Command Center TEMPA. Kerjakan persis sesuai bagian "Petunjuk untuk AI" di dalamnya: jawab pertanyaan 1 sampai 10, pakai istilah di bagian "Istilah", jangan menghitung ulang Nilai Aktivitas, dan hitung semua angka lain langsung dari tabel (tunjukkan cara hitungnya bila diminta). Akhiri dengan tabel siap tempel ke Excel: Nama, NIP, Modul, Nilai Aktivitas, Perlu Ditinjau.</pre></div>
+<div class="baris"><button id="salin">Salin kalimat</button><span class="ket" id="salinKet" aria-live="polite"></span></div>
+</div></section>
+
+<section id="ai-lain"><div class="wrap">
+<h2>3. Kalau memakai ChatGPT, Gemini, atau AI lain</h2>
+<div class="tip">
+<div><b>Unggah sebagai berkas</b>Berkasnya bisa besar; ditempel ke kotak chat sering terpotong.</div>
+<div><b>ChatGPT: nyalakan analisis data</b>Supaya angka benar-benar dihitung, bukan dikira-kira.</div>
+<div><b>Nilai Aktivitas tetap sama</b>AI menyalin dari tabel, jadi angkanya sama dengan Command Center di AI mana pun.</div>
+<div><b>Cocokkan angka penting</b>Median waktu baca dan peta halaman dihitung AI sendiri; bisa sedikit beda antar-AI. Untuk laporan resmi, minta cara hitungnya atau pakai skill.</div>
+<div><b>Perlu Ditinjau = indikasi</b>Bukan bukti kecurangan. Jangan diteruskan ke peserta tanpa pengecekan.</div>
+</div>
+</div></section>
+
+<section id="kapan"><div class="wrap">
+<h2>4. Paket saja, atau Paket + skill?</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th></th><th>Paket untuk AI saja</th><th>Paket + skill v1.3</th></tr></thead>
+<tbody>
+<tr><td>Siapa yang bisa</td><td>Semua orang, AI apa pun</td><td>Claude dengan skill terpasang</td></tr>
+<tr><td>Hitungan</td><td>Dihitung AI; bisa sedikit beda tiap kali</td><td>Skrip tetap; konsisten antarmodul</td></tr>
+<tr><td>Bentuk laporan</td><td>Mengikuti petunjuk di Paket</td><td>Format tetap HASIL ANALISIS</td></tr>
+<tr><td>Cocok untuk</td><td>Analisis harian, cek cepat</td><td>Laporan resmi, perbandingan antarmodul</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section id="skill"><div class="wrap">
+<h2>5. Unduh skill analisis-aktivitas-modul v1.3</h2>
+<p>Hanya untuk Claude. Pilih satu sesuai tempat Anda memasangnya di claude.ai:</p>
+<div class="baris">
+<button data-f="analisis-aktivitas-modul-v1.3.zip">Unduh untuk menu Skills</button>
+<button class="dua" data-f="analisis-aktivitas-modul-v1.3-plugin.zip">Unduh untuk menu Plugins</button>
+</div>
+<p class="ket" id="unduhKet" aria-live="polite"></p>
+<ol class="langkah">
+<li>Di claude.ai buka <b>Settings</b> (atau <b>Customize</b>), lalu <b>Skills</b> atau <b>Plugins</b>.</li>
+<li>Kalau sudah ada analisis-aktivitas-modul versi lama, ganti atau hapus dulu supaya tidak ada dua yang menyala.</li>
+<li>Unggah ZIP, pastikan menyala. Judul skill harus tertulis <b>v1.3</b>.</li>
+<li>Di chat baru, unggah Paket untuk AI. Claude akan memakai skill ini otomatis.</li>
+</ol>
+<p class="ket">Skrip penghitungnya (aktivitas_modul.py v2.1) sudah ikut di dalam ZIP. Tidak perlu akses Project atau berkas tambahan.</p>
+</div></section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+{
+  const ket = document.getElementById('salinKet');
+  document.getElementById('salin').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(document.getElementById('prompt').textContent); ket.textContent = 'Tersalin.'; }
+    catch { ket.textContent = 'Gagal menyalin otomatis; blok teksnya lalu salin manual.'; }
+  });
+  const uk = document.getElementById('unduhKet');
+  let dl = null;
+  const siap = window.claude?.use ? window.claude.use('downloads').then(d => (dl = d)) : Promise.resolve(null);
+  for (const b of document.querySelectorAll('button[data-f]')) {
+    b.addEventListener('click', async () => {
+      const f = b.dataset.f;
+      try {
+        await siap;
+        if (!dl) { uk.textContent = 'Unduhan tidak tersedia di tampilan ini. Buka halaman ini langsung di claude.ai, atau minta berkasnya ke pengelola TEMPA.'; return; }
+        uk.textContent = 'Menyiapkan berkas...';
+        const skill = await (await fetch('SKILL.md')).text();
+        const skrip = await (await fetch('aktivitas_modul.py.txt')).text();
+        const z = new JSZip();
+        const akar = 'analisis-aktivitas-modul/';
+        if (f.includes('plugin')) {
+          z.file(akar + '.claude-plugin/plugin.json', await (await fetch('plugin.json')).text());
+          z.file(akar + 'skills/analisis-aktivitas-modul/SKILL.md', skill);
+          z.file(akar + 'skills/analisis-aktivitas-modul/scripts/aktivitas_modul.py', skrip);
+        } else {
+          z.file(akar + 'SKILL.md', skill);
+          z.file(akar + 'scripts/aktivitas_modul.py', skrip);
+        }
+        const data = await z.generateAsync({ type: 'blob' });
+        if (dl) { await dl.save({ filename: f, data }); uk.textContent = 'Berkas ' + f + ' disimpan.'; }
+        else { uk.textContent = 'Unduhan tidak tersedia di tampilan ini. Buka halaman ini langsung di claude.ai, atau minta berkasnya ke pengelola TEMPA.'; }
+      } catch (e) { uk.textContent = 'Unduhan dibatalkan atau gagal. Coba lagi.'; }
+    });
+  }
+}
+</script>
+</body>
+</html>

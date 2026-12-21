@@ -12,27 +12,27 @@
     "semantic_hash": "281f37d431b7f5ed241efd23c00ea694"
   },
   "app/src/App.tsx": {
-    "mtime": 1791865516.4595616,
-    "seen": 1791865665.294364,
-    "ast_hash": "6c9136e1ea83bce991c53672190fe02f",
+    "mtime": 1793287920.7857127,
+    "seen": 1793287952.832999,
+    "ast_hash": "fd72f15c7ced70c9340486468160beac",
     "semantic_hash": ""
   },
   "app/src/api.ts": {
-    "mtime": 1791430894.4649174,
-    "seen": 1791431247.5532446,
-    "ast_hash": "a892ce31769d41b4f7f162535e219432",
+    "mtime": 1797847441.744632,
+    "seen": 1797847481.136582,
+    "ast_hash": "9abc7968084ff12d48016065aaf6d245",
     "semantic_hash": ""
   },
   "app/src/components/BlockAddMenu.tsx": {
-    "mtime": 1791430565.2942102,
-    "seen": 1791431247.5532548,
-    "ast_hash": "f00be2cc8a00cfd92b741cf9eafbdc68",
+    "mtime": 1793094736.0304694,
+    "seen": 1793094874.9736288,
+    "ast_hash": "3bfa94b8c85b8745a4e6cab4d47607b2",
     "semantic_hash": ""
   },
   "app/src/components/BlockEditor.tsx": {
-    "mtime": 1791771549.3025792,
-    "seen": 1791771594.4190154,
-    "ast_hash": "6e0c7e335b32270aeef7735e5161a184",
+    "mtime": 1793094736.091179,
+    "seen": 1793094874.97363,
+    "ast_hash": "eb78cf148affa52ea2a2dad88b6bfa50",
     "semantic_hash": ""
   },
   "app/src/components/BlockPreview.tsx": {
@@ -42,22 +42,22 @@
     "semantic_hash": ""
   },
   "app/src/components/Canvas.tsx": {
-    "mtime": 1789110616.672286,
-    "seen": 1789551131.6447055,
-    "ast_hash": "81276da5d2e5e695f1179e2282d1fe01",
-    "semantic_hash": "81276da5d2e5e695f1179e2282d1fe01"
+    "mtime": 1793287719.7303455,
+    "seen": 1793287952.8340068,
+    "ast_hash": "4b1f8fe96052eeeca104b04b7e3c4c33",
+    "semantic_hash": ""
   },
   "app/src/components/CommandCenter.tsx": {
-    "mtime": 1791445176.311774,
-    "seen": 1791445440.9635916,
-    "ast_hash": "e2f2f10c5335eec8d4e5cbfd0c62c24c",
+    "mtime": 1797848050.2174053,
+    "seen": 1797848315.4334912,
+    "ast_hash": "c0ca4430536e93db13b2e574cabaa0fd",
     "semantic_hash": ""
   },
   "app/src/components/CoverForm.tsx": {
-    "mtime": 1789369537.0164156,
-    "seen": 1789551131.6447082,
-    "ast_hash": "b01d35da1c8dc0faa3eceb3c979ecf76",
-    "semantic_hash": "b01d35da1c8dc0faa3eceb3c979ecf76"
+    "mtime": 1797847010.614114,
+    "seen": 1797847077.280021,
+    "ast_hash": "bf35ceb5326704f813af8f803194ad08",
+    "semantic_hash": ""
   },
   "app/src/components/EmojiPicker.tsx": {
     "mtime": 1788854164.414922,
@@ -72,9 +72,9 @@
     "semantic_hash": "809b02770547b1c3edc99e954e7089bc"
   },
   "app/src/components/PreviewExport.tsx": {
-    "mtime": 1790825490.191936,
-    "seen": 1790825515.9685807,
-    "ast_hash": "9b18fd52643cfe683a3b07349c1bcf94",
+    "mtime": 1793286813.0680768,
+    "seen": 1793287187.6925137,
+    "ast_hash": "d35180656e2d92cd70d9a586f3ca9ddc",
     "semantic_hash": ""
   },
   "app/src/components/QuizBuilder.tsx": {
@@ -84,10 +84,10 @@
     "semantic_hash": ""
   },
   "app/src/components/SlideBank.tsx": {
-    "mtime": 1788257703.1305437,
-    "seen": 1789551131.6447167,
-    "ast_hash": "ea82ac5705c14697e756591a5965ab0c",
-    "semantic_hash": "ea82ac5705c14697e756591a5965ab0c"
+    "mtime": 1793287731.3775182,
+    "seen": 1793287952.8349087,
+    "ast_hash": "2035a9d21029477cdbfc185e6bab5222",
+    "semantic_hash": ""
   },
   "app/src/components/SlidePreview.tsx": {
     "mtime": 1789118656.4294598,
@@ -96,10 +96,10 @@
     "semantic_hash": "6760cc2a835029500735c8b5ddf36d9a"
   },
   "app/src/demoActivityData.ts": {
-    "mtime": 1789540935.867261,
-    "seen": 1789551131.6447191,
-    "ast_hash": "afc478c0165d6659e618a0017ff3a860",
-    "semantic_hash": "afc478c0165d6659e618a0017ff3a860"
+    "mtime": 1794303103.5991006,
+    "seen": 1794304543.4799304,
+    "ast_hash": "de752300dd049ad0dd5531ccf85d548e",
+    "semantic_hash": ""
   },
   "app/src/emojiData.ts": {
     "mtime": 1788851336.8308914,
@@ -132,9 +132,9 @@
     "semantic_hash": "0c2e9d7860102cadd11a3c82a33979b5"
   },
   "app/src/types.ts": {
-    "mtime": 1791542050.2997885,
-    "seen": 1791542256.897908,
-    "ast_hash": "314b2a6cdf291b771042ee0708204f88",
+    "mtime": 1797847007.1256447,
+    "seen": 1797847077.2819993,
+    "ast_hash": "ada096139ac430c7342b2f1d594ff522",
     "semantic_hash": ""
   },
   "app/src/vite-env.d.ts": {
@@ -168,9 +168,9 @@
     "semantic_hash": "6ba274d800e7f354da38fdf4e21466e7"
   },
   "server/api/activity_store.py": {
-    "mtime": 1791444707.328071,
-    "seen": 1791445440.9636126,
-    "ast_hash": "f5a52c8ad2439f2e49d85fa8ee579e2a",
+    "mtime": 1797847420.6055093,
+    "seen": 1797847481.1410728,
+    "ast_hash": "b74b7b744d94599724441f73ec0b99cc",
     "semantic_hash": ""
   },
   "server/api/draft_store.py": {
@@ -180,15 +180,15 @@
     "semantic_hash": ""
   },
   "server/api/generator.py": {
-    "mtime": 1791771533.8927433,
-    "seen": 1791771594.4190416,
-    "ast_hash": "07268fbc2e2f68924fac5ec681ed7aeb",
+    "mtime": 1797846942.775293,
+    "seen": 1797847077.2826042,
+    "ast_hash": "d7c7b1f7c7052b4aeeca9f95a91e459a",
     "semantic_hash": ""
   },
   "server/api/index.py": {
-    "mtime": 1791430853.931964,
-    "seen": 1791431247.553288,
-    "ast_hash": "26e96b4bafd2188524ed1be2490eeb35",
+    "mtime": 1797847420.6065092,
+    "seen": 1797847481.141233,
+    "ast_hash": "27a1b2075937c5c2700b057207d6ced1",
     "semantic_hash": ""
   },
   "server/api/pptx_extract.py": {
@@ -240,10 +240,10 @@
     "semantic_hash": "7f2cdb60eabbffaabf1373d7c40446b7"
   },
   "Panduan-Fitur-Template-Modul-Ikram.html": {
-    "mtime": 1788404641.8480833,
-    "seen": 1789551131.6447587,
-    "ast_hash": "b89cb96649152a8a1c8046507f71ae14",
-    "semantic_hash": "b89cb96649152a8a1c8046507f71ae14"
+    "mtime": 1793094736.624882,
+    "seen": 1793094874.9736822,
+    "ast_hash": "8e15bcf76ce41ba939ff9c93517b87c5",
+    "semantic_hash": ""
   },
   "Template-Modul-Ikram-Source-Code.html": {
     "mtime": 1788771940.7075498,
@@ -276,9 +276,9 @@
     "semantic_hash": "5cb4ab30db789846a50f7aff6a473b08"
   },
   "server/api/shell-template.html": {
-    "mtime": 1791865367.3208847,
-    "seen": 1791865665.2944202,
-    "ast_hash": "a979bc9867b3a7e979ada88e5b65f6af",
+    "mtime": 1797847337.358502,
+    "seen": 1797847481.1470034,
+    "ast_hash": "78afa35bd7206d56179266df34ce7b72",
     "semantic_hash": ""
   },
   "server/requirements.txt": {
@@ -319,21 +319,21 @@
   },
   ".claude/settings.json": {
     "mtime": 1787022108.759704,
-    "seen": 1792274626.3166282,
-    "ast_hash": "095c71e3ebb04d33915f4e0bbdb50ded",
+    "seen": 1797836606.5966663,
+    "ast_hash": "",
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1788772563.3817375,
-    "seen": 1789551131.6447575,
-    "ast_hash": "87697e34cdc623d00bdecdd5b741d64d",
-    "semantic_hash": "87697e34cdc623d00bdecdd5b741d64d"
+    "mtime": 1797826345.8936555,
+    "seen": 1797826354.172876,
+    "ast_hash": "1fa30720b6780ff2fcd038422e95323d",
+    "semantic_hash": ""
   },
   "app/src/scormZip.ts": {
-    "mtime": 1788748145.2255993,
-    "seen": 1789551131.64473,
-    "ast_hash": "944a6ecbd91a97e20a56f61ab0776710",
-    "semantic_hash": "944a6ecbd91a97e20a56f61ab0776710"
+    "mtime": 1793153553.2020977,
+    "seen": 1793154368.9867032,
+    "ast_hash": "2cba4cf760e4c379d62bbfab9b8a72a0",
+    "semantic_hash": ""
   },
   "server/api/r2.py": {
     "mtime": 1790826842.784859,
@@ -354,9 +354,9 @@
     "semantic_hash": "d54c3dd4bd5b09a5cb5362dc728da9d8"
   },
   ".claude/launch.json": {
-    "mtime": 1791877500.7311747,
-    "seen": 1792274626.3166234,
-    "ast_hash": "4a2296291f92a28457062bfe47f94fef",
+    "mtime": 1797823042.7150033,
+    "seen": 1797836606.5966587,
+    "ast_hash": "",
     "semantic_hash": ""
   },
   "tools/build_source_printout.py": {
@@ -378,9 +378,9 @@
     "semantic_hash": "56557de0621fc256d5e1661ff0f311bf"
   },
   "app/src/demoSteps.ts": {
-    "mtime": 1791865367.3158443,
-    "seen": 1791865665.2943895,
-    "ast_hash": "6033344e7e1f9d77713411311aa4f6c1",
+    "mtime": 1793094736.353549,
+    "seen": 1793094874.9736464,
+    "ast_hash": "e99237011c602618840c95e368294c25",
     "semantic_hash": ""
   },
   "app/src/builderDemo/engine.ts": {
@@ -414,9 +414,9 @@
     "semantic_hash": "0915c79105588b7823e83b50f61eb82f"
   },
   "app/src/builderDemo/blokTur.ts": {
-    "mtime": 1791877414.7961235,
-    "seen": 1791877742.2480264,
-    "ast_hash": "9aa26ce71038d184c430a80fdf618330",
+    "mtime": 1793094736.4094613,
+    "seen": 1793094874.9736223,
+    "ast_hash": "7dc01b92235975bde00d3baa0de70ff1",
     "semantic_hash": ""
   },
   "app/src/builderDemo/status.ts": {
@@ -432,9 +432,9 @@
     "semantic_hash": "8ab90f73d93f560889a21929096262ab"
   },
   "app/src/components/PaketExportDialog.tsx": {
-    "mtime": 1789973816.2615173,
-    "seen": 1789975353.3861706,
-    "ast_hash": "8316d59b1ddca3d3a3c7f72012e60ea2",
+    "mtime": 1793286813.0680768,
+    "seen": 1793287187.6924264,
+    "ast_hash": "96cf63b6e9403d6f1bbdada89fd924c0",
     "semantic_hash": ""
   },
   "app/src/paket/paketExport.ts": {
@@ -456,15 +456,15 @@
     "semantic_hash": "a3c48600b177e37232c9fd56f88581d0"
   },
   "mockups/penyarangan-blok.html": {
-    "mtime": 1789963734.2567637,
-    "seen": 1789964424.0531888,
-    "ast_hash": "338c506de1b7326d5893de29f8f630c9",
+    "mtime": 1793094790.823795,
+    "seen": 1793094874.9736912,
+    "ast_hash": "662c4dc0000d467a798110ad59d954ad",
     "semantic_hash": ""
   },
   "app/src/components/PanduanBaca.tsx": {
-    "mtime": 1790263760.66372,
-    "seen": 1790263811.072285,
-    "ast_hash": "68556afe3dcb07d3fcb76796a661b4ad",
+    "mtime": 1793286813.071298,
+    "seen": 1793287187.6924279,
+    "ast_hash": "04992d0fffc5fd8b4195e13065d44851",
     "semantic_hash": ""
   },
   "app/src/components/PanduanTabel.tsx": {
@@ -474,15 +474,15 @@
     "semantic_hash": ""
   },
   "app/src/components/ccTabel.tsx": {
-    "mtime": 1790262651.1986043,
-    "seen": 1790263005.701102,
-    "ast_hash": "6f3bc170694c4be750dd6d6a1e4537c9",
+    "mtime": 1794278539.9729555,
+    "seen": 1794304543.4799287,
+    "ast_hash": "6a9aa6c0c188c0904eb39eacc10437f2",
     "semantic_hash": ""
   },
   "app/src/components/RefleksiPanel.tsx": {
-    "mtime": 1791445176.311774,
-    "seen": 1791445440.9635994,
-    "ast_hash": "984ac55dc9bf5f0d06220a7311b3dcd7",
+    "mtime": 1793286813.0680768,
+    "seen": 1793287187.6925948,
+    "ast_hash": "5f6f6e428792f6fa6a4b3f0aa0f3725c",
     "semantic_hash": ""
   },
   "app/src/xlsx.ts": {
@@ -505,8 +505,8 @@
   },
   "Simulasi-Refleksi.json": {
     "mtime": 1791446018.2863493,
-    "seen": 1792274626.3166306,
-    "ast_hash": "d629a51f8c0909bbfd4afd436c8b34a7",
+    "seen": 1797836606.5966702,
+    "ast_hash": "",
     "semantic_hash": ""
   },
   "app/src/builderDemo/petaMateri.html": {
@@ -516,9 +516,9 @@
     "semantic_hash": ""
   },
   "video-promosi/alat/ambil-aset.mjs": {
-    "mtime": 1792272304.7331805,
-    "seen": 1792274626.3215513,
-    "ast_hash": "128b7c5ae798e16053678ce903d8bcdd",
+    "mtime": 1794303731.9022784,
+    "seen": 1794304543.4823096,
+    "ast_hash": "94de2885eb309ca6366116339ff39279",
     "semantic_hash": ""
   },
   "video-promosi/alat/ambil-karya.mjs": {
@@ -540,93 +540,93 @@
     "semantic_hash": ""
   },
   "video-promosi/Storyboard_Video_TEMPA.md": {
-    "mtime": 1792378333.4325252,
-    "seen": 1792378336.6198199,
-    "ast_hash": "0911ccbfa4cdb11607378261001d7238",
+    "mtime": 1794377063.5215394,
+    "seen": 1797823242.152016,
+    "ast_hash": "0cd861f478a53fa72280b1efb54ccc4d",
     "semantic_hash": ""
   },
   "video-promosi/panjang.html": {
-    "mtime": 1792378311.779708,
-    "seen": 1792378336.6198237,
-    "ast_hash": "780ca4f36ab8148c89cbe69b67956bac",
+    "mtime": 1794377063.3695028,
+    "seen": 1797823242.152018,
+    "ast_hash": "8e38f14b7ac3de2d0aae62d61b0b3218",
     "semantic_hash": ""
   },
   "video-promosi/aset/beranda-gelap.jpg": {
-    "mtime": 1792272388.3552163,
-    "seen": 1792274626.3231456,
-    "ast_hash": "0193d7a46ebdd4153a2dba4174ca7159",
+    "mtime": 1794303816.672137,
+    "seen": 1794304543.484873,
+    "ast_hash": "42d0cd970ada425aeb75f5f2a6fdc84c",
     "semantic_hash": ""
   },
   "video-promosi/aset/beranda.jpg": {
-    "mtime": 1792272151.683072,
-    "seen": 1792274626.3231466,
-    "ast_hash": "5818d62b801d43db3991da17d6e23355",
+    "mtime": 1794303519.8714538,
+    "seen": 1794304543.484874,
+    "ast_hash": "3ed875f14e290655f875978e2cf4bc5a",
     "semantic_hash": ""
   },
   "video-promosi/aset/cc-cara-baca.jpg": {
-    "mtime": 1792272384.6979003,
-    "seen": 1792274626.3231475,
-    "ast_hash": "a7ace415166f348901b9a9bc2c02a038",
+    "mtime": 1794303607.59482,
+    "seen": 1794304543.4848754,
+    "ast_hash": "8b4d7be9835622d233b1c82f82c0406b",
     "semantic_hash": ""
   },
   "video-promosi/aset/cc-cocreation.jpg": {
-    "mtime": 1792272382.1347773,
-    "seen": 1792274626.323148,
-    "ast_hash": "0fd757b66269b46698fc7534b2ca1b41",
+    "mtime": 1794303604.996678,
+    "seen": 1794304543.4848766,
+    "ast_hash": "7f4e99057fd5252941248748cd929f7a",
     "semantic_hash": ""
   },
   "video-promosi/aset/cc-contoh-atas.jpg": {
-    "mtime": 1792272262.6035924,
-    "seen": 1792274626.3231487,
-    "ast_hash": "a397a6421cbfb7e581ca1126593e1f8e",
+    "mtime": 1794303587.0614793,
+    "seen": 1794304543.4848778,
+    "ast_hash": "df2785ec67bf946e712b53d60a895012",
     "semantic_hash": ""
   },
   "video-promosi/aset/cc-kunci.jpg": {
-    "mtime": 1792272260.0487945,
-    "seen": 1792274626.3231492,
-    "ast_hash": "b437cd5a7dbc7f22a049de933d45819b",
+    "mtime": 1794303584.5037227,
+    "seen": 1794304543.484879,
+    "ast_hash": "c3587505f4409a2adaf10ff9b0249b8b",
     "semantic_hash": ""
   },
   "video-promosi/aset/cc-modul-ringkasan.jpg": {
-    "mtime": 1792272265.8659542,
-    "seen": 1792274626.32315,
-    "ast_hash": "ab2006895d69ae4d76b6b01c88924bca",
+    "mtime": 1794303590.3664873,
+    "seen": 1794304543.4848802,
+    "ast_hash": "111e6932c7cbfafe781d789100e9a1f9",
     "semantic_hash": ""
   },
   "video-promosi/aset/cc-peringatan.jpg": {
-    "mtime": 1792272267.8686147,
-    "seen": 1792274626.3231506,
-    "ast_hash": "d930029664e5cca43dd18c573e271ce3",
+    "mtime": 1794303592.3966963,
+    "seen": 1794304543.4848812,
+    "ast_hash": "8fc6cf6679b6bdabd206b62d309721bd",
     "semantic_hash": ""
   },
   "video-promosi/aset/cc-peserta-tabel.jpg": {
-    "mtime": 1792272377.8784714,
-    "seen": 1792274626.3231514,
-    "ast_hash": "595a40e0aab1f1d0b123406f295338e9",
+    "mtime": 1794303599.9411986,
+    "seen": 1794304543.484882,
+    "ast_hash": "e8cccb3c1fb0b51415ecefddcab11d7b",
     "semantic_hash": ""
   },
   "video-promosi/aset/cc-peserta.jpg": {
-    "mtime": 1792272377.1151693,
-    "seen": 1792274626.3231516,
-    "ast_hash": "f45424c57ed704a49dbd28b074d55bde",
+    "mtime": 1794303599.1754887,
+    "seen": 1794304543.4848833,
+    "ast_hash": "c0753a480e93d5d0cf6b3121c245a196",
     "semantic_hash": ""
   },
   "video-promosi/aset/cc-tabel.jpg": {
-    "mtime": 1792272266.6180298,
-    "seen": 1792274626.3231523,
-    "ast_hash": "bedbd30240db8c6c1b05aeb5973f5d1d",
+    "mtime": 1794303591.1280081,
+    "seen": 1794304543.4848855,
+    "ast_hash": "a1826b0cfaad5e51cf28c8e10ec662b9",
     "semantic_hash": ""
   },
   "video-promosi/aset/cc-video.jpg": {
-    "mtime": 1792272269.7387388,
-    "seen": 1792274626.3231528,
-    "ast_hash": "e23f06088c030b02cd24052ec4260656",
+    "mtime": 1794303594.6753366,
+    "seen": 1794304543.4848862,
+    "ast_hash": "159c16f3b2c947c3580ee48af26705c2",
     "semantic_hash": ""
   },
   "video-promosi/aset/import-hasil.jpg": {
-    "mtime": 1792272165.2860818,
-    "seen": 1792274626.3231535,
-    "ast_hash": "4edacc8e19a9f72d471ab09d6c6edf86",
+    "mtime": 1794303531.4821367,
+    "seen": 1794304543.4900544,
+    "ast_hash": "074f6e39fc37b6b34aad5def8b2a6bdf",
     "semantic_hash": ""
   },
   "video-promosi/aset/karya-akordeon-1.jpg": {
@@ -762,9 +762,9 @@
     "semantic_hash": ""
   },
   "video-promosi/aset/kuis.jpg": {
-    "mtime": 1792272247.8912468,
-    "seen": 1792274626.323167,
-    "ast_hash": "a9f8521c28b394fd139614ee82fcb444",
+    "mtime": 1794303572.3043222,
+    "seen": 1794304543.492363,
+    "ast_hash": "f3d7087fc76328084f8aae860032de1a",
     "semantic_hash": ""
   },
   "video-promosi/aset/logo-1.png": {
@@ -798,44 +798,44 @@
     "semantic_hash": ""
   },
   "video-promosi/aset/preview.jpg": {
-    "mtime": 1792272258.5070348,
-    "seen": 1792274626.3231707,
-    "ast_hash": "22fea4013b710566aec00479261e85cf",
+    "mtime": 1794303582.9465609,
+    "seen": 1794304543.4939218,
+    "ast_hash": "6bcceed7b5ec92b45ebf94a60895156b",
     "semantic_hash": ""
   },
   "video-promosi/aset/susun-edit.jpg": {
-    "mtime": 1792272219.0829651,
-    "seen": 1792274626.323171,
-    "ast_hash": "67146eca84b0962eed0a451f906b0002",
+    "mtime": 1794303543.4322238,
+    "seen": 1794304543.4939234,
+    "ast_hash": "2b971e3de9d2e2c711b6a714e8374337",
     "semantic_hash": ""
   },
   "video-promosi/aset/susun-kanvas.jpg": {
-    "mtime": 1792272324.0748482,
-    "seen": 1792274626.3231716,
-    "ast_hash": "bdf6c5fff2d8cc05100a0fa2d82ac275",
+    "mtime": 1794303535.0795538,
+    "seen": 1794304543.4939244,
+    "ast_hash": "8e23f460d76d3a48b9598e6851b421e6",
     "semantic_hash": ""
   },
   "video-promosi/aset/tema-biru.jpg": {
-    "mtime": 1792272233.0255356,
-    "seen": 1792274626.323172,
-    "ast_hash": "7295d4f3b153efbe317bf0cdf39fecf3",
+    "mtime": 1794303557.4087374,
+    "seen": 1794304543.4939253,
+    "ast_hash": "e82758c3d47094d38bee1eb525d61fe2",
     "semantic_hash": ""
   },
   "video-promosi/aset/tema-emas.jpg": {
-    "mtime": 1792272226.9597151,
-    "seen": 1792274626.3231726,
-    "ast_hash": "ec150bda4b2e3b224131266d93d98819",
+    "mtime": 1794303551.3386033,
+    "seen": 1794304543.4939263,
+    "ast_hash": "d747bb72d1a50bd3930a9ad323f0ff50",
     "semantic_hash": ""
   },
   "video-promosi/aset/tema-rekam.jpg": {
-    "mtime": 1792272242.6155362,
-    "seen": 1792274626.323173,
-    "ast_hash": "b1aa6e24f8c7b0016bf626e6f187c001",
+    "mtime": 1794303567.0058794,
+    "seen": 1794304543.493927,
+    "ast_hash": "2d56aa73cee4c9ec6a0e44fbff8d4500",
     "semantic_hash": ""
   },
   "video-promosi/aset/posisi.json": {
-    "mtime": 1792376544.56313,
-    "seen": 1792377650.5174716,
+    "mtime": 1794303816.6731398,
+    "seen": 1797836606.596772,
     "ast_hash": "",
     "semantic_hash": ""
   },
@@ -1263,6 +1263,294 @@
     "mtime": 1792378207.0142522,
     "seen": 1792378336.6222222,
     "ast_hash": "d63c7a265520de3d1fc408054ad4eede",
+    "semantic_hash": ""
+  },
+  "app/src/articulateKlik.ts": {
+    "mtime": 1792779062.0409057,
+    "seen": 1792779283.9176786,
+    "ast_hash": "66e9ece635e7186b8067a46945e3cfcf",
+    "semantic_hash": ""
+  },
+  "mockups/kolom-articulate-kb3.html": {
+    "mtime": 1792779929.7463212,
+    "seen": 1792781092.154525,
+    "ast_hash": "c8fa34db3c7cba8189fcef625c2d821c",
+    "semantic_hash": ""
+  },
+  "app/src/components/Icon.tsx": {
+    "mtime": 1793287719.7288406,
+    "seen": 1793287952.8344247,
+    "ast_hash": "e6544f63803f0c31687021c1e7c8d22f",
+    "semantic_hash": ""
+  },
+  "app/src/components/EmptyState.tsx": {
+    "mtime": 1793287719.694353,
+    "seen": 1793287952.8343413,
+    "ast_hash": "fe96638e43e891fd8f4449b6b0be4f14",
+    "semantic_hash": ""
+  },
+  "mockups/arah-tampilan-tahap3.html": {
+    "mtime": 1793413288.4179335,
+    "seen": 1794215908.7175872,
+    "ast_hash": "6ba773dfc719b93e393f6940110006ce",
+    "semantic_hash": ""
+  },
+  "video-promosi/remotion/alat/buat-sfx.mjs": {
+    "mtime": 1794377273.358682,
+    "seen": 1797823242.1477444,
+    "ast_hash": "adedb6ac8dbc211e38c608a0b4e0ada1",
+    "semantic_hash": ""
+  },
+  "video-promosi/remotion/alat/cek-naskah.ts": {
+    "mtime": 1794304333.942341,
+    "seen": 1794304543.4826987,
+    "ast_hash": "3c6d883957936f0763f703528717119a",
+    "semantic_hash": ""
+  },
+  "video-promosi/remotion/alat/waktu.ts": {
+    "mtime": 1794304374.4207683,
+    "seen": 1794304543.4826999,
+    "ast_hash": "da9d7a754e86fba3157445d0d770318f",
+    "semantic_hash": ""
+  },
+  "video-promosi/remotion/package.json": {
+    "mtime": 1794303881.6604586,
+    "seen": 1794304543.4827006,
+    "ast_hash": "ee9e64f29e10463d1861ecb9541ef757",
+    "semantic_hash": ""
+  },
+  "video-promosi/remotion/remotion.config.ts": {
+    "mtime": 1794303962.0644188,
+    "seen": 1794304543.4827015,
+    "ast_hash": "33eb3c5c2d379444d709f1ff2c4ed7c7",
+    "semantic_hash": ""
+  },
+  "video-promosi/remotion/src/Root.tsx": {
+    "mtime": 1794304316.2787614,
+    "seen": 1794304543.4827025,
+    "ast_hash": "e20ec9d9f19e98c06542c51723540fb3",
+    "semantic_hash": ""
+  },
+  "video-promosi/remotion/src/Video.tsx": {
+    "mtime": 1794377273.4059253,
+    "seen": 1797823242.1482172,
+    "ast_hash": "7cb489c83cf1fdbee8122076c93515f5",
+    "semantic_hash": ""
+  },
+  "video-promosi/remotion/src/gaya.ts": {
+    "mtime": 1794372040.438925,
+    "seen": 1797823242.1482182,
+    "ast_hash": "88004e1db74ebe94c0d39c7941da865b",
+    "semantic_hash": ""
+  },
+  "video-promosi/remotion/src/gerak.ts": {
+    "mtime": 1794367839.3637562,
+    "seen": 1794368575.4446645,
+    "ast_hash": "87e26421753d3f30b8e8073e3505858f",
+    "semantic_hash": ""
+  },
+  "video-promosi/remotion/src/index.ts": {
+    "mtime": 1794303962.0974188,
+    "seen": 1794304543.4827065,
+    "ast_hash": "21d27e8dd2b1993bff8a02ed9ea5c471",
+    "semantic_hash": ""
+  },
+  "video-promosi/remotion/src/jadwal.ts": {
+    "mtime": 1794304148.9639256,
+    "seen": 1794304543.4827073,
+    "ast_hash": "786051843bdaddf74329fc0816f79423",
+    "semantic_hash": ""
+  },
+  "video-promosi/remotion/src/komponen/Khusus.tsx": {
+    "mtime": 1794372040.438925,
+    "seen": 1797823242.1484675,
+    "ast_hash": "a12959fbab6bc3524972d2b04aa77063",
+    "semantic_hash": ""
+  },
+  "video-promosi/remotion/src/komponen/Layar.tsx": {
+    "mtime": 1794368099.0842957,
+    "seen": 1794368575.4448094,
+    "ast_hash": "a69e91e05696c37190cfe904f9f71913",
+    "semantic_hash": ""
+  },
+  "video-promosi/remotion/src/komponen/Panggung.tsx": {
+    "mtime": 1794376297.5685487,
+    "seen": 1797823242.1485512,
+    "ast_hash": "596c8e239290e8fcc80be83cf97c4895",
+    "semantic_hash": ""
+  },
+  "video-promosi/remotion/src/naskah.ts": {
+    "mtime": 1794377063.319954,
+    "seen": 1797823242.1485522,
+    "ast_hash": "f66755f2a524dc855f21d73fe3ecfb6a",
+    "semantic_hash": ""
+  },
+  "video-promosi/remotion/src/posisi.ts": {
+    "mtime": 1794367845.9454758,
+    "seen": 1794368575.444812,
+    "ast_hash": "2d739619c7ce6150d7ccc0249292cdd7",
+    "semantic_hash": ""
+  },
+  "video-promosi/remotion/tsconfig.json": {
+    "mtime": 1794303962.0814183,
+    "seen": 1794304543.4827118,
+    "ast_hash": "06aa73931b41de9fbcd278cd6af35d8a",
+    "semantic_hash": ""
+  },
+  "mockups/tanda-pola-tidak-lazim.html": {
+    "mtime": 1794278539.9639192,
+    "seen": 1794304543.4841225,
+    "ast_hash": "1012705c87b7677395c8f7319d49e55e",
+    "semantic_hash": ""
+  },
+  "video-promosi/remotion/README.md": {
+    "mtime": 1794368570.7269564,
+    "seen": 1794368575.4463599,
+    "ast_hash": "2780a315ef65c31d0e0e1e279cd4b1fa",
+    "semantic_hash": ""
+  },
+  "video-promosi/aset/cc-pola.jpg": {
+    "mtime": 1794303600.7014685,
+    "seen": 1794304543.4848843,
+    "ast_hash": "10eab6cc371133e4b14aa48971d6d9a4",
+    "semantic_hash": ""
+  },
+  "video-promosi/aset/sfx/akor.wav": {
+    "mtime": 1794377275.240809,
+    "seen": 1797823242.1696336,
+    "ast_hash": "2d289131947f51788b00b084704e4663",
+    "semantic_hash": ""
+  },
+  "video-promosi/aset/sfx/benar.wav": {
+    "mtime": 1794377275.21825,
+    "seen": 1797823242.169635,
+    "ast_hash": "28d79749d8144d113d5fbd04b492de38",
+    "semantic_hash": ""
+  },
+  "video-promosi/aset/sfx/denting.wav": {
+    "mtime": 1794377275.223256,
+    "seen": 1797823242.1696384,
+    "ast_hash": "43ce10e053c85af91ee18bda5aea46be",
+    "semantic_hash": ""
+  },
+  "video-promosi/aset/sfx/kertas.wav": {
+    "mtime": 1794377275.2117462,
+    "seen": 1797823242.1696403,
+    "ast_hash": "f47122b2376e28e30697d788e50514bb",
+    "semantic_hash": ""
+  },
+  "video-promosi/aset/sfx/klik.wav": {
+    "mtime": 1794377275.2127461,
+    "seen": 1797823242.1696432,
+    "ast_hash": "cab9cf86521767dcb41f11c8dcca9242",
+    "semantic_hash": ""
+  },
+  "video-promosi/aset/sfx/kunci.wav": {
+    "mtime": 1794377275.2242558,
+    "seen": 1797823242.1696446,
+    "ast_hash": "f34aa5d84ea014f872eb78f323e20401",
+    "semantic_hash": ""
+  },
+  "video-promosi/aset/sfx/naik.wav": {
+    "mtime": 1794377275.2313032,
+    "seen": 1797823242.1696455,
+    "ast_hash": "85dc3986ae89879f3b29d5e0d2d1db44",
+    "semantic_hash": ""
+  },
+  "video-promosi/aset/sfx/pena.wav": {
+    "mtime": 1794377275.2147455,
+    "seen": 1797823242.1696467,
+    "ast_hash": "0a815b7b8287010f238a7e5702b214ce",
+    "semantic_hash": ""
+  },
+  "video-promosi/aset/sfx/salah.wav": {
+    "mtime": 1794377275.2202551,
+    "seen": 1797823242.1696482,
+    "ast_hash": "22f03ecca2e86b745f3ac0d48fb1ead5",
+    "semantic_hash": ""
+  },
+  "video-promosi/aset/sfx/sapu.wav": {
+    "mtime": 1794377275.207658,
+    "seen": 1797823242.1696494,
+    "ast_hash": "2315679102f2cf2ebe1aac5498fc5ac4",
+    "semantic_hash": ""
+  },
+  "video-promosi/aset/sfx/stempel.wav": {
+    "mtime": 1794377275.2262566,
+    "seen": 1797823242.169652,
+    "ast_hash": "b5e3b771a8c769b9b60f57ca50afbb40",
+    "semantic_hash": ""
+  },
+  "video-promosi/aset/sfx/tik.wav": {
+    "mtime": 1794377275.2147455,
+    "seen": 1797823242.169653,
+    "ast_hash": "d77ce6b1b83bbea13eeafbdd8e6540f8",
+    "semantic_hash": ""
+  },
+  "video-promosi/aset/sfx/whoosh.wav": {
+    "mtime": 1794377275.2097404,
+    "seen": 1797823242.1696544,
+    "ast_hash": "a611068bca90b68a6078eceaba98b5b4",
+    "semantic_hash": ""
+  },
+  "video-promosi/aset/sfx/ketuk.wav": {
+    "mtime": 1794377275.2157464,
+    "seen": 1797823242.1696417,
+    "ast_hash": "06cba6fa35f671957a9472a23d9e3b57",
+    "semantic_hash": ""
+  },
+  "video-promosi/aset/sfx/coret.wav": {
+    "mtime": 1794377275.2004569,
+    "seen": 1797823242.169637,
+    "ast_hash": "7acc7492eb0a24428c2d386c1d6c8c07",
+    "semantic_hash": ""
+  },
+  "video-promosi/aset/sfx/stabilo.wav": {
+    "mtime": 1794377275.203961,
+    "seen": 1797823242.1696503,
+    "ast_hash": "8411f0d9885660041da31116adebeed6",
+    "semantic_hash": ""
+  },
+  "Simulasi-Teguran-AI.html": {
+    "mtime": 1797826013.2880423,
+    "seen": 1797826050.8350425,
+    "ast_hash": "f64eb29d777c496ab57f8f69daf82854",
+    "semantic_hash": ""
+  },
+  "panduan penyusunan modul & kuis/Infografis-Panduan-Modul-Kuis.html": {
+    "mtime": 1797823229.28971,
+    "seen": 1797826050.8368754,
+    "ast_hash": "3fc5e67568ae6e8480db2182da3ba76f",
+    "semantic_hash": ""
+  },
+  "panduan penyusunan modul & kuis/Panduan-Menyusun-Modul-dan-Kuis.md": {
+    "mtime": 1797823194.6085975,
+    "seen": 1797826050.8368773,
+    "ast_hash": "9d52a1327c3e2a8847488bec3f96ff7d",
+    "semantic_hash": ""
+  },
+  "app/src/paketAI.ts": {
+    "mtime": 1797848038.4407566,
+    "seen": 1797848315.4352052,
+    "ast_hash": "5cb2f3a79d0ca36683fd721eea134087",
+    "semantic_hash": ""
+  },
+  "Daftar-Data-yang-Ditangkap-Modul.md": {
+    "mtime": 1797848137.3560002,
+    "seen": 1797848315.4395628,
+    "ast_hash": "376a41a15a01196967e892813991a615",
+    "semantic_hash": ""
+  },
+  "app/src/xlsxSederhana.ts": {
+    "mtime": 1797847682.5885036,
+    "seen": 1797847726.0135078,
+    "ast_hash": "0c639993eed2fde81c0658650878bbeb",
+    "semantic_hash": ""
+  },
+  "SKILL-analisis-aktivitas-modul-v1.2.md": {
+    "mtime": 1797848111.5927534,
+    "seen": 1797848315.43979,
+    "ast_hash": "9b3a99f401c54892ff58b92bf92785be",
     "semantic_hash": ""
   }
 }

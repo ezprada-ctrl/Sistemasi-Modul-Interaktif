@@ -1,0 +1,649 @@
+#!/usr/bin/env python3
+"""Analisis aktivitas modul interaktif (log kejadian mentah) -> metrik terstandar.  v2.1
+
+Satu skrip untuk semua modul. Struktur modul (jalur layar, butir interaktif, video, kuis,
+KC, Articulate, refleksi, catatan ko-kreasi) dibaca dari DATA, bukan ditulis di kode.
+Komponen yang tidak ada di modul dilewati; event yang tidak dikenal dilaporkan.
+Keputusan manusia (akun uji, batas versi final, jumlah kata per slide) masuk lewat parameter.
+
+Pakai:
+  python3 -I aktivitas_modul.py --csv FILE.csv --out DIR [--test-names a,b] [--test-ids x,y]
+        [--final-from 2026-09-09T08:50:00Z] [--no-auto-cutoff] [--kata kata.json]
+        [--p-sulit 0.30] [--p-mudah 0.95]
+
+Aturan penyaringan mengikuti aplikasi sumber (activity_store.py): baris `preflight` dibuang,
+seluruh sesi yang punya `dev_mode` atau `tandai_uji` dibuang. Tambahan skrip ini: baris kembar
+persis (kiriman ulang dari antrean) dibuang, dan akun uji diberi tahu lewat parameter.
+"""
+import argparse, json, math, os, sys
+from collections import Counter, defaultdict
+import numpy as np, pandas as pd
+
+KNOWN = {'session_start', 'slide_view', 'session_end', 'interaction', 'video_progress',
+         'articulate_selesai', 'articulate_aktif', 'cocreation_note', 'quiz_answer', 'quiz_submit',
+         'quiz_retry', 'kc_answer', 'reading_warning', 'reflection_answer', 'reflection_submit',
+         'preflight', 'dev_mode', 'tandai_uji'}
+DEFAULT_TEST_NAMES = ['contoh', 'budi santoso', 'endyram', 'endy ramdhani', 'end ram', 'ikram', 'sdds']
+WPM = 238            # Brysbaert (2019), dipakai aplikasi sumber untuk batas baca minimum
+IDX0_DEFAULT_VISIBLE = ('tabs', 'flow')
+DITINGGAL_JELEK_MENIT = 10   # ambang aplikasi sumber
+
+
+# ---------------------------------------------------------------- util
+def wilson(k, n, z=1.96):
+    if n == 0: return (np.nan, np.nan)
+    p = k / n; den = 1 + z * z / n; c = (p + z * z / (2 * n)) / den
+    h = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / den
+    return (c - h, c + h)
+
+def newcombe(k1, n1, k2, n2):
+    l1, u1 = wilson(k1, n1); l2, u2 = wilson(k2, n2); p1, p2 = k1 / n1, k2 / n2
+    return (p1 - p2 - math.sqrt((p1 - l1) ** 2 + (u2 - p2) ** 2),
+            p1 - p2 + math.sqrt((u1 - p1) ** 2 + (p2 - l2) ** 2))
+
+def mode(s, default=None):
+    s = [x for x in s if x is not None and not (isinstance(x, float) and math.isnan(x))]
+    return Counter(s).most_common(1)[0][0] if s else default
+
+def idflag(i):
+    return (not i.isdigit()) or len(i) != 18 or len(set(i)) <= 3
+
+def sstr(x):
+    """str() yang eksplisit untuk nilai kosong (pandas 3 membiarkan NaN pada astype(str))."""
+    return x.map(lambda v: 'None' if v is None or (isinstance(v, float) and math.isnan(v)) else str(v))
+
+def lst(v):
+    return v if isinstance(v, list) else []
+
+def js(x):
+    if hasattr(x, 'item'): return x.item()
+    return str(x)
+
+def load(path):
+    df = pd.read_csv(path, encoding='utf-8-sig', dtype=str)
+    need = ['client_ts', 'event_type', 'learner_id', 'learner_name', 'session_id', 'payload']
+    miss = [c for c in need if c not in df.columns]
+    if miss: sys.exit(f'Skema tidak dikenali, kolom hilang: {miss}')
+    df['learner_id'] = df['learner_id'].str.replace('^=', '', regex=True).str.strip('"').str.strip()
+    df['t'] = pd.to_datetime(df.client_ts, utc=True, format='ISO8601')
+    df['p'] = df.payload.apply(json.loads)
+    df['_ord'] = pd.to_numeric(df['id'], errors='coerce') if 'id' in df.columns else np.arange(len(df))
+    return df
+
+def step_order(keys, key_section):
+    """hero -> slide-N menaik; kuis section X ditaruh sesudah slide terakhir section X; summary terakhir."""
+    max_n = defaultdict(int)
+    for k in keys:
+        if k.startswith('slide-'):
+            try: max_n[key_section.get(k)] = max(max_n[key_section.get(k)], int(k.split('-')[1]))
+            except Exception: pass
+    def rank(k):
+        if k == 'hero': return (0, 0, 0)
+        if k == 'summary': return (2, 0, 0)
+        if k.startswith('quiz-'): return (1, max_n.get(k[5:], 10 ** 5), 1)
+        try: return (1, int(k.split('-')[1]), 0)
+        except Exception: return (1, 10 ** 6, 0)
+    return sorted(keys, key=rank)
+
+def parse_ua(u):
+    u = u or ''
+    br = ('Edge' if 'Edg/' in u else 'Opera' if 'OPR' in u else 'Firefox' if 'Firefox' in u else
+          'Chrome Mobile' if ('Chrome' in u and 'Mobile' in u) else 'Chrome' if 'Chrome' in u else
+          'Safari' if 'Safari' in u else 'lain')
+    os_ = ('Windows' if 'Windows' in u else 'Mac' if 'Macintosh' in u else 'Android' if 'Android' in u else
+           'iOS' if ('iPhone' in u or 'iPad' in u) else 'Linux' if 'Linux' in u else 'lain')
+    return br, os_
+
+def ev(d, name, fields):
+    x = d[d.event_type == name].copy()
+    for f in fields: x[f] = x.p.apply(lambda p, f=f: p.get(f))
+    return x
+
+
+# ---------------------------------------------------------------- main
+def run(a):
+    out = {}
+    raw = load(a.csv)
+    out['berkas'] = dict(baris=len(raw), kolom=list(raw.columns[:9]))
+
+    # ---- kebersihan: kembar persis, preflight, sesi uji bawaan aplikasi
+    key = ['session_id', 'event_type', 'client_ts', 'payload']
+    dup = raw.duplicated(key)
+    hyg = dict(baris_awal=len(raw), kembar_dibuang=int(dup.sum()),
+               kembar_per_jenis=raw[dup].event_type.value_counts().to_dict())
+    raw = raw[~dup]
+    hyg['preflight_dibuang'] = int((raw.event_type == 'preflight').sum())
+    s_dev = set(raw[raw.event_type == 'dev_mode'].session_id)
+    s_tandai = set(raw[raw.event_type == 'tandai_uji'].session_id)
+    hyg['sesi_dev_mode'] = len(s_dev); hyg['sesi_tandai_uji'] = len(s_tandai)
+    raw = raw[(raw.event_type != 'preflight') & (~raw.session_id.isin(s_dev | s_tandai))
+              & (~raw.event_type.isin(['dev_mode', 'tandai_uji']))].copy()
+    raw = raw.sort_values(['t', '_ord']).reset_index(drop=True)
+    hyg['baris_setelah_penyaringan_bawaan'] = len(raw)
+    out['kebersihan'] = hyg
+    out['event_tak_didukung'] = raw[~raw.event_type.isin(KNOWN)].event_type.value_counts().to_dict()
+    out['jenis_event'] = raw.event_type.value_counts().to_dict()
+
+    # ---- akun uji (ID eksplisit + nama; nama dipetakan ke ID, nama bukan kunci hitung)
+    tn = {x.strip().lower() for x in (a.test_names.split(',') if a.test_names else DEFAULT_TEST_NAMES) if x.strip()}
+    ti = {x.strip() for x in (a.test_ids.split(',') if a.test_ids else []) if x.strip()}
+    nm_all = raw.dropna(subset=['learner_name']).groupby('learner_id').learner_name.agg(lambda s: sorted(set(s)))
+    test_ids = {i for i, ns in nm_all.items() if any(n.strip().lower() in tn for n in ns)} | ti
+    ex = raw[raw.learner_id.isin(test_ids)]
+    out['akun_dikeluarkan'] = [dict(learner_id=i, nama=nm_all.get(i, []), baris=int((ex.learner_id == i).sum()),
+                                    sesi=int(ex[ex.learner_id == i].session_id.nunique())) for i in sorted(test_ids)]
+    out['baris_dikeluarkan'] = int(len(ex))
+    d = raw[~raw.learner_id.isin(test_ids)].copy()
+    out['kandidat_akun_uji_belum_dikeluarkan'] = [
+        dict(learner_id=i, nama=nm_all.get(i, []), baris=int((d.learner_id == i).sum()))
+        for i in d.learner_id.unique() if idflag(i)]
+
+    # ---- metadata modul dari peserta nyata
+    sv_all = ev(raw, 'slide_view', ['key', 'label', 'ms', 'section'])
+    sv_real = sv_all[~sv_all.learner_id.isin(test_ids)]
+    final_label = sv_real.groupby('key').label.agg(mode).to_dict()
+    ss_all = ev(raw, 'session_start', ['total_slide', 'total_interaktif', 'total_video', 'total_articulate',
+                                       'identity_source', 'scorm_version', 'scorm_diag', 'module_title', 'ua',
+                                       'screen', 'touch', 'tz_offset_min', 'art_aktif', 'art_total_objek',
+                                       'section_titles'])
+    ss_real = ss_all[~ss_all.learner_id.isin(test_ids)]
+    meta = {c: mode(ss_real[c].tolist()) for c in ['total_slide', 'total_interaktif', 'total_video', 'module_title']}
+    meta['total_articulate'] = mode(ss_real.total_articulate.tolist(), 0)
+    meta['art_total_objek'] = mode(ss_real.art_total_objek.tolist())
+    st_titles = [x for x in ss_real.section_titles.tolist() if isinstance(x, dict) and x]
+    meta['section_kuis'] = sorted(st_titles[-1].keys()) if st_titles else []
+    out['metadata_modul_mayoritas'] = {k: (None if v is None else (v.item() if hasattr(v, 'item') else v)) for k, v in meta.items()}
+
+    # ---- versi final (otomatis, dengan pengaman)
+    cut = pd.Timestamp(a.final_from) if a.final_from else None
+    cut_info = dict(sumber='parameter' if cut is not None else None)
+    if cut is None and not a.no_auto_cutoff:
+        anchor_rows = ss_real[ss_real.total_slide == meta['total_slide']]
+        anchor = anchor_rows.t.min() if len(anchor_rows) else None
+        if anchor is not None:
+            c1 = sv_all[sv_all.key.isin(final_label.keys()) & (sv_all.t < anchor)]
+            c1 = c1[c1.apply(lambda r: r['label'] != final_label[r['key']], axis=1)]
+            c2 = ss_all[ss_all.total_slide.notna() & (ss_all.total_slide != meta['total_slide']) & (ss_all.t < anchor)]
+            cands = [x.t.max() for x in (c1, c2) if len(x)]
+            if cands:
+                cut = max(cands)
+                cut_info = dict(sumber='otomatis: ketidakcocokan terakhir sebelum sesi peserta nyata pertama yang cocok dengan versi mayoritas',
+                                jangkar_utc=str(anchor), dari_label=int(len(c1)), dari_metadata=int(len(c2)))
+    cut_info['batas_utc'] = None if cut is None else str(cut)
+    st = d.groupby('session_id').t.min()
+    if cut is not None:
+        old_s = set(st[st <= cut].index); old_l = set(d[d.session_id.isin(old_s)].learner_id)
+        cut_info.update(sesi_sebelum_batas=len(old_s), peserta_terdampak=len(old_l))
+        if len(old_l) > 0.05 * d.learner_id.nunique():
+            cut_info['status'] = 'TIDAK DITERAPKAN: terdampak >5% peserta, perlu keputusan manusia'
+        else:
+            d = d[~d.session_id.isin(old_s)].copy(); cut_info['status'] = 'diterapkan'
+    else:
+        cut_info['status'] = 'tidak ada batas'
+    out['versi_final'] = cut_info
+
+    L = sorted(d.learner_id.unique()); N = len(L)
+    sessions = d.groupby('learner_id').session_id.nunique()
+    all_sess = d.session_id.nunique()
+    ss = ev(d, 'session_start', ['total_slide', 'total_interaktif', 'total_video', 'total_articulate',
+                                 'identity_source', 'scorm_version', 'scorm_diag', 'module_title', 'ua',
+                                 'screen', 'touch', 'tz_offset_min', 'art_aktif', 'art_total_objek',
+                                 'section_titles']).drop_duplicates('session_id')
+    se = d[d.event_type == 'session_end'].drop_duplicates('session_id')
+    out['kohort'] = dict(peserta=N, sesi=all_sess, sesi_dengan_start=ss.session_id.nunique(),
+                         sesi_tanpa_start=all_sess - ss.session_id.nunique(), baris=int(len(d)),
+                         satu_sesi=int((sessions == 1).sum()), dua_sesi_atau_lebih=int((sessions >= 2).sum()))
+
+    # ---- jalur layar
+    svd = ev(d, 'slide_view', ['key', 'ms', 'label', 'section'])
+    svd['ms'] = svd.ms.astype(float)
+    key_section = svd.dropna(subset=['key']).groupby('key').section.agg(mode).to_dict()
+    path = step_order(svd.key.dropna().unique().tolist(), key_section); idx = {k: i + 1 for i, k in enumerate(path)}
+    last = path[-1]; svd['n'] = svd.key.map(idx)
+    opened = svd.groupby('learner_id').n.apply(set)
+    mxs = svd.groupby('learner_id').n.max()
+    per = svd.groupby(['learner_id', 'n']).ms.sum().reset_index()
+    rows = []
+    for k in path:
+        n = idx[k]; g = per[per.n == n]; t = g.ms / 1000
+        rows.append(dict(urutan=n, kunci=k, label=final_label.get(k) or mode(svd[svd.key == k].label.tolist()),
+                         peserta_membuka=len(g), persen_dari_peserta=len(g) / N, berhenti_di_sini=int((mxs == n).sum()),
+                         median_detik=float(t.median()), persen_le5=float((t <= 5).mean()),
+                         persen_le10=float((t <= 10).mean()), persen_gt600=float((t > 600).mean())))
+    out['jalur'] = dict(urutan=path, akhir=last, tabel=rows,
+                        catatan_waktu='ms = waktu aktif per kunjungan; idle dipotong pada ambang 4 menit + waktu baca minimum slide (aplikasi sumber); kunjungan <400 ms tidak dicatat; baris kembar sudah dibuang')
+    out['jalur']['tabel_turun'] = [dict(dari=path[i], ke=path[i + 1], mencapai_dari=int((mxs >= i + 1).sum()),
+                                        mencapai_ke=int((mxs >= i + 2).sum())) for i in range(len(path) - 1)]
+    out['jalur']['peserta_tanpa_slide_view'] = int(N - len(opened))
+    out['jalur']['membuka_semua_layar'] = int(sum(set(range(1, len(path) + 1)) <= s for s in opened))
+    out['jalur']['ada_layar_terlewati_sebelum_tertinggi'] = int(sum(1 for s in opened if set(range(1, max(s) + 1)) - s))
+    reach_end = pd.Series({l: (len(path) in opened.get(l, set())) for l in L})
+    for nm, ids in [('satu_sesi', sessions[sessions == 1].index), ('dua_sesi_atau_lebih', sessions[sessions >= 2].index)]:
+        out['jalur'][f'sampai_akhir_{nm}'] = [int(reach_end.reindex(ids).sum()), len(ids)]
+    out['jalur']['sampai_akhir_total'] = [int(reach_end.sum()), N]
+
+    # ---- baca cepat: estimasi dari jumlah kata (opsional)
+    if a.kata:
+        words = {int(k): v for k, v in json.load(open(a.kata)).items()}
+        rr = []
+        for k in path:
+            if not k.startswith('slide-'): continue
+            num = int(k.split('-')[1])
+            if num not in words: continue
+            minms = words[num] / WPM * 60000
+            g = svd[svd.key == k].sort_values('t').groupby('learner_id').ms.last()   # kunjungan TERAKHIR, seperti aplikasi
+            rr.append(dict(kunci=k, kata=words[num], minimum_detik=minms / 1000, peserta=len(g),
+                           terlalu_cepat=int((g < 0.5 * minms).sum()), persen=float((g < 0.5 * minms).mean())))
+        out['baca_cepat_dari_kata'] = rr
+
+    # ---- video
+    vp = ev(d, 'video_progress', ['block', 'persen', 'rate', 'skip', 'slide'])
+    blocks = []; pv = pd.DataFrame()
+    if len(vp):
+        vp['persen'] = vp.persen.astype(float)
+        pv = vp.groupby(['learner_id', 'block']).agg(
+            slide=('slide', 'first'), maxp=('persen', 'max'),
+            skip=('skip', lambda s: bool(s.fillna(False).any())), skip_ada=('skip', lambda s: s.notna().any()),
+            rate=('rate', lambda s: s.dropna().max() if s.notna().any() else np.nan)).reset_index()
+        pv['clean'] = (pv.maxp >= 100) & (~pv.skip) & (pv.rate.isna())
+        blocks = sorted(pv.block.unique()); vrows = []
+        for b, g in pv.groupby('block'):
+            sld = int(g.slide.iloc[0]); k_ = f'slide-{sld}'
+            exp = int(sum(idx.get(k_, -1) in s for s in opened)) if k_ in idx else None
+            vrows.append(dict(blok=b, slide=sld, terpapar=exp, mulai=len(g), persen_mulai=(len(g) / exp if exp else None),
+                              p100=int((g.maxp >= 100).sum()), p75_99=int(((g.maxp >= 75) & (g.maxp < 100)).sum()),
+                              p50_74=int(((g.maxp >= 50) & (g.maxp < 75)).sum()), p25_49=int(((g.maxp >= 25) & (g.maxp < 50)).sum()),
+                              p1_24=int(((g.maxp >= 1) & (g.maxp < 25)).sum()), p0=int((g.maxp < 1).sum()),
+                              lompat=int(g.skip.sum()), dipercepat=int(g.rate.notna().sum()),
+                              bersih_100=int(g.clean.sum()),
+                              tanpa_penanda_sama_sekali=bool((~g.skip_ada).all() and g.rate.isna().all())))
+        out['video'] = vrows
+    n_video = max(int(meta['total_video'] or 0), len(blocks))
+
+    # ---- interaksi (accordion, modal, tabs, flow); aturan aplikasi: tabs/flow idx 0 tampil dari awal
+    ia = ev(d, 'interaction', ['jenis', 'id', 'idx', 'slide'])
+    items = pd.Series(0, index=L); item_slide = {}; ia_f = ia
+    if len(ia):
+        ia = ia[~(ia.jenis.isin(IDX0_DEFAULT_VISIBLE) & (ia.idx.isna() | (ia.idx == 0)))].copy()
+        ia['idx'] = pd.Series([None if v is None or (isinstance(v, float) and math.isnan(v)) else int(v) for v in ia.idx],
+                              index=ia.index, dtype=object)
+        ia['k'] = sstr(ia.jenis) + '|' + sstr(ia.id) + '|' + sstr(ia.idx)
+        ia_f = ia
+        items = ia.groupby('learner_id').k.nunique().reindex(L).fillna(0).astype(int)
+        irows = []
+        for (s, jn, k_), g in ia.groupby(['slide', 'jenis', 'k']):
+            sk = f'slide-{int(s)}' if pd.notna(s) else None
+            exp = int(sum(idx.get(sk, -1) in o for o in opened)) if sk in idx else None
+            irows.append(dict(slide=None if pd.isna(s) else int(s), jenis=jn, butir=k_, terpapar=exp,
+                              membuka=int(g.learner_id.nunique())))
+        out['interaksi'] = irows
+        item_slide = {int(k): int(v) for k, v in ia.groupby('slide').k.nunique().items() if pd.notna(k)}
+        out['interaksi_butir_teramati_per_slide'] = item_slide
+        out['interaksi_butir_teramati_per_jenis'] = {k: int(v) for k, v in ia.groupby('jenis').k.nunique().items()}
+    n_items_meta = int(meta['total_interaktif'] or 0); n_items_obs = int(ia_f.k.nunique()) if len(ia_f) and 'k' in ia_f else 0
+    n_items = max(n_items_meta, n_items_obs)
+    out['interaksi_cek'] = dict(total_metadata=n_items_meta, teramati=n_items_obs,
+                                catatan=None if n_items_meta == n_items_obs else 'TIDAK COCOK: ada butir yang tak pernah diklik atau metadata berubah')
+
+    # ---- Knowledge Check (percobaan PERTAMA saja, seperti aplikasi)
+    kc = ev(d, 'kc_answer', ['block', 'soal', 'dipilih', 'benar'])
+    kc_pairs = set(); kc_ans = pd.Series(0, index=L); kc_ok = pd.Series(0, index=L)
+    if len(kc):
+        g1 = kc.groupby(['learner_id', 'block', 'soal']).agg(dipilih=('dipilih', 'first'), benar=('benar', 'first'),
+                                                              percobaan=('id', 'size')).reset_index()
+        kc_pairs = set(zip(g1.block, g1.soal))
+        kc_ans = g1.groupby('learner_id').size().reindex(L).fillna(0).astype(int)
+        kc_ok = g1[g1.benar == True].groupby('learner_id').size().reindex(L).fillna(0).astype(int)
+        # slide induk: payload kc_answer tak memuat slide; slide_view dicatat saat slide ditutup,
+        # jadi slide_view pertama pada sesi yang sama sesudah jawaban = slide tempat KC berada
+        kk = kc[['session_id', 'block', 't']].sort_values('t')
+        sv_ = svd[['session_id', 'key', 't']].dropna(subset=['key']).sort_values('t')
+        hm = pd.merge_asof(kk, sv_, on='t', by='session_id', direction='forward').dropna(subset=['key'])
+        kc_host = hm.groupby('block').key.agg(mode).to_dict()
+        krows = []
+        for (b, s), g in g1.groupby(['block', 'soal']):
+            hk_ = kc_host.get(b); exp_ = int(sum(idx.get(hk_, -1) in o for o in opened)) if hk_ in idx else None
+            krows.append(dict(blok=b, soal=int(s), slide_induk=hk_, terpapar=exp_, peserta=len(g),
+                              persen_menjawab_dari_terpapar=(len(g) / exp_ if exp_ else None),
+                              benar_percobaan_pertama=int((g.benar == True).sum()),
+                              persen_benar=float((g.benar == True).mean()), lebih_dari_1_percobaan=int((g.percobaan > 1).sum()),
+                              sebaran_pilihan_pertama={str(k): int(v) for k, v in g.dipilih.value_counts().items()}))
+        out['kc'] = dict(tabel=krows, peserta_menjawab=int((kc_ans > 0).sum()), penyebut=N,
+                         catatan='slide induk disimpulkan dari slide_view berikutnya pada sesi yang sama; '
+                                 'terpapar = peserta yang membuka slide itu. Jawaban hanya tercatat bila KC dijawab, '
+                                 'jadi "tidak menjawab" tak bisa dibedakan dari "tidak melihat KC".')
+
+    # ---- Kuis section
+    qa = ev(d, 'quiz_answer', ['section', 'soal', 'dipilih', 'benar'])
+    qs = ev(d, 'quiz_submit', ['section', 'skor', 'total', 'persen', 'lulus', 'percobaan', 'lulus_terbaik',
+                                'persen_terbaik', 'mode', 'min_lulus_persen', 'maks_percobaan'])
+    qr = ev(d, 'quiz_retry', ['section'])
+    quiz_pass_all = pd.Series(True, index=L); quiz_sections = []
+    if len(qa) or len(qs):
+        quiz_sections = sorted(set(qa.section.dropna()) | set(qs.section.dropna()))
+        first_sub = qs.groupby(['learner_id', 'section']).t.min().rename('ts1').reset_index()
+        qa1 = qa.merge(first_sub, on=['learner_id', 'section'], how='left')
+        qa1 = qa1[qa1.ts1.isna() | (qa1.t <= qa1.ts1)]
+        qa1 = qa1.sort_values('t').groupby(['learner_id', 'section', 'soal']).first().reset_index()
+        qsec = []
+        for sec in quiz_sections:
+            ks = f'quiz-{sec}'
+            exp = int(sum(idx.get(ks, -1) in o for o in opened)) if ks in idx else None
+            a_l = set(qa[qa.section == sec].learner_id); s_df = qs[qs.section == sec]
+            s_l = set(s_df.learner_id)
+            lastsub = s_df.sort_values('t').groupby('learner_id').last()
+            firstsub = s_df.sort_values('t').groupby('learner_id').first()
+            lulus_akhir = lastsub[lastsub.lulus_terbaik == True]
+            qsec.append(dict(section=sec, membuka_layar_kuis=exp, mulai_menjawab=len(a_l), submit=len(s_l),
+                             lulus_percobaan_pertama=int((firstsub.lulus == True).sum()),
+                             lulus_akhir=int(len(lulus_akhir)), submit_tidak_lulus_di_akhir=int(len(lastsub) - len(lulus_akhir)),
+                             percobaan_maks_per_peserta={str(k): int(v) for k, v in lastsub.percobaan.value_counts().sort_index().items()},
+                             median_persen_pertama=float(firstsub.persen.median()) if len(firstsub) else None,
+                             retry_klik=int((qr.section == sec).sum()),
+                             mode=mode(s_df['mode'].tolist()), min_lulus_persen=mode(s_df.min_lulus_persen.tolist()),
+                             maks_percobaan=mode(s_df.maks_percobaan.tolist())))
+            ok_ids = set(lulus_akhir.index)
+            quiz_pass_all &= pd.Series({l: (l in ok_ids) for l in L})
+        out['kuis_section'] = qsec
+        it = []
+        for (sec, soal), g in qa1.groupby(['section', 'soal']):
+            kunci = mode(g[g.benar == True].dipilih.tolist())
+            salah = g[g.benar != True].dipilih.value_counts()
+            p = float((g.benar == True).mean())
+            it.append(dict(section=sec, soal=int(soal), peserta=len(g), proporsi_benar=p, kunci_opsi=kunci,
+                           sebaran_pilihan={str(k): int(v) for k, v in g.dipilih.value_counts().sort_index().items()},
+                           opsi_salah_terbanyak=(None if salah.empty else str(salah.index[0])),
+                           tandai_sulit=bool(p < a.p_sulit), tandai_mudah=bool(p > a.p_mudah)))
+        out['kuis_butir_percobaan_pertama'] = dict(tabel=it, ambang=dict(sulit_di_bawah=a.p_sulit, mudah_di_atas=a.p_mudah,
+                                                   catatan='ambang bawaan skrip, bukan standar baku; ubah lewat parameter'))
+    rw = ev(d, 'reading_warning', ['section', 'choice', 'slides'])
+    if len(rw):
+        per_slide = Counter(); per_slide_l = defaultdict(set)
+        for _, r in rw.iterrows():
+            for s in lst(r.slides): per_slide[s] += 1; per_slide_l[s].add(r.learner_id)
+        out['peringatan_baca_cepat'] = dict(
+            kejadian=int(len(rw)), peserta=int(rw.learner_id.nunique()), yakin=int((rw.choice == 'yakin').sum()),
+            kembali=int((rw.choice == 'kembali').sum()),
+            per_slide={str(k): dict(kejadian=int(v), peserta=len(per_slide_l[k])) for k, v in sorted(per_slide.items())},
+            catatan='muncul sekali per section sebelum percobaan kuis pertama; slide ditandai bila kunjungan terakhir < 50% waktu baca minimum')
+
+    # ---- Articulate
+    ar = ev(d, 'articulate_selesai', ['blok', 'status']); aa = ev(d, 'articulate_aktif', ['blok', 'ms', 'klik', 'objek'])
+    art_blocks = sorted(set(ar.blok.dropna()) | set(aa.blok.dropna()))
+    art_done = pd.Series(False, index=L); art_menit = pd.Series(np.nan, index=L); art_klik = pd.Series(np.nan, index=L)
+    if art_blocks:
+        ok = ar[ar.status.isin(['passed', 'completed'])]
+        per_l = ok.groupby('learner_id').blok.apply(set)
+        art_done = pd.Series({l: set(art_blocks) <= per_l.get(l, set()) for l in L})
+        res = dict(blok=art_blocks, selesai_event=int(len(ar)), selesai_peserta=int(ar.learner_id.nunique()),
+                   status=ar.status.value_counts().to_dict(), peserta_selesai_semua_blok=int(art_done.sum()))
+        if len(aa):
+            ag = aa.groupby('learner_id').agg(ms=('ms', 'sum'), klik=('klik', 'sum'))
+            objs = defaultdict(set)
+            for _, r in aa.iterrows():
+                for o in lst(r.objek): objs[r.learner_id].add((r.blok, o))
+            art_menit = (ag.ms / 60000).reindex(L); art_klik = ag.klik.reindex(L)
+            cnt_o = Counter(o for l in objs for o in objs[l])
+            res['aktif'] = dict(peserta=int(len(ag)), median_menit_aktif=float((ag.ms / 60000).median()),
+                                median_klik=float(ag.klik.median()),
+                                median_objek_unik=float(np.median([len(v) for v in objs.values()])) if objs else None,
+                                total_objek_dapat_diklik=meta['art_total_objek'],
+                                objek_teratas=[dict(blok=o[0], objek=o[1], peserta=int(c)) for o, c in cnt_o.most_common(10)],
+                                jumlah_objek_pernah_diklik=len(cnt_o))
+        else:
+            res['aktif'] = None
+        out['articulate'] = res
+
+    # ---- Refleksi
+    ra = ev(d, 'reflection_answer', ['block', 'sub', 'slide', 'id', 'no', 'q', 'tipe', 'pilihan', 'lainnya', 'teks'])
+    rsub = ev(d, 'reflection_submit', ['block', 'sub', 'slide', 'total'])
+    refl_blocks = sorted(set(ra.block.dropna()) | set(rsub.block.dropna()))
+    refl_done = pd.Series(False, index=L); ra1 = pd.DataFrame()
+    if refl_blocks:
+        first_sub = (ra.groupby(['learner_id', 'block'])['sub'].min().rename('sub0').reset_index())
+        ra1 = ra.merge(first_sub, on=['learner_id', 'block']); ra1 = ra1[ra1['sub'] == ra1.sub0]
+        got = ra1.groupby('learner_id').block.apply(set)
+        refl_done = pd.Series({l: set(refl_blocks) <= got.get(l, set()) for l in L})
+        rrows = []
+        for b in refl_blocks:
+            gb = ra1[ra1.block == b]; sl = gb.slide.dropna()
+            slide_b = int(sl.iloc[0]) if len(sl) else None
+            k_ = f'slide-{slide_b}' if slide_b else None
+            exp = int(sum(idx.get(k_, -1) in o for o in opened)) if k_ in idx else None
+            qrows = []
+            for (qid), g in gb.groupby('id'):
+                tipe = mode(g.tipe.tolist())
+                if tipe == 'isian':
+                    ln = g.teks.fillna('').astype(str).str.len()
+                    qrows.append(dict(id=qid, no=int(g.no.iloc[0] or 0), tipe='isian', q=str(g.q.iloc[0])[:120], n=len(g),
+                                      terisi=int((ln > 0).sum()), median_panjang_karakter=float(ln.median())))
+                else:
+                    c = Counter(x for l_ in g.pilihan for x in lst(l_))
+                    qrows.append(dict(id=qid, no=int(g.no.iloc[0] or 0), tipe='pilihan', q=str(g.q.iloc[0])[:120], n=len(g),
+                                      sebaran={k: int(v) for k, v in c.most_common()},
+                                      memilih_lainnya=int((g.lainnya.fillna('').astype(str).str.len() > 0).sum())))
+            rrows.append(dict(blok=b, slide=slide_b, terpapar=exp, peserta_mengirim=int(gb.learner_id.nunique()),
+                              pengirim_ganda=int((ra[ra.block == b].groupby('learner_id')['sub'].nunique() > 1).sum()),
+                              pertanyaan=sorted(qrows, key=lambda x: x['no'])))
+        out['refleksi'] = rrows
+
+    # ---- Ko-kreasi (revisi terbesar per id; yang dihapus tidak dihitung)
+    cn = ev(d, 'cocreation_note', ['id', 'slide', 'judul', 'judulSection', 'text', 'ts', 'rev', 'deleted'])
+    alive = pd.DataFrame()
+    if len(cn):
+        cn['_rv'] = cn.rev.fillna(cn.ts).astype(float)
+        notes = cn.sort_values('_rv').groupby('id').last().reset_index()
+        alive = notes[notes.deleted != True]
+        out['kokreasi'] = dict(catatan_hidup=int(len(alive)), peserta=int(alive.learner_id.nunique()),
+                               per_slide={str(int(k)): int(v) for k, v in alive.groupby('slide').size().items() if pd.notna(k)},
+                               dihapus=int((notes.deleted == True).sum()))
+    kn = pd.Series(0, index=L)
+    if len(alive): kn = alive.groupby('learner_id').size().reindex(L).fillna(0).astype(int)
+
+    # ---- tangga ketuntasan (hanya komponen yang ada)
+    full = pd.Series({l: set(range(1, len(path) + 1)) <= opened.get(l, set()) for l in L})
+    ladder = [('membuka semua layar jalur', int(full.sum()))]; cur = full.copy()
+    if n_items:
+        cur = cur & (items == n_items); ladder.append((f'+ membuka {n_items} dari {n_items} butir interaktif', int(cur.sum())))
+    if n_video and len(pv):
+        n100 = pv.assign(h=pv.maxp >= 100).groupby('learner_id').h.sum().reindex(L).fillna(0)
+        cv = pv.groupby('learner_id').clean.sum().reindex(L).fillna(0)
+        cur = cur & (n100 >= n_video); ladder.append((f'+ {n_video} video mencapai 100%', int(cur.sum())))
+        ladder.append(('   dari itu: tanpa lompat/percepatan terdeteksi (hanya bermakna untuk video yang punya penanda)',
+                       int((cur & (cv >= n_video)).sum())))
+    if kc_pairs:
+        cur = cur & (kc_ans >= len(kc_pairs)); ladder.append((f'+ menjawab {len(kc_pairs)} soal KC yang teramati', int(cur.sum())))
+    if quiz_sections:
+        cur = cur & quiz_pass_all; ladder.append((f'+ lulus {len(quiz_sections)} kuis section', int(cur.sum())))
+    if art_blocks:
+        cur = cur & art_done; ladder.append(('+ Articulate selesai (passed/completed)', int(cur.sum())))
+    if refl_blocks:
+        cur = cur & refl_done; ladder.append((f'+ mengirim {len(refl_blocks)} blok refleksi', int(cur.sum())))
+    out['tangga'] = dict(penyebut=N, langkah=ladder,
+                         catatan='semesta KC/butir/blok = yang teramati di data; butir yang tak pernah disentuh siapa pun tidak terlihat')
+
+    # ---- perbandingan sampai akhir vs tidak
+    hosts = []
+    if len(pv): hosts += [int(x) for x in pv.slide.unique()]
+    hosts += list(item_slide.keys())
+    if refl_blocks:
+        hosts += [r['slide'] for r in out['refleksi'] if r['slide']]
+    if hosts and f'slide-{max(hosts)}' in idx:
+        hk = f'slide-{max(hosts)}'
+        E = [l for l in L if idx[hk] in opened.get(l, set())]
+        Y = pd.Series({l: bool(reach_end[l]) for l in E})
+        nst = pv.groupby('learner_id').block.nunique().reindex(E).fillna(0) if len(pv) else pd.Series(0, index=E)
+        cvE = pv.groupby('learner_id').clean.sum().reindex(E).fillna(0) if len(pv) else pd.Series(0, index=E)
+        itE = items.reindex(E)
+        feat = {}
+        if n_video: feat.update({'video_mulai_min1': nst > 0, 'video_mulai_min2': nst >= 2, 'video_bersih_min1': cvE > 0})
+        if n_items:
+            feat.update({'butir_min1': itE > 0, 'butir_semua': itE == n_items})
+            for s, c in item_slide.items():
+                feat[f'butir_semua_slide{s}'] = ia_f[ia_f.slide == s].groupby('learner_id').k.nunique().reindex(E).fillna(0) == c
+        if kc_pairs: feat['kc_menjawab_min1'] = kc_ans.reindex(E) > 0
+        if refl_blocks: feat['refleksi_terkirim'] = ra.groupby('learner_id').block.nunique().reindex(E).fillna(0) > 0
+        sE = sessions.reindex(E)
+        def cmp(f, mask=None):
+            m = pd.Series(True, index=E) if mask is None else mask
+            aY = m & Y; bN = m & ~Y; k1, n1, k2, n2 = int(f[aY].sum()), int(aY.sum()), int(f[bN].sum()), int(bN.sum())
+            if n1 == 0 or n2 == 0: return dict(sampai_akhir=[k1, n1], tidak=[k2, n2], selisih_poin=None, rentang95=None)
+            lo, hi = newcombe(k1, n1, k2, n2)
+            return dict(sampai_akhir=[k1, n1], tidak=[k2, n2], selisih_poin=(k1 / n1 - k2 / n2) * 100, rentang95=[lo * 100, hi * 100])
+        grp = {'semua': None, 'satu_sesi': (sE == 1), 'dua_sesi_atau_lebih': (sE >= 2)}
+        catat = []
+        if quiz_sections: catat.append('jalur mungkin dikunci kuis: lulus kuis tidak dibandingkan (sirkular)')
+        if art_blocks: catat.append('Articulate dapat mengunci perpindahan slide: status selesai tidak dibandingkan (sirkular)')
+        if kc_pairs: catat.append('KC mengunci perpindahan slide; paparan KC tidak diketahui')
+        out['perbandingan'] = dict(dasar=f'peserta yang membuka {hk}', terpapar=len(E), sampai_akhir=int(Y.sum()),
+                                   tidak=int((~Y).sum()), catatan=catat,
+                                   hasil={g: {k: cmp(f, m) for k, f in feat.items()} for g, m in grp.items()})
+    else:
+        out['perbandingan'] = 'dilewati: tidak ada komponen terlacak yang punya nomor slide (video/butir/refleksi)'
+
+    # ---- perbandingan khusus Articulate: selesai/aktif di Articulate vs sampai layar akhir
+    # Slide induk disimpulkan dari slide_view berikutnya pada sesi yang sama (payload Articulate tak memuat slide).
+    # Karena Articulate bisa mengunci tombol Lanjut, skrip menguji dulu apakah data konsisten dengan kunci.
+    if art_blocks:
+        ae = pd.concat([ar[['session_id', 'blok', 't']], aa[['session_id', 'blok', 't']]]).sort_values('t')
+        sv2 = svd[['session_id', 'key', 't']].dropna(subset=['key']).sort_values('t')
+        am = pd.merge_asof(ae, sv2, on='t', by='session_id', direction='forward').dropna(subset=['key'])
+        art_host = am.groupby('blok').key.agg(mode).to_dict()
+        hk_a = max(art_host.values(), key=lambda k: idx.get(k, 0)) if art_host else None
+        if hk_a in idx and idx[hk_a] < len(path):
+            Ea = [l for l in L if idx[hk_a] in opened.get(l, set())]
+            Ya = pd.Series({l: bool(reach_end[l]) for l in Ea})
+            later = [l for l in Ea if max(opened.get(l, {0})) > idx[hk_a]]
+            sel_later = art_done.reindex(later)
+            share = float(sel_later.mean()) if len(later) else None
+            tingkat = ('tak_cukup_data' if len(later) < 10 else 'konsisten_dengan_kunci' if share >= 0.98
+                       else 'hampir_konsisten_dengan_kunci' if share >= 0.90 else 'tidak_menunjukkan_kunci')
+            indikasi = tingkat in ('konsisten_dengan_kunci', 'hampir_konsisten_dengan_kunci')
+            has_act = aa.groupby('learner_id').size().reindex(Ea).fillna(0) > 0
+            feat_a = {'articulate_selesai': art_done.reindex(Ea), 'articulate_ada_aktivitas': has_act}
+            feat_a = {k: f for k, f in feat_a.items() if f.sum() > 0}   # fitur yang tak pernah teramati tidak dibandingkan
+            sEa = sessions.reindex(Ea)
+            def cmp_a(f, mask=None):
+                m = pd.Series(True, index=Ea) if mask is None else mask
+                aY = m & Ya; bN = m & ~Ya
+                k1, n1, k2, n2 = int(f[aY].sum()), int(aY.sum()), int(f[bN].sum()), int(bN.sum())
+                if n1 == 0 or n2 == 0: return dict(sampai_akhir=[k1, n1], tidak=[k2, n2], selisih_poin=None, rentang95=None)
+                lo, hi = newcombe(k1, n1, k2, n2)
+                return dict(sampai_akhir=[k1, n1], tidak=[k2, n2], selisih_poin=(k1 / n1 - k2 / n2) * 100, rentang95=[lo * 100, hi * 100])
+            grp_a = {'semua': None, 'satu_sesi': (sEa == 1), 'dua_sesi_atau_lebih': (sEa >= 2)}
+            out['perbandingan_articulate'] = dict(
+                slide_induk=art_host, dasar=f'peserta yang membuka {hk_a}', terpapar=len(Ea), sampai_akhir=int(Ya.sum()),
+                bukti_kunci=dict(membuka_layar_setelah_articulate=len(later), di_antaranya_selesai=int(sel_later.sum()),
+                                 persen_selesai=share, tingkat=tingkat, ambang='>=98% konsisten; 90-98% hampir; <90% tidak menunjukkan (ambang bawaan skrip, bukan standar baku)'),
+                catatan=['berkaitan, bukan sebab',
+                         {'konsisten_dengan_kunci': 'DATA KONSISTEN DENGAN KUNCI: hampir semua yang melewati Articulate sudah selesai, jadi perbandingan ini bersifat mekanis; jangan dibaca sebagai pengaruh Articulate',
+                          'hampir_konsisten_dengan_kunci': 'DATA HAMPIR KONSISTEN DENGAN KUNCI: sebagian besar yang melewati Articulate sudah selesai; selisih besar kemungkinan sebagian mekanis, tafsirkan sangat hati-hati dan cek pengaturan kunci di modul',
+                          'tidak_menunjukkan_kunci': 'data tidak menunjukkan kunci (cukup banyak yang lanjut tanpa selesai); perbandingan boleh dibaca dengan hati-hati',
+                          'tak_cukup_data': 'terlalu sedikit peserta yang melewati Articulate untuk menilai kunci'}[tingkat]],
+                hasil={g: {k: cmp_a(f, m) for k, f in feat_a.items()} for g, m in grp_a.items()})
+        else:
+            out['perbandingan_articulate'] = 'dilewati: slide induk Articulate tak dapat disimpulkan atau Articulate ada di layar akhir'
+
+    # ---- teknis
+    sid_all = set(d.session_id); sid_s = set(ss.session_id); sid_e = set(se.session_id)
+    dur = se.p.apply(lambda p: p.get('total_ms')).astype(float) / 60000 if len(se) else pd.Series(dtype=float)
+    tech = dict(sesi_total=len(sid_all), sesi_dengan_start=len(sid_s), sesi_tanpa_start=len(sid_all - sid_s),
+                start_tanpa_end=len(sid_s - sid_e), persen_start_tanpa_end=(len(sid_s - sid_e) / len(sid_s) if sid_s else None),
+                sesi_dengan_end=len(sid_e), median_menit=float(dur.median()) if len(dur) else None,
+                persen_le_0_5_menit=float((dur < 0.5).mean()) if len(dur) else None,
+                persen_gt_60_menit=float((dur > 60).mean()) if len(dur) else None,
+                penyebut_durasi='sesi yang punya session_end',
+                identity_source=ss.identity_source.value_counts(dropna=False).to_dict(),
+                scorm_version=sstr(ss.scorm_version).value_counts().to_dict(),
+                scorm_diag_ada=int(ss.scorm_diag.notna().sum()),
+                rentang_wib=[str(d.t.min().tz_convert('Asia/Jakarta')), str(d.t.max().tz_convert('Asia/Jakarta'))])
+    slide_ms_sess = svd.groupby('session_id').ms.sum()
+    tot_ms = se.set_index('session_id').p.apply(lambda p: p.get('total_ms'))
+    jj = pd.concat([slide_ms_sess.rename('tatap'), tot_ms.rename('total')], axis=1).dropna()
+    if len(jj):
+        dit = ((jj.total - jj.tatap).clip(lower=0)) / 60000
+        tech['ditinggal'] = dict(sesi=int(len(jj)), median_menit=float(dit.median()),
+                                 persen_gt_ambang=float((dit > DITINGGAL_JELEK_MENIT).mean()), ambang_menit=DITINGGAL_JELEK_MENIT)
+    ua = ss.ua.apply(parse_ua)
+    tech['browser'] = dict(Counter(x[0] for x in ua)); tech['os'] = dict(Counter(x[1] for x in ua))
+    w = ss.screen.apply(lambda s: int(str(s).split('x')[0]) if s and 'x' in str(s) else np.nan)
+    tech['lebar_layar'] = dict(median=float(w.median()), kurang_768=int((w < 768).sum()), kurang_1024=int((w < 1024).sum()))
+    tech['touch'] = sstr(ss.touch).value_counts().to_dict()
+    tech['tz_offset_min'] = sstr(ss.tz_offset_min).value_counts().to_dict()
+    ssw = ss.t.dt.tz_convert('Asia/Jakarta')
+    tech['jam_mulai_wib'] = {int(k): int(v) for k, v in ssw.dt.hour.value_counts().sort_index().items()}
+    tech['hari_mulai'] = ssw.dt.day_name().value_counts().to_dict()
+    firstd = d.groupby('learner_id').t.min().dt.tz_convert('Asia/Jakarta').dt.date.astype(str)
+    tech['peserta_baru_per_tanggal'] = firstd.value_counts().sort_index().to_dict()
+    days = ss.assign(day=ssw.dt.date).groupby('learner_id').day.nunique()
+    tech['peserta_akses_lebih_1_hari'] = int((days > 1).sum())
+    out['teknis'] = tech
+
+    # ---- kapabilitas: apa yang ada & tercatat, apa yang tidak teramati
+    def cap(nama, ada_meta, n_ev, ket=''):
+        st_ = 'ada & tercatat' if n_ev else ('ada menurut metadata, tanpa kejadian' if ada_meta else 'tidak ditemukan di data')
+        return dict(komponen=nama, status=st_, kejadian=int(n_ev), keterangan=ket)
+    cnt = d.event_type.value_counts().to_dict()
+    kinds = svd.key.dropna().apply(lambda k: 'hero' if k == 'hero' else 'summary' if k == 'summary' else 'quiz' if k.startswith('quiz-') else 'slide').value_counts().to_dict()
+    out['kapabilitas'] = [
+        cap('Sampul', False, kinds.get('hero', 0)), cap('Slide konten', True, kinds.get('slide', 0)),
+        cap('Ringkasan', False, kinds.get('summary', 0)),
+        cap('Kuis section', bool(meta['section_kuis']), cnt.get('quiz_submit', 0) + cnt.get('quiz_answer', 0)),
+        cap('Butir interaktif (accordion/modal/tabs/flow)', n_items_meta > 0, cnt.get('interaction', 0)),
+        cap('Video unggahan / YouTube', n_video > 0, cnt.get('video_progress', 0)),
+        cap('Knowledge Check', False, cnt.get('kc_answer', 0), 'tak ada total di metadata; hanya terlihat bila ada jawaban'),
+        cap('Paket Articulate', int(meta['total_articulate'] or 0) > 0, cnt.get('articulate_selesai', 0) + cnt.get('articulate_aktif', 0)),
+        cap('Refleksi', False, cnt.get('reflection_answer', 0)),
+        cap('Catatan ko-kreasi', False, cnt.get('cocreation_note', 0), 'hanya terekam di mode penuh'),
+        dict(komponen='Blok pasif (kartu, catatan, definisi, kutipan, daftar centang, timeline, tabel, grid, gambar, badge, HTML)',
+             status='tidak teramati', kejadian=0, keterangan='tidak ada event; hanya terlihat lewat waktu di slide'),
+        dict(komponen='Audio narasi', status='tidak teramati', kejadian=0, keterangan='tidak dilacak'),
+        dict(komponen='Video Instagram', status='tidak teramati', kejadian=0, keterangan='tidak dapat diamati'),
+        dict(komponen='Deteksi lompat/percepatan video unggahan', status='tidak teramati', kejadian=0,
+             keterangan='inferensi dari kode (commit 8bbe743): pemutar unggahan tidak mengirim kecepatan; hanya YouTube'),
+    ]
+
+    # ---- tabel per peserta
+    names = d.groupby('learner_id').learner_name.agg(lambda s: s.dropna().iloc[-1] if s.notna().any() else None)
+    nv = pv.groupby('learner_id').block.nunique().reindex(L).fillna(0).astype(int) if len(pv) else pd.Series(0, index=L)
+    n100l = pv.assign(h=pv.maxp >= 100).groupby('learner_id').h.sum().reindex(L).fillna(0).astype(int) if len(pv) else pd.Series(0, index=L)
+    pt = pd.DataFrame({'learner_id': L, 'nama': [names.get(l) for l in L], 'jumlah_sesi': [int(sessions[l]) for l in L],
+                       'layar_tertinggi': [int(mxs.get(l, 0)) for l in L], 'sampai_akhir': [bool(reach_end[l]) for l in L],
+                       'membuka_semua_layar': [bool(full[l]) for l in L], 'butir_dibuka': [int(items[l]) for l in L],
+                       'video_dimulai': [int(nv[l]) for l in L], 'video_100': [int(n100l[l]) for l in L],
+                       'kc_dijawab': [int(kc_ans[l]) for l in L], 'kc_benar_pertama': [int(kc_ok[l]) for l in L],
+                       'kuis_lulus_semua': [bool(quiz_pass_all[l]) if quiz_sections else None for l in L],
+                       'articulate_selesai': [bool(art_done[l]) if art_blocks else None for l in L],
+                       'articulate_menit_aktif': [None if pd.isna(art_menit[l]) else round(float(art_menit[l]), 1) for l in L],
+                       'articulate_klik': [None if pd.isna(art_klik[l]) else int(art_klik[l]) for l in L],
+                       'refleksi_terkirim': [bool(refl_done[l]) if refl_blocks else None for l in L],
+                       'catatan_kokreasi': [int(kn[l]) for l in L]})
+    os.makedirs(a.out, exist_ok=True)
+    pt.to_csv(os.path.join(a.out, 'peserta.csv'), index=False)
+    if refl_blocks and len(ra1):
+        rr_ = ra1.assign(nama=ra1.learner_id.map(names))
+        rr_['jawaban'] = rr_.apply(lambda r: '; '.join(list(lst(r.pilihan)) + ([f'lainnya: {r.lainnya}'] if r.lainnya else []))
+                                   if r.tipe != 'isian' else r.teks, axis=1)
+        rr_[['learner_id', 'nama', 'block', 'slide', 'no', 'q', 'tipe', 'jawaban']].sort_values(['block', 'learner_id', 'no']).to_csv(
+            os.path.join(a.out, 'refleksi_jawaban.csv'), index=False)
+    if len(alive):
+        alive.assign(nama=alive.learner_id.map(names))[['learner_id', 'nama', 'slide', 'judul', 'judulSection', 'text']].to_csv(
+            os.path.join(a.out, 'catatan_kokreasi.csv'), index=False)
+    with open(os.path.join(a.out, 'metrik.json'), 'w') as f:
+        json.dump(out, f, ensure_ascii=False, indent=1, default=js)
+    return out
+
+
+if __name__ == '__main__':
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--csv', required=True); ap.add_argument('--out', required=True)
+    ap.add_argument('--test-names'); ap.add_argument('--test-ids')
+    ap.add_argument('--final-from'); ap.add_argument('--no-auto-cutoff', action='store_true')
+    ap.add_argument('--kata', help='JSON {"nomor slide": jumlah kata} untuk estimasi baca cepat')
+    ap.add_argument('--p-sulit', type=float, default=0.30); ap.add_argument('--p-mudah', type=float, default=0.95)
+    r = run(ap.parse_args())
+    print(json.dumps({k: r[k] for k in ['kebersihan', 'kohort', 'versi_final', 'akun_dikeluarkan',
+                                        'kandidat_akun_uji_belum_dikeluarkan', 'event_tak_didukung', 'jenis_event']},
+                     ensure_ascii=False, indent=1, default=str))
+    print('KAPABILITAS:')
+    for c in r['kapabilitas']: print(f"  - {c['komponen']}: {c['status']} ({c['kejadian']})")

@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
-import type { ModuleData } from '../types';
+import { useState, useEffect, Fragment } from 'react';
+import type { ModuleData, KomponenNilai } from '../types';
+import { BOBOT_NILAI_BAWAAN, LABEL_NILAI } from '../types';
 import { uploadImageToStorage, checkTrackingConfig } from '../api';
 import { THEME_PRESETS, findThemePresetId } from '../themes';
 import DemoCaptionEditor from './DemoCaptionEditor';
@@ -211,10 +212,49 @@ export default function CoverForm({ module, setModule }: Props) {
                 <span>
                   <span className="opt-title">Tampilkan Rekap Aktivitas ke Peserta</span>
                   <span className="opt-desc">
-                    Peserta lihat ringkasan sesi belajarnya sendiri.
+                    Peserta lihat ringkasan sesi belajarnya sendiri, termasuk Nilai Aktivitas (0–100).
                   </span>
                 </span>
               </label>
+            )}
+            {module.trackActivity && (
+              <label className="opt opt-sub">
+                <input type="checkbox" checked={!!module.tampilkanCaraNilai}
+                  onChange={e => setModule({ ...module, tampilkanCaraNilai: e.target.checked })} />
+                <span>
+                  <span className="opt-title">Tampilkan cara penilaian di sampul</span>
+                  <span className="opt-desc">
+                    Peserta tahu sejak awal apa saja yang membentuk Nilai Aktivitasnya.
+                  </span>
+                </span>
+              </label>
+            )}
+            {module.trackActivity && (
+              <details className="opt-sub" style={{ fontSize: 12, marginTop: 4 }}>
+                <summary style={{ cursor: 'pointer', color: 'var(--text-dim)' }}>
+                  Bobot Nilai Aktivitas (opsional)
+                </summary>
+                <p style={{ color: 'var(--text-dim)', margin: '6px 0' }}>
+                  Kosongkan untuk memakai bobot bawaan. Panel yang tidak ada di modul ini otomatis
+                  diabaikan, dan bobotnya dibagi ulang ke panel yang ada. Isi 0 untuk tidak menilai panel itu.
+                </p>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 70px', gap: '4px 8px', alignItems: 'center' }}>
+                  {(Object.keys(BOBOT_NILAI_BAWAAN) as KomponenNilai[]).map(k => (
+                    <Fragment key={k}>
+                      <span>{LABEL_NILAI[k]}</span>
+                      <input type="number" min={0} max={100} placeholder={String(BOBOT_NILAI_BAWAAN[k])}
+                        aria-label={`Bobot ${LABEL_NILAI[k]}`}
+                        value={module.bobotAktivitas?.[k] ?? ''}
+                        onChange={e => {
+                          const b = { ...(module.bobotAktivitas || {}) };
+                          const v = e.target.value === '' ? NaN : Number(e.target.value);
+                          if (Number.isFinite(v)) b[k] = Math.max(0, Math.min(100, v)); else delete b[k];
+                          setModule({ ...module, bobotAktivitas: b });
+                        }} />
+                    </Fragment>
+                  ))}
+                </div>
+              </details>
             )}
 
             {/* Co-creation - SENGAJA sejajar "Rekam aktivitas", bukan nempel di

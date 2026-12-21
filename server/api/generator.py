@@ -7,6 +7,7 @@ proven-bug-free Modul 1 source) and replace the placeholder tokens. All CSS +
 gating/quiz/SCORM/sound/sidebar/dev-mode JS is left 100% untouched.
 """
 import json
+from activity_store import BOBOT_BAWAAN
 import re
 import html as html_lib
 import os
@@ -1668,6 +1669,18 @@ def generate_html(module):
     # boleh nangkring di dalam sel grid (lihat articulateBlocks di scormZip.ts).
     out = out.replace('__TOTAL_ARTICULATE_JS__', js_str(
         sum(count_articulate(s.get('blocks', [])) for s in slides)))
+    # Nilai Aktivitas: bobot per jenis panel (bawaan, atau ditimpa penyusun
+    # lewat module.bobotAktivitas) + sakelar "tampilkan cara penilaian di
+    # sampul". Bobotnya ikut dikirim modul di session_start; rumusnya sendiri
+    # dihitung di server (activity_store.nilai_aktivitas).
+    bobot_nilai = dict(BOBOT_BAWAAN)
+    for k, v in (module.get('bobotAktivitas') or {}).items():
+        if k in bobot_nilai and isinstance(v, (int, float)) and 0 <= v <= 100:
+            bobot_nilai[k] = v
+    out = out.replace('__NILAI_CFG_JS__', js_str({
+        'bobot': bobot_nilai,
+        'tampil_cara': bool(module.get('tampilkanCaraNilai', False)),
+    }))
     # Waktu baca minimum per slide (ms), dari jumlah kata / 238 wpm (Brysbaert
     # 2019). Dipakai modul buat deteksi slide yang di-klik-lewat terlalu
     # cepat sebelum kuis bagian itu - lihat resolveReadingWarning() di

@@ -1,6 +1,7 @@
 import { Fragment, useState } from 'react';
-import type { ActivityModule, ActivitySession, ActivityLearner, CocreationModule, CocreationNote, SesiDitandai, RincianSlide, RincianVideo, RefleksiKiriman } from '../api';
-import { ccCocreation, ccListModules, ccListSessions, ccListLearners, ccRawRows, ccRincian, ccTandaiUji, ccBatalkanTanda, ccDitandai, ccRefleksi } from '../api';
+import type { ActivityModule, ActivitySession, ActivityLearner, CocreationModule, CocreationNote, SesiDitandai, RincianSlide, RincianVideo, RefleksiKiriman, NilaiAktivitasRow } from '../api';
+import { buatXlsx } from '../xlsxSederhana';
+import { ccCocreation, ccListModules, ccListSessions, ccListLearners, ccRawRows, ccRincian, ccNilai, ccTandaiUji, ccBatalkanTanda, ccDitandai, ccRefleksi } from '../api';
 import { susunPaketAI } from '../paketAI';
 import PanduanBaca from './PanduanBaca';
 import RefleksiPanel from './RefleksiPanel';
@@ -565,7 +566,7 @@ export default function CommandCenter() {
        nilainya angka semua - dijamin gak ada koma yang menggeser kolom.
        Kolom lain sengaja dibiarkan polos supaya tetap enak diolah pemroses
        selain Excel. */
-    const KOLOM_IDENTITAS = new Set(['nip', 'learner_id']);
+    const KOLOM_IDENTITAS = new Set(['nip', 'NIP', 'learner_id']);
     const selCsv = (col: string, v: unknown) => {
       const s = v === null || v === undefined ? '' : String(v);
       if (KOLOM_IDENTITAS.has(col) && /^[0-9]+$/.test(s)) return '="' + s + '"';
@@ -679,6 +680,47 @@ export default function CommandCenter() {
     ]));
   }
 
+  /* Nilai Aktivitas: ditarik sekali, dipakai untuk tabel di layar dan CSV. */
+  const [nilai, setNilai] = useState<NilaiAktivitasRow[] | null>(null);
+  const [lihatNilai, setLihatNilai] = useState(false);
+  async function ambilNilai() {
+    if (nilai) return nilai;
+    setBusy(true);
+    setError('');
+    try {
+      const d = await ccNilai(password);
+      if (d.terpotong) setTerpotong(true);
+      setNilai(d.nilai);
+      return d.nilai;
+    } catch (e: any) {
+      setError(e.message);
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  }
+  /* Lima kolom saja, sesuai kertas kerja tim: Nama, NIP, Modul, Nilai
+     Aktivitas (tinggal dikali 40%), Perlu Ditinjau. Rinciannya ada di tabel
+     layar, bukan di berkas ini. */
+  async function unduhNilai() {
+    if (demoMode) { setError('Mode Contoh: Nilai Aktivitas cuma ada di data sungguhan.'); return; }
+    const d = await ambilNilai();
+    if (!d) return;
+    if (!d.length) { setError('Belum ada peserta ber-NIP yang bisa dinilai.'); return; }
+    /* .xlsx, bukan CSV: lihat alasannya di xlsxSederhana.ts (Excel berformat
+       Indonesia menaruh seluruh CSV berpemisah koma di satu kolom). */
+    const blob = await buatXlsx([
+      ['Nama', 'NIP', 'Modul', 'Nilai Aktivitas', 'Perlu Ditinjau'],
+      ...d.map(r => [r.nama, String(r.nip), r.modul, r.nilai_aktivitas, r.perlu_ditinjau]),
+    ], 'Nilai Aktivitas');
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'nilai-aktivitas.xlsx';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   async function unduhPerVideo() {
     if (demoMode) { setError('Mode Contoh: rincian per video cuma ada di data sungguhan.'); return; }
     const d = await ambilRincian();
@@ -687,6 +729,7 @@ export default function CommandCenter() {
     download('aktivitas-per-video.csv', toCsv(d.video as unknown as Record<string, unknown>[], [
       'nip', 'nama', 'modul', 'judul_modul', 'slide', 'blok',
       'persen_terjauh', 'dilewat', 'kecepatan_maks', 'total_video_di_modul',
+      'durasi_video_menit', 'tontonan_pertama_utuh', 'ditonton_ulang', 'titik_lompat',
     ]));
   }
 
@@ -699,13 +742,14 @@ export default function CommandCenter() {
     setError('');
     try {
       const aman = async <T,>(f: () => Promise<T>, cadangan: T) => { try { return await f(); } catch { return cadangan; } };
-      const [rc, coc, refl, mentah] = demoMode
-        ? [{ slide: [], video: [], terpotong: false }, { items: [], terpotong: false }, { items: [], terpotong: false }, []]
+      const [rc, coc, refl, mentah, nl] = demoMode
+        ? [{ slide: [], video: [], terpotong: false }, { items: [], terpotong: false }, { items: [], terpotong: false }, [], { nilai: [], terpotong: false }]
         : await Promise.all([
             aman(() => ccRincian(password, activeSlug), { slide: [] as RincianSlide[], video: [] as RincianVideo[], terpotong: false }),
             aman(() => ccCocreation(password, activeSlug), { items: [] as CocreationModule[], terpotong: false }),
             aman(() => ccRefleksi(password, activeSlug), { items: [] as RefleksiKiriman[], terpotong: false }),
             aman(() => ccRawRows(password, activeSlug), [] as any[]),
+            aman(() => ccNilai(password, activeSlug), { nilai: [] as NilaiAktivitasRow[], terpotong: false }),
           ]);
       const reflRows: Record<string, unknown>[] = [];
       for (const k of refl.items as RefleksiKiriman[]) {
@@ -728,10 +772,15 @@ export default function CommandCenter() {
         videoCsv: toCsv(rc.video as unknown as Record<string, unknown>[]),
         catatanCsv: toCsv(barisCatatan(coc.items as CocreationModule[])),
         refleksiCsv: toCsv(reflRows),
+        // Kolom & urutan sama dengan tabel "Lihat Nilai Aktivitas" + rinciannya.
+        nilaiCsv: toCsv(nl.nilai as unknown as Record<string, unknown>[], [
+          'nama', 'nip', 'modul', 'slug', 'nilai_aktivitas', 'perlu_ditinjau',
+          'rincian_komponen', 'bonus', 'pengurang', 'alasan_ditinjau',
+        ]),
         mentahCsv: toCsv(mentah as Record<string, unknown>[]),
         jumlahSesi: sessions.length,
         jumlahPeserta: peserta,
-        terpotong: terpotong || rc.terpotong || coc.terpotong || refl.terpotong,
+        terpotong: terpotong || rc.terpotong || coc.terpotong || refl.terpotong || nl.terpotong,
       });
       download(`paket-AI-${activeSlug}${activeTitle ? '-' + slugAman(activeTitle) : ''}.md`, md, 'text/markdown;charset=utf-8;');
     } catch (e: any) {
@@ -1086,7 +1135,51 @@ export default function CommandCenter() {
                     title="Satu baris per peserta × video: persen terjauh ditonton, dilewat, dipercepat">
               <Icon name="download" /> CSV rincian per video
             </button>
+            <button className="btn-sm" onClick={unduhNilai} disabled={busy || demoMode}
+                    title="Lima kolom siap Excel: Nama, NIP, Modul, Nilai Aktivitas (0–100), Perlu Ditinjau">
+              <Icon name="download" /> Excel Nilai Aktivitas
+            </button>
+            <button className="btn-sm" disabled={busy || demoMode}
+                    onClick={async () => { if (!lihatNilai) await ambilNilai(); setLihatNilai(v => !v); }}>
+              {lihatNilai ? 'Tutup Nilai Aktivitas' : 'Lihat Nilai Aktivitas'}
+            </button>
           </div>
+
+          {lihatNilai && nilai && (
+            <div style={{ ...WADAH_TABEL, marginBottom: 16 }}>
+              {nilai.length === 0 ? <p className="hint" style={{ padding: 12 }}>Belum ada peserta ber-NIP yang bisa dinilai.</p> : (
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5 }}>
+                  <thead>
+                    <tr style={{ background: 'var(--surface-2)' }}>
+                      {['Nama', 'NIP', 'Modul', 'Nilai Aktivitas', 'Perlu Ditinjau', 'Rincian'].map((h, i) => (
+                        <th key={h} style={{ ...TH_ATAS, ...(i === 0 ? TH_NAMA : {}) }}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {nilai.map(r => (
+                      <tr key={`${r.nip}|${r.slug}|${r.modul}`} style={{ borderTop: '1px solid var(--border)', verticalAlign: 'top' }}>
+                        <td style={{ padding: '6px 10px', whiteSpace: 'nowrap' }}>{r.nama || '—'}</td>
+                        <td style={{ padding: '6px 10px', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{r.nip}</td>
+                        <td style={{ padding: '6px 10px' }}>{r.modul}</td>
+                        <td style={{ padding: '6px 10px', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{r.nilai_aktivitas}</td>
+                        <td style={{ padding: '6px 10px', color: r.perlu_ditinjau ? 'var(--amber, #b7791f)' : undefined, fontWeight: r.perlu_ditinjau ? 700 : 400 }}
+                            title={r.alasan_ditinjau || undefined}>
+                          {r.perlu_ditinjau ? 'YA' : '—'}
+                        </td>
+                        <td style={{ padding: '6px 10px', fontSize: 11.5, color: 'var(--text-dim)', minWidth: 280 }}>
+                          {r.rincian_komponen}
+                          {r.bonus !== '' && <div>Bonus +{r.bonus} (catatan bersama)</div>}
+                          {r.pengurang && <div>Pengurang: {r.pengurang}</div>}
+                          {r.alasan_ditinjau && <div>Alasan ditinjau: {r.alasan_ditinjau}</div>}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          )}
 
           {busy && <p className="hint">Memuat…</p>}
           {!busy && learners.length === 0 && <p className="hint">Belum ada peserta terekam.</p>}

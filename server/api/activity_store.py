@@ -1378,6 +1378,311 @@ def _interaksi_key(payload):
     return (jenis, payload.get('id'), idx)
 
 
+# ---------------------------------------------------------------------------
+# NILAI AKTIVITAS (0-100) - satu angka per peserta per modul.
+#
+# Dipakai di DUA tempat dengan rumus yang sama persis: jendela "Ringkasan
+# Belajarmu" milik peserta (recap_for_learner) dan tarikan Command Center.
+# Sengaja dihitung di SERVER, bukan di modul: (1) angka peserta dan angka di
+# kertas kerja penyelenggara dijamin sama, (2) semua sesi & perangkat peserta
+# ikut terhitung, (3) rumusnya bisa disetel ulang tanpa export ulang modul.
+#
+# Prinsip yang disepakati (2026-12-21):
+# - Komponen cuma dihitung kalau panelnya ADA di modul itu; bobot komponen
+#   yang tidak ada dibagi ulang otomatis ke yang ada (jumlahnya tetap 100).
+# - Yang dinilai "cukup atau tidak", BUKAN "makin lama makin tinggi".
+# - Articulate "tuntas" (100) = SEMUA objek dicoba DAN paketnya selesai.
+# - Video: yang dinilai tontonan PERTAMA. Tontonan ulang cuma menambah.
+# - Pengurang: memaksa lanjut padahal diperingatkan, dan teguran AI.
+# - Tanda AI bukan sekadar pengurang: peserta ditandai "perlu ditinjau"
+#   (hanya untuk penyelenggara, tidak pernah ditampilkan ke peserta).
+# ---------------------------------------------------------------------------
+
+# Bobot bawaan per jenis panel. Penyusun boleh menimpa per modul di TEMPA
+# (module.bobotAktivitas) - nilainya ikut terkirim di session_start.
+BOBOT_BAWAAN = {
+    'halaman': 20,
+    'interaktif': 15,
+    'video': 25,
+    'articulate': 25,
+    'latihan': 10,
+    'refleksi': 15,
+}
+LABEL_KOMPONEN = {
+    'halaman': 'Membaca halaman',
+    'interaktif': 'Menu interaktif',
+    'video': 'Menonton video',
+    'articulate': 'Konten Articulate',
+    'latihan': 'Latihan singkat',
+    'refleksi': 'Refleksi',
+}
+NILAI_BONUS_CATATAN = 5          # ikut menulis catatan bersama (co-creation)
+NILAI_POTONG_YAKIN = 5           # per kali memaksa lanjut padahal diperingatkan
+NILAI_POTONG_YAKIN_MAKS = 15
+NILAI_POTONG_TEGURAN = {1: 10, 2: 20}   # teguran ke-3 dst: 30
+NILAI_POTONG_TEGURAN_MAKS = 30
+
+
+def _detik(mmss):
+    """'1:20' -> 80. Masukan rusak -> None."""
+    try:
+        m, s = str(mmss).split(':')
+        return int(m) * 60 + int(s)
+    except (ValueError, TypeError):
+        return None
+
+
+def _detik_dilompati(lompat):
+    """['1:20-3:05', ...] -> total detik yang dilompati."""
+    total = 0
+    for x in lompat or []:
+        a, _, b = str(x).partition('-')
+        da, db = _detik(a), _detik(b)
+        if da is not None and db is not None and db > da:
+            total += db - da
+    return total
+
+
+def _skor_video(v):
+    """Skor 0-100 satu video dari rangkuman tontonannya."""
+    cakupan = (v['persen'] or 0) / 100
+    if v['dur']:
+        cakupan -= _detik_dilompati(v['lompat']) / v['dur']
+    cakupan = max(0.0, min(1.0, cakupan))
+    rate = v['rate'] or 1
+    faktor = 0.7 if rate >= 1.75 else (0.85 if rate > 1.25 else 1.0)
+    skor = cakupan * 100 * faktor
+    if v['ulang']:
+        skor += 10   # ditonton ulang sesudah selesai = tanda positif
+    return min(100.0, skor)
+
+
+def _bobot_efektif(bobot):
+    """Gabungkan bobot kiriman modul dengan bawaan; abaikan isian rusak."""
+    hasil = dict(BOBOT_BAWAAN)
+    for k, v in (bobot or {}).items():
+        if k in hasil and isinstance(v, (int, float)) and 0 <= v <= 100:
+            hasil[k] = v
+    return hasil
+
+
+def nilai_aktivitas(rows):
+    """rows = SEMUA baris satu peserta di satu modul (lintas sesi).
+
+    Balikan: {nilai, komponen:[{kunci,label,bobot,skor}], bonus, pengurang:[...],
+    perlu_ditinjau, alasan_tinjau:[...]} - atau None kalau belum ada data.
+    """
+    if not rows:
+        return None
+    cfg = {}
+    for r in rows:
+        if r['event_type'] == 'session_start':
+            cfg = r.get('payload') or {}   # sesi terbaru menang (urut created_at)
+
+    slide_ms, slide_min = {}, {}
+    interaksi = set()
+    video = {}
+    art_selesai, art_objek, art_ms = set(), {}, {}
+    kc_blok = set()
+    refl = {}           # blok -> {'tempel': rasio, 'kata': [jumlah kata isian]}
+    ada_catatan = False
+    yakin = 0
+    pola_sesi, tegur_sesi = {}, {}
+
+    for r in rows:
+        p = r.get('payload') or {}
+        t = r['event_type']
+        sid = r.get('session_id')
+        if t == 'slide_view' and p.get('kind') == 'slide' and p.get('num') is not None:
+            n = p['num']
+            slide_ms[n] = slide_ms.get(n, 0) + (p.get('ms') or 0)
+            if p.get('min') is not None:
+                slide_min[n] = p['min']
+        elif t == 'interaction':
+            k = _interaksi_key(p)
+            if k:
+                interaksi.add(k)
+        elif t == 'video_progress' and p.get('block'):
+            v = video.setdefault(p['block'], {'persen': 0, 'dur': None, 'rate': None,
+                                              'lompat_sesi': {}, 'ulang_sesi': {}})
+            v['persen'] = max(v['persen'], p.get('persen') or 0)
+            if p.get('dur'):
+                v['dur'] = p['dur']
+            if p.get('rate') and p['rate'] > (v['rate'] or 0):
+                v['rate'] = p['rate']
+            if p.get('lompat') and len(p['lompat']) > len(v['lompat_sesi'].get(sid, [])):
+                v['lompat_sesi'][sid] = p['lompat']
+            if p.get('ulang'):
+                v['ulang_sesi'][sid] = max(v['ulang_sesi'].get(sid, 0), p['ulang'])
+        elif t == 'articulate_selesai' and p.get('blok'):
+            art_selesai.add(p['blok'])
+        elif t == 'articulate_aktif' and p.get('blok'):
+            art_objek.setdefault(p['blok'], set()).update(p.get('objek') or [])
+            art_ms[p['blok']] = art_ms.get(p['blok'], 0) + (p.get('ms') or 0)
+        elif t == 'kc_answer' and p.get('block'):
+            kc_blok.add(p['block'])
+        elif t == 'reflection_answer' and p.get('block'):
+            d = refl.setdefault(p['block'], {'tempel': 0, 'kata': [], 'kirim': False})
+            if p.get('tipe') == 'isian' or p.get('lainnya'):
+                teks = p.get('teks') or p.get('lainnya') or ''
+                d['kata'].append(len(str(teks).split()))
+        elif t == REFLEKSI_EVENT and p.get('block'):
+            d = refl.setdefault(p['block'], {'tempel': 0, 'kata': [], 'kirim': False})
+            d['kirim'] = True
+            d['tempel'] = max(d['tempel'], p.get('tempel') or 0)
+        elif t == COCREATION_EVENT:
+            ada_catatan = True
+        elif t == 'reading_warning' and p.get('choice') == 'yakin':
+            yakin += 1
+        elif t == 'pola_interaksi':
+            pola_sesi[sid] = _pola_terbaru(pola_sesi.get(sid), p)
+        elif t in ('teguran_ai', 'teguran_ai_respon'):
+            _tegur_catat(tegur_sesi.setdefault(sid, {}), t, p)
+
+    skor = {}
+    # -- halaman: slide yang dibaca "cukup" (>= separuh waktu baca wajar) --
+    total_slide = cfg.get('total_slide') or 0
+    if total_slide:
+        def cukup(n):
+            mn = slide_min.get(n)
+            return slide_ms[n] >= (mn * 0.5 if mn else 1000)
+        skor['halaman'] = min(1.0, sum(1 for n in slide_ms if cukup(n)) / total_slide) * 100
+    # -- menu interaktif yang dibuka --
+    total_int = cfg.get('total_interaktif') or 0
+    if total_int:
+        skor['interaktif'] = min(1.0, len(interaksi) / total_int) * 100
+    # -- video: rata-rata semua video modul (yang tak diputar = 0) --
+    total_video = cfg.get('total_video') or 0
+    if total_video:
+        jumlah = 0
+        for v in video.values():
+            jumlah += _skor_video({
+                'persen': v['persen'], 'dur': v['dur'], 'rate': v['rate'],
+                'lompat': [x for l in v['lompat_sesi'].values() for x in l],
+                'ulang': sum(v['ulang_sesi'].values()),
+            })
+        skor['video'] = min(100.0, jumlah / total_video)
+    # -- Articulate: 90 x objek dicoba + 10 kalau selesai; tanpa daftar objek
+    #    (Rise / gagal dibaca): selesai = 100, sempat aktif >= 1 menit = 40 --
+    total_art = cfg.get('total_articulate') or 0
+    if total_art:
+        per_blok = cfg.get('art_objek_blok') or {}
+        blok_semua = set(per_blok) | art_selesai | set(art_objek) | set(art_ms)
+        jumlah = 0
+        for b in blok_semua:
+            n_obj = per_blok.get(b)
+            if n_obj:
+                jumlah += 90 * min(1.0, len(art_objek.get(b, ())) / n_obj) + (10 if b in art_selesai else 0)
+            else:
+                jumlah += 100 if b in art_selesai else (40 if art_ms.get(b, 0) >= 60000 else 0)
+        skor['articulate'] = min(100.0, jumlah / total_art)
+    # -- latihan singkat: dijawab atau tidak (bukan benar-salahnya) --
+    total_kc = cfg.get('total_kc') or 0
+    if total_kc:
+        skor['latihan'] = min(1.0, len(kc_blok) / total_kc) * 100
+    # -- refleksi: terkirim = 100; sebagian besar ditempel = 50; isian
+    #    rata-rata < 5 kata = dikali 0,6 --
+    total_refl = cfg.get('total_refleksi') or 0
+    if total_refl:
+        jumlah = 0
+        for d in refl.values():
+            if not d['kirim']:
+                continue
+            s = 50 if d['tempel'] >= 0.5 else 100
+            if d['kata'] and sum(d['kata']) / len(d['kata']) < 5:
+                s *= 0.6
+            jumlah += s
+        skor['refleksi'] = min(100.0, jumlah / total_refl)
+
+    bobot = _bobot_efektif(cfg.get('bobot'))
+    ada = [k for k in BOBOT_BAWAAN if k in skor and bobot[k] > 0]
+    total_bobot = sum(bobot[k] for k in ada)
+    komponen = [{
+        'kunci': k, 'label': LABEL_KOMPONEN[k],
+        'bobot': round(bobot[k] * 100 / total_bobot, 1) if total_bobot else 0,
+        'skor': round(skor[k]),
+    } for k in ada]
+    dasar = sum(bobot[k] * skor[k] for k in ada) / total_bobot if total_bobot else 0
+
+    bonus = NILAI_BONUS_CATATAN if ada_catatan else 0
+    pengurang = []
+    if yakin:
+        pengurang.append({'alasan': f'Memaksa lanjut padahal diingatkan ({yakin} kali)',
+                          'poin': min(NILAI_POTONG_YAKIN_MAKS, yakin * NILAI_POTONG_YAKIN)})
+    teguran = max([tg.get('n', 0) for tg in tegur_sesi.values()] or [0])
+    if teguran:
+        pengurang.append({'alasan': f'Ditegur karena terindikasi AI ({teguran} kali)',
+                          'poin': NILAI_POTONG_TEGURAN.get(teguran, NILAI_POTONG_TEGURAN_MAKS)})
+
+    alasan_tinjau = []
+    for sid in set(pola_sesi) | set(tegur_sesi):
+        n = _nilai_pola(pola_sesi.get(sid), tegur_sesi.get(sid))
+        if n and n['ditandai']:
+            for a in n['alasan']:
+                if a not in alasan_tinjau:
+                    alasan_tinjau.append(a)
+
+    nilai = dasar + bonus - sum(x['poin'] for x in pengurang)
+    return {
+        'nilai': int(round(max(0, min(100, nilai)))),
+        'komponen': komponen,
+        'bonus': bonus,
+        'pengurang': pengurang,
+        'perlu_ditinjau': bool(alasan_tinjau),
+        'alasan_tinjau': alasan_tinjau,
+    }
+
+
+def nilai_semua_peserta(module_slug=None):
+    """Tarikan Nilai Aktivitas buat Command Center: satu baris per peserta
+    per modul. Lima kolom inti (nama, nip, modul, nilai_aktivitas,
+    perlu_ditinjau) siap ditempel ke Excel; sisanya rincian buat menjawab
+    "kenapa angkanya segini" tanpa membuka data mentah.
+
+    Dikelompokkan per (NIP, slug, judul modul) - judul ikut jadi kunci karena
+    satu slug bisa dipakai dua modul berbeda (lihat _judul_per_slug). NIP
+    diambil per SESI, karena tidak semua baris membawa learner_id.
+    """
+    _, judul_sesi = _judul_per_slug()
+    by_session = {}
+    for r in _tanpa_uji_iter(iter_rows(
+            module_slug=module_slug,
+            columns='module_slug,session_id,learner_id,learner_name,event_type,payload,created_at')):
+        by_session.setdefault(r['session_id'], []).append(r)
+
+    grup = {}
+    for sid, rows in by_session.items():
+        nip = next((r['learner_id'] for r in rows if r.get('learner_id')), None)
+        if not nip:
+            continue   # tanpa NIP tidak bisa dicocokkan dengan nilai kuis di Excel
+        nama = next((r['learner_name'] for r in reversed(rows) if r.get('learner_name')), '')
+        kunci = (nip, rows[0]['module_slug'], judul_sesi.get(sid) or '')
+        g = grup.setdefault(kunci, {'nama': '', 'rows': []})
+        if nama:
+            g['nama'] = nama
+        g['rows'].extend(rows)
+
+    hasil = []
+    for (nip, slug, judul), g in grup.items():
+        rows = sorted(g['rows'], key=lambda r: r.get('created_at') or '')
+        n = nilai_aktivitas(rows)
+        if not n:
+            continue
+        hasil.append({
+            'nama': g['nama'], 'nip': nip,
+            'modul': judul or slug, 'slug': slug,
+            'nilai_aktivitas': n['nilai'],
+            'perlu_ditinjau': 'YA' if n['perlu_ditinjau'] else '',
+            'rincian_komponen': '; '.join(
+                f"{k['label']} {k['skor']} (bobot {k['bobot']}%)" for k in n['komponen']),
+            'bonus': n['bonus'] or '',
+            'pengurang': '; '.join(f"-{x['poin']} {x['alasan']}" for x in n['pengurang']),
+            'alasan_ditinjau': '; '.join(n['alasan_tinjau']),
+        })
+    hasil.sort(key=lambda r: ((r['nama'] or 'zzz').lower(), str(r['nip']), r['modul']))
+    return hasil
+
+
 def recap_for_learner(module_slug, learner_id, live_session_id=None, live_total_ms=None):
     """Rekap satu peserta di satu modul + pembanding rata-rata kelas.
 
@@ -1565,7 +1870,16 @@ def recap_for_learner(module_slug, learner_id, live_session_id=None, live_total_
         'jumlah_jelek': jumlah_jelek,
         'cabang': cabang,
         'rata_kelas_tatap_menit': _rata_kelas_tatap_menit(module_slug, exclude_learner_id=learner_id),
+        # Nilai Aktivitas TANPA tanda "perlu ditinjau" - tanda itu hanya untuk
+        # penyelenggara (Command Center), tidak pernah dikirim ke peserta.
+        'nilai_aktivitas': _nilai_untuk_peserta(nilai_aktivitas(rows)),
     }
+
+
+def _nilai_untuk_peserta(n):
+    if not n:
+        return None
+    return {k: v for k, v in n.items() if k in ('nilai', 'komponen', 'bonus', 'pengurang')}
 
 
 def _rata_kelas_tatap_menit(module_slug, exclude_learner_id=None):
@@ -1703,6 +2017,7 @@ def rincian_per_slide_dan_video(module_slug=None):
                     'nama': nama or '', 'slide': p.get('slide'),
                     'persen_terjauh': 0, 'kecepatan_maks': None, 'dilewat': False,
                     'total_video_modul': None,
+                    'lompat': [], 'selesai': False, 'ulang': 0, 'dur': None,
                 })
                 persen = p.get('persen')
                 if persen is not None and persen > v['persen_terjauh']:
@@ -1713,6 +2028,19 @@ def rincian_per_slide_dan_video(module_slug=None):
                     v['kecepatan_maks'] = p['rate']
                 if p.get('skip'):
                     v['dilewat'] = True
+                # Isian sejak 2026-12-21 (modul lama tidak mengirimnya, jadi
+                # semuanya opsional). Nilainya kumulatif per sesi: daftar
+                # lompat terpanjang dan ulang terbesar yang menang. Antar-sesi
+                # ulang MENJUMLAH - tiap sesi menghitung tontonan ulangnya sendiri.
+                if p.get('lompat') and len(p['lompat']) > len(v.setdefault('_lompat_sesi', {}).get(sid, [])):
+                    v['_lompat_sesi'][sid] = list(p['lompat'])
+                if p.get('selesai'):
+                    v['selesai'] = True
+                if p.get('ulang'):
+                    u = v.setdefault('_ulang_sesi', {})
+                    u[sid] = max(u.get(sid, 0), p['ulang'])
+                if p.get('dur'):
+                    v['dur'] = p['dur']
                 if nama and not v['nama']:
                     v['nama'] = nama
             elif t == 'reading_warning':
@@ -1761,6 +2089,11 @@ def rincian_per_slide_dan_video(module_slug=None):
             'kecepatan_maks': v['kecepatan_maks'] or '',
             'total_video_di_modul': (v['total_video_modul']
                                      if v['total_video_modul'] is not None else ''),
+            'durasi_video_menit': round(v['dur'] / 60, 1) if v['dur'] else '',
+            'tontonan_pertama_utuh': ('YA' if v['selesai'] and not v['dilewat']
+                                      else ('TIDAK' if v['selesai'] or v['persen_terjauh'] else '')),
+            'ditonton_ulang': sum((v.get('_ulang_sesi') or {}).values()) or '',
+            'titik_lompat': '; '.join(x for l in (v.get('_lompat_sesi') or {}).values() for x in l),
         })
     video_rows.sort(key=_urutan_baca)
 
