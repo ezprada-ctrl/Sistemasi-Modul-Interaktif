@@ -2913,6 +2913,13 @@ function artFlushTrack(){
 function artDengarDok(doc, blockId){
   if(!doc || doc.__artDengar) return;
   doc.__artDengar = true;
+  /* Deteksi pola AI juga berlaku di dalam Articulate - kalau enggak, agen AI
+     cukup mengerjakan bagian Storyline tanpa pernah ditegur. */
+  try{
+    polaPasang(doc, blockId);
+    const cek = function(){ setTimeout(tegurCek, 0); };
+    ['click','input','paste'].forEach(function(n){ doc.addEventListener(n, cek, { capture: true, passive: true }); });
+  }catch(e){}
   const tanda = function(){ artCallerBlock = blockId; artNoteActivity(blockId); };
   ['mousemove','mousedown','keydown','touchstart','wheel','scroll'].forEach(function(n){
     doc.addEventListener(n, tanda, { passive: true, capture: true });
@@ -3884,16 +3891,49 @@ let polaBound = false;
 function polaBind(){
   if(polaBound) return;
   polaBound = true;
+  polaPasang(window, null);
+}
+/* Posisi dokumen iframe relatif ke halaman modul (iframe bertingkat dijumlah),
+   supaya "kursor melompat" bisa dibandingkan antara klik di luar dan di dalam
+   Articulate. Skala tampilan 16:9 diabaikan - cukup buat ambang 30px. */
+function polaOffsetDok(doc){
+  let x = 0, y = 0;
+  try{
+    for(let w = doc.defaultView; w && w !== window && w.frameElement; w = w.parent){
+      const r = w.frameElement.getBoundingClientRect(); x += r.left; y += r.top;
+    }
+  }catch(e){}
+  return { x: x, y: y };
+}
+/* Elemen yang diklik di dalam Articulate: objek Storyline yang bisa diklik
+   (daftar ART_KLIK) atau elemen interaktif HTML biasa. */
+function polaElArt(target, blockId){
+  const k = ART_KLIK && ART_KLIK[blockId];
+  if(k && k.ids){
+    const ids = artKlikSet[blockId] || (artKlikSet[blockId] = new Set(k.ids));
+    for(let e = target; e && e.nodeType === 1; e = e.parentElement){
+      const id = e.getAttribute('data-model-id');
+      if(id && ids.has(id)) return e;
+    }
+  }
+  return target && target.closest ? target.closest(POLA_TARGET) : null;
+}
+/* Pendengar pola di `sasaran`: window modul (artBlok null) atau dokumen iframe
+   Articulate (artBlok = id bloknya). Di dalam Articulate klik buatan program
+   (isTrusted=false) sengaja TIDAK dihitung: pemutar Storyline sendiri bisa
+   melahirkan klik semacam itu, dan peserta jujur jangan sampai ketuduh. */
+function polaPasang(sasaran, artBlok){
   const opt = { capture: true, passive: true };
-  window.addEventListener('pointermove', function(e){
+  const diArt = artBlok !== null;
+  sasaran.addEventListener('pointermove', function(e){
     if(e.isTrusted && e.pointerType === 'mouse') pola.gerak++;
   }, opt);
-  window.addEventListener('pointerdown', function(e){
+  sasaran.addEventListener('pointerdown', function(e){
     if(!e.isTrusted) return;
     pola.tDown = performance.now();
     pola.jenisPointer = e.pointerType || '';
   }, opt);
-  window.addEventListener('pointerup', function(e){
+  sasaran.addEventListener('pointerup', function(e){
     if(!e.isTrusted || !pola.tDown) return;
     const d = performance.now() - pola.tDown;
     pola.tDown = 0;
@@ -3902,17 +3942,19 @@ function polaBind(){
     if(d < 15) pola.tekanKilat++;
     pola.kotor = true;
   }, opt);
-  window.addEventListener('click', function(e){
+  sasaran.addEventListener('click', function(e){
     if(!e.isTrusted){
-      if(!polaKlikModul && !DEMO){ pola.tidakTepercaya++; pola.kotor = true; }
+      if(!diArt && !polaKlikModul && !DEMO){ pola.tidakTepercaya++; pola.kotor = true; }
       return;
     }
     if(e.detail === 0) return;      /* diaktifkan keyboard - gak punya posisi */
-    const el = e.target && e.target.closest ? e.target.closest(POLA_TARGET) : null;
+    const el = diArt ? polaElArt(e.target, artBlok) : (e.target && e.target.closest ? e.target.closest(POLA_TARGET) : null);
     if(!el) return;
     const r = el.getBoundingClientRect();
     if(r.width < 4 || r.height < 4) return;
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const off = diArt ? polaOffsetDok(sasaran) : { x: 0, y: 0 };
+    const gx = e.clientX + off.x, gy = e.clientY + off.y;
     const dx = (e.clientX - cx) / (r.width / 2), dy = (e.clientY - cy) / (r.height / 2);
     pola.nPos++;
     pola.sumR2 += dx * dx + dy * dy;
@@ -3927,22 +3969,22 @@ function polaBind(){
        klik sebelumnya). Manusia yang ngeklik "Berikutnya" berkali-kali tanpa
        geser mouse itu wajar - jangan sampai ketuduh. */
     if(pola.jenisPointer === 'mouse'){
-      if(pola.xAkhir !== null && Math.hypot(e.clientX - pola.xAkhir, e.clientY - pola.yAkhir) > 30){
+      if(pola.xAkhir !== null && Math.hypot(gx - pola.xAkhir, gy - pola.yAkhir) > 30){
         pola.nPindah++;
         if(pola.gerak < 3) pola.melompat++;
       }
-      pola.xAkhir = e.clientX; pola.yAkhir = e.clientY;
+      pola.xAkhir = gx; pola.yAkhir = gy;
     }
     pola.gerak = 0;
     pola.kotor = true;
   }, opt);
-  window.addEventListener('keydown', function(e){
+  sasaran.addEventListener('keydown', function(e){
     /* Tombol apa pun di isian dihitung "ada ketikan" - termasuk 'Unidentified'
        (kode 229) dari keyboard virtual HP, kalau enggak semua peserta HP
        dianggap mengisi tanpa mengetik. */
     if(e.isTrusted && polaEditable(e.target)){ pola.tKeyAkhir = performance.now(); pola.ketukan++; }
   }, opt);
-  window.addEventListener('input', function(e){
+  sasaran.addEventListener('input', function(e){
     if(!e.isTrusted || !polaEditable(e.target)) return;
     const data = e.data || '';
     if(!data || (e.inputType !== 'insertText' && e.inputType !== 'insertReplacementText')) return;
@@ -3950,7 +3992,7 @@ function polaBind(){
     if(performance.now() - pola.tKeyAkhir > 1000) pola.hurufTanpaKetik += data.length;
     pola.kotor = true;
   }, opt);
-  window.addEventListener('paste', function(e){
+  sasaran.addEventListener('paste', function(e){
     if(!polaEditable(e.target)) return;
     let teks = '';
     try{ teks = (e.clipboardData && e.clipboardData.getData('text')) || ''; }catch(_){ }
