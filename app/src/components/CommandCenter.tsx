@@ -1,6 +1,7 @@
 import { Fragment, useState } from 'react';
-import type { ActivityModule, ActivitySession, ActivityLearner, CocreationModule, CocreationNote, SesiDitandai, RincianSlide, RincianVideo } from '../api';
-import { ccCocreation, ccListModules, ccListSessions, ccListLearners, ccRawRows, ccRincian, ccTandaiUji, ccBatalkanTanda, ccDitandai } from '../api';
+import type { ActivityModule, ActivitySession, ActivityLearner, CocreationModule, CocreationNote, SesiDitandai, RincianSlide, RincianVideo, RefleksiKiriman } from '../api';
+import { ccCocreation, ccListModules, ccListSessions, ccListLearners, ccRawRows, ccRincian, ccTandaiUji, ccBatalkanTanda, ccDitandai, ccRefleksi } from '../api';
+import { susunPaketAI } from '../paketAI';
 import PanduanBaca from './PanduanBaca';
 import RefleksiPanel from './RefleksiPanel';
 import Icon from './Icon';
@@ -689,6 +690,57 @@ export default function CommandCenter() {
     ]));
   }
 
+  /* Satu berkas MD untuk ditempel/diunggah ke AI: petunjuk analisis, kamus
+     data, dan semua tabel modul ini (lihat paketAI.ts). Bagian yang gagal
+     ditarik dibiarkan kosong, bukan menggagalkan seluruh paket. */
+  async function unduhPaketAI() {
+    if (!sessions.length) return;
+    setBusy(true);
+    setError('');
+    try {
+      const aman = async <T,>(f: () => Promise<T>, cadangan: T) => { try { return await f(); } catch { return cadangan; } };
+      const [rc, coc, refl, mentah] = demoMode
+        ? [{ slide: [], video: [], terpotong: false }, { items: [], terpotong: false }, { items: [], terpotong: false }, []]
+        : await Promise.all([
+            aman(() => ccRincian(password, activeSlug), { slide: [] as RincianSlide[], video: [] as RincianVideo[], terpotong: false }),
+            aman(() => ccCocreation(password, activeSlug), { items: [] as CocreationModule[], terpotong: false }),
+            aman(() => ccRefleksi(password, activeSlug), { items: [] as RefleksiKiriman[], terpotong: false }),
+            aman(() => ccRawRows(password, activeSlug), [] as any[]),
+          ]);
+      const reflRows: Record<string, unknown>[] = [];
+      for (const k of refl.items as RefleksiKiriman[]) {
+        for (const j of k.jawaban) {
+          reflRows.push({
+            nip: k.learner_id, nama: k.learner_name, slide: k.slide ?? '', judul_slide: k.judul_slide,
+            no: j.no, pertanyaan: j.q, tipe: j.tipe,
+            jawaban: j.tipe === 'pilihan' ? [...j.pilihan, j.lainnya].filter(Boolean).join(' | ') : j.teks,
+            dikirim: k.dikirim,
+          });
+        }
+      }
+      const peserta = new Set(sessions.map(x => x.learner_id || x.session_id)).size;
+      const md = susunPaketAI({
+        judul: activeTitle || sessions.find(x => x.module_title)?.module_title || activeSlug,
+        slug: activeSlug,
+        diunduh: new Date().toLocaleString('id-ID'),
+        sesiCsv: toCsv(sessions as unknown as Record<string, unknown>[]),
+        slideCsv: toCsv(rc.slide as unknown as Record<string, unknown>[]),
+        videoCsv: toCsv(rc.video as unknown as Record<string, unknown>[]),
+        catatanCsv: toCsv(barisCatatan(coc.items as CocreationModule[])),
+        refleksiCsv: toCsv(reflRows),
+        mentahCsv: toCsv(mentah as Record<string, unknown>[]),
+        jumlahSesi: sessions.length,
+        jumlahPeserta: peserta,
+        terpotong: terpotong || rc.terpotong || coc.terpotong || refl.terpotong,
+      });
+      download(`paket-AI-${activeSlug}${activeTitle ? '-' + slugAman(activeTitle) : ''}.md`, md, 'text/markdown;charset=utf-8;');
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function unduhMentah() {
     if (demoMode) return;
     setBusy(true);
@@ -1357,6 +1409,10 @@ export default function CommandCenter() {
             );
           })()}
           <div style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
+            <button className="btn-primary btn-sm" onClick={unduhPaketAI} disabled={busy || !sessions.length}
+                    title="Satu berkas berisi petunjuk analisis, arti tiap kolom, dan semua data modul ini. Unggah atau tempel langsung ke AI.">
+              <Icon name="download" /> Paket untuk AI (.md)
+            </button>
             <button className="btn-sm" onClick={unduhRingkasan} disabled={!sessions.length}>
               <Icon name="download" /> CSV ringkasan per sesi
             </button>
