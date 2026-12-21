@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Infografis: Menyusun Modul & Kuis Anti Jalan Pintas</title>
+<style>
+:root{--navy:#14254a;--ink:#1d2433;--dim:#5a6478;--gold:#c99a3d;--gold-soft:#f6eedd;--teal:#1f7a6d;--teal-soft:#e2f1ee;--rose:#b42318;--rose-soft:#fbe9e7;--bg:#f4f5f8;--card:#fff;--line:#e2e5ec}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Segoe UI",system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;padding:32px 16px}
+.poster{max-width:880px;margin:0 auto;background:var(--card);border-radius:20px;overflow:hidden;box-shadow:0 10px 40px rgba(20,37,74,.12)}
+header{background:var(--navy);color:#fff;padding:40px 44px 36px;position:relative}
+header .eyebrow{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
+header h1{font-size:clamp(26px,4vw,38px);line-height:1.15;margin:10px 0 12px;font-weight:800}
+header p{color:#c9d1e3;max-width:620px;font-size:15px}
+.masalah{display:flex;gap:14px;align-items:center;margin:26px 44px 0;padding:16px 20px;background:var(--rose-soft);border-radius:14px;border-left:5px solid var(--rose)}
+.masalah b{color:var(--rose)}
+.masalah .ik{font-size:26px}
+.kunci{text-align:center;margin:28px 44px 6px;font-size:19px;font-weight:800;color:var(--navy)}
+.kunci span{background:linear-gradient(transparent 60%,var(--gold-soft) 60%)}
+.pilar{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:22px 44px}
+.p{border:1px solid var(--line);border-radius:16px;padding:22px 22px 18px;position:relative}
+.p .no{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;color:#fff;margin-bottom:12px}
+.p1 .no{background:var(--gold)} .p2 .no{background:var(--teal)}
+.p h2{font-size:17px;color:var(--navy);margin-bottom:4px}
+.p .sub{font-size:13px;color:var(--dim);margin-bottom:12px}
+.p ul{list-style:none;display:flex;flex-direction:column;gap:9px}
+.p li{display:flex;gap:9px;font-size:14px}
+.p li::before{content:"";flex:0 0 8px;height:8px;border-radius:50%;margin-top:7px}
+.p1 li::before{background:var(--gold)} .p2 li::before{background:var(--teal)}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;font-size:12.5px}
+.vs div{border-radius:10px;padding:9px 11px}
+.vs .no-{background:var(--rose-soft)} .vs .ok{background:var(--teal-soft)}
+.vs b{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:3px}
+.vs .no- b{color:var(--rose)} .vs .ok b{color:var(--teal)}
+.uji{margin:4px 44px 0;padding:16px 20px;border-radius:14px;background:var(--gold-soft);display:flex;gap:14px;align-items:flex-start;font-size:14px}
+.uji .ik{font-size:24px}
+.uji b{color:#8a6420}
+.otomatis{margin:24px 44px 0}
+.otomatis h3{font-size:15px;color:var(--navy);margin-bottom:12px}
+.tangga{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.anak{border-radius:12px;padding:14px;border:1px solid var(--line);font-size:13px}
+.anak .t{font-weight:800;font-size:12px;letter-spacing:.05em;text-transform:uppercase;margin-bottom:4px}
+.a1{background:#fffaf0} .a1 .t{color:#8a6420}
+.a2{background:#fff4ec} .a2 .t{color:#b5541c}
+.a3{background:var(--rose-soft)} .a3 .t{color:var(--rose)}
+.catat{font-size:12.5px;color:var(--dim);margin-top:10px}
+.cek{margin:26px 44px 0;padding:20px 22px;border:2px dashed var(--line);border-radius:16px}
+.cek h3{font-size:15px;color:var(--navy);margin-bottom:10px}
+.cek ul{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:8px 18px}
+.cek li{display:flex;gap:9px;font-size:13.5px}
+.cek li::before{content:"";flex:0 0 16px;height:16px;border:2px solid var(--navy);border-radius:4px;margin-top:2px}
+footer{margin-top:28px;padding:18px 44px;background:var(--bg);font-size:12px;color:var(--dim);text-align:center}
+@media(max-width:700px){
+  header,.masalah,.kunci,.pilar,.uji,.otomatis,.cek{margin-left:0;margin-right:0}
+  header{padding:30px 22px}.masalah,.uji,.otomatis,.cek{margin-left:18px;margin-right:18px}
+  .pilar{grid-template-columns:1fr;padding:20px 18px}.tangga,.cek ul,.vs{grid-template-columns:1fr}footer{padding:16px 18px}
+}
+@media print{body{background:#fff;padding:0}.poster{box-shadow:none;border-radius:0}}
+</style>
+</head>
+<body>
+<main class="poster">
+  <header>
+    <div class="eyebrow">Panduan penyusun modul</div>
+    <h1>Buat jalan pintas<br>tidak menguntungkan</h1>
+    <p>Pegangan setiap kali membangun modul interaktif dan kuis LMS, supaya peserta tetap belajar walaupun ada tombol "klik jika selesai" dan ada AI.</p>
+  </header>
+
+  <div class="masalah">
+    <div class="ik" aria-hidden="true">⚠</div>
+    <div>Modul <b>tidak bisa mengunci tombol LMS</b>, dan AI bisa mengerjakan isian. Jadi pertahanannya ada di <b>isi</b>, bukan di kunci.</div>
+  </div>
+
+  <div class="kunci"><span>Melompati modul atau memakai AI = tidak memberi keuntungan</span></div>
+
+  <section class="pilar">
+    <article class="p p1">
+      <div class="no">1</div>
+      <h2>Kuis LMS</h2>
+      <div class="sub">Gerbang terakhir yang benar-benar wajib</div>
+      <ul>
+        <li>Jawaban hanya ada di modul: angka, nama kasus, contoh, urutan langkah</li>
+        <li>Hindari soal pengetahuan umum yang bisa dijawab AI atau ditebak</li>
+        <li>Ambil soal dari awal, tengah, dan akhir modul</li>
+        <li>Pakai kasus/data rekaan khas modul</li>
+      </ul>
+      <div class="vs">
+        <div class="no-"><b>Hindari</b>Apa pengertian pajak daerah?</div>
+        <div class="ok"><b>Lebih baik</b>Pada kasus Pemda X di modul, berapa target PAD-nya?</div>
+      </div>
+    </article>
+    <article class="p p2">
+      <div class="no">2</div>
+      <h2>Aktivitas di modul</h2>
+      <div class="sub">Refleksi & isian yang menyulitkan AI</div>
+      <ul>
+        <li>Minta pengalaman pribadi atau kaitan dengan unit kerja</li>
+        <li>Rujuk pilihan peserta sebelumnya di modul</li>
+        <li>Jawaban yang ditempel atau diketik terlalu cepat otomatis ditandai</li>
+      </ul>
+      <div class="vs">
+        <div class="no-"><b>Hindari</b>Jelaskan manfaat digitalisasi.</div>
+        <div class="ok"><b>Lebih baik</b>Proses apa di unit Anda yang paling lambat, dan kenapa?</div>
+      </div>
+    </article>
+  </section>
+
+  <div class="uji">
+    <div class="ik" aria-hidden="true">🧪</div>
+    <div><b>Uji 1 menit sebelum kuis dipakai:</b> tempel soalnya ke AI tanpa memberi isi modul. Kalau AI bisa menjawab benar, soal itu terlalu umum. Ganti.</div>
+  </div>
+
+  <section class="otomatis">
+    <h3>Sudah dijaga otomatis oleh modul</h3>
+    <div class="tangga">
+      <div class="anak a1"><div class="t">Teguran 1</div>Peringatan di layar. Pesan juga ditujukan ke AI agar berhenti.</div>
+      <div class="anak a2"><div class="t">Teguran 2</div>Peserta harus mengetik ulang kata acak untuk lanjut.</div>
+      <div class="anak a3"><div class="t">Teguran 3+</div>Modul dijeda 5 menit, lalu verifikasi lagi.</div>
+    </div>
+    <p class="catat">Semua teguran tercatat dan tampil sebagai tanda di samping nama peserta di Command Center. Ini indikasi, bukan vonis: keputusan tetap di tangan penyusun.</p>
+  </section>
+
+  <section class="cek">
+    <h3>Daftar periksa setiap membangun modul & kuis</h3>
+    <ul>
+      <li>Setiap soal bisa ditunjuk ke slide tertentu</li>
+      <li>Tidak ada soal yang bisa dijawab AI tanpa modul</li>
+      <li>Soal tersebar di awal, tengah, akhir modul</li>
+      <li>Ada minimal satu refleksi pribadi & kontekstual</li>
+      <li>Rekam aktivitas modul aktif</li>
+    </ul>
+  </section>
+
+  <footer>Panduan lengkap: Panduan-Menyusun-Modul-dan-Kuis.md (folder panduan)</footer>
+</main>
+</body>
+</html>

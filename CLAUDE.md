@@ -24,6 +24,14 @@ dashboard, karena yang diuji perilaku nyata:
   baru di bundle itu. Cari **string yang tampil di layar**, bukan nama
   variabel — nama variabel hilang kena minify.
 
+## Menyusun modul & kuis
+
+Setiap kali membantu menyusun isi modul atau soal kuis, ikuti
+[Panduan-Menyusun-Modul-dan-Kuis.md](<panduan penyusunan modul & kuis/Panduan-Menyusun-Modul-dan-Kuis.md>)
+(soal kuis yang jawabannya hanya ada di modul, refleksi yang pribadi dan
+kontekstual) dan ingatkan penyusun dengan daftar periksanya.
+Infografis: `panduan penyusunan modul & kuis/Infografis-Panduan-Modul-Kuis.html`.
+
 ## graphify
 
 This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.

@@ -254,6 +254,19 @@ export interface VideoDetail {
   skip?: boolean; // ada lompatan gede di wilayah yang belum pernah dicapai (dilewat, bukan ditonton dipercepat)
 }
 
+// Penilaian "pola interaksi tidak lazim" (kemungkinan modul dikerjakan
+// program / AI, bukan manusia). Tiap sinyal punya bobot dan
+// `ditandai` baru true kalau skornya cukup (lihat _nilai_pola di
+// server/api/activity_store.py). null = modul lama yang belum merekam pola.
+export interface PolaTidakLazim {
+  skor: number;
+  alasan: string[];
+  ditandai: boolean;
+  // Hanya di rekap Per Peserta (lintas sesi).
+  sesi_ditandai?: number;
+  sesi_dinilai?: number;
+}
+
 export interface ActivitySession {
   session_id: string;
   module_slug: string;
@@ -342,6 +355,7 @@ export interface ActivitySession {
   kc_dijawab: number;
   kc_benar: number;
   perangkat: string | null;
+  pola_tidak_lazim?: PolaTidakLazim | null;
 }
 
 // Rekap lintas modul. Digabung pakai NIP (learner_id), bukan nama — satu
@@ -352,6 +366,7 @@ export interface ActivityLearner {
   nama: string | null;
   nama_varian: string[];
   nama_bervariasi: boolean;
+  pola_tidak_lazim?: PolaTidakLazim | null;
   identity_sources: string[];
   modul: Record<string, {
     sesi: number; durasi_ms: number;

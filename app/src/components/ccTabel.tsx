@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import type { PeringatanDetail, VideoDetail } from '../api';
+import type { PeringatanDetail, PolaTidakLazim, VideoDetail } from '../api';
 
 /* Potongan tampilan tabel Command Center yang dipakai DUA tempat: tabel
    aslinya (CommandCenter.tsx) dan replika data karangan di panduan cara baca
@@ -57,7 +57,9 @@ export function perluTindakLanjut(x: {
   peringatan_diabaikan?: number; durasi_ditinggal_menit: number | null;
   kuis_gagal: number; video_dimulai: number; video_rata_persen: number | null;
   video_detail?: VideoDetail[];
+  pola_tidak_lazim?: PolaTidakLazim | null;
 }): boolean {
+  if (x.pola_tidak_lazim?.ditandai) return true;
   if ((x.peringatan_diabaikan || 0) > 0) return true;
   if ((x.durasi_ditinggal_menit ?? 0) > 10) return true;
   if (x.kuis_gagal > 0) return true;
@@ -145,6 +147,23 @@ export function NamaPeserta({ nama, nip, peringatan }: { nama: string | null; ni
         {nip || '—'}
       </div>
     </>
+  );
+}
+
+// Penanda "pola interaksi tidak lazim" di samping nama. Cuma muncul kalau
+// server sudah menandai (skor cukup) - sinyal lemah yang berdiri sendiri gak
+// ditampilkan, biar gak jadi tuduhan. Alasan lengkap ada di tooltip.
+export function BadgePola({ pola }: { pola?: PolaTidakLazim | null }) {
+  if (!pola?.ditandai) return null;
+  const sesi = pola.sesi_dinilai ? `\n\n${pola.sesi_ditandai} dari ${pola.sesi_dinilai} sesi menunjukkan pola ini.` : '';
+  const judul = 'Pola interaksi tidak lazim — kemungkinan dikerjakan program/AI. Perlu dicek.\n\n'
+    + pola.alasan.map(a => '• ' + a).join('\n') + sesi;
+  return (
+    <span title={judul} aria-label="Pola interaksi tidak lazim, perlu dicek"
+          style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.03em', padding: '1px 6px', borderRadius: 999,
+                   border: '1px solid var(--danger)', color: 'var(--danger)', cursor: 'help', whiteSpace: 'nowrap' }}>
+      🤖 cek
+    </span>
   );
 }
 

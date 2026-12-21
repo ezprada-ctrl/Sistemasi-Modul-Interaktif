@@ -12,6 +12,8 @@ import type { ActivityModule, ActivitySession, ActivityLearner, CocreationModule
  * - Fajar: 2 sesi, DUA-DUANYA tanpa session_end -> Ditinggal "—" total.
  * - Budi: 2 sesi, SEBAGIAN tanpa session_end -> Ditinggal parsial + tanda *,
  *   video rendah+peringatan+kuis gagal sekaligus (persona "paling bermasalah").
+ * - Fajar juga ditandai 🤖 pola interaksi tidak lazim (kursor melompat, klik tepat
+ *   di tengah, jawaban masuk tanpa diketik) - contoh tampilan penanda itu.
  * - Siti & Yulianti: kontras peserta rapi (video tinggi, nol peringatan).
  * - Articulate (x/y klik objek, y = 33): Rahmat 21 menit tapi 3/33 klik ⚠ ("ditinggal
  *   ngopi"), Budi sesi 1 2 menit tapi 40/33 klik di 4 objek saja ⚠ (bingung, klik
@@ -92,6 +94,7 @@ export const DEMO_SESSIONS: ActivitySession[] = [
   },
   {
     session_id: 'demo-fajar-1', module_slug: SLUG, learner_name: 'Fajar Nugroho', learner_id: '199507112019031103',
+    pola_tidak_lazim: { skor: 6, alasan: ['Kursor "melompat" langsung ke tombol tanpa digerakkan (38 dari 41 klik)', 'Klik selalu tepat di titik tengah tombol (36 dari 41 klik persis di tengah)', '412 huruf masuk ke isian tanpa ada tombol keyboard ditekan'], ditandai: true },
     identity_source: 'manual', module_title: TITLE, total_slide: TOTAL_SLIDE, jumlah_slide_unik: 14,
     total_video: TOTAL_VIDEO, video_dimulai: 0, video_rata_persen: null, video_detail: [],
     mulai: '2026-07-20T04:00:00.000Z', selesai: '2026-07-20T04:10:00.000Z',
@@ -108,6 +111,7 @@ export const DEMO_SESSIONS: ActivitySession[] = [
     // kekirim. Dua-duanya begini -> di tabel Peserta, Ditinggal jadi "—"
     // TOTAL (bukan cuma sebagian), karena TIDAK ADA satu pun sesi lengkap.
     session_id: 'demo-fajar-2', module_slug: SLUG, learner_name: 'Fajar Nugroho', learner_id: '199507112019031103',
+    pola_tidak_lazim: { skor: 6, alasan: ['Kursor "melompat" langsung ke tombol tanpa digerakkan (38 dari 41 klik)', 'Klik selalu tepat di titik tengah tombol (36 dari 41 klik persis di tengah)', '412 huruf masuk ke isian tanpa ada tombol keyboard ditekan'], ditandai: true },
     identity_source: 'manual', module_title: TITLE, total_slide: TOTAL_SLIDE, jumlah_slide_unik: 6,
     total_video: TOTAL_VIDEO, video_dimulai: 0, video_rata_persen: null, video_detail: [],
     mulai: '2026-07-20T05:00:00.000Z', selesai: '2026-07-20T05:07:00.000Z',
@@ -237,6 +241,7 @@ export const DEMO_LEARNERS: ActivityLearner[] = [
     // sesi_tanpa_end = 2 (KEDUA sesinya gak ngirim session_end) -> Ditinggal
     // learner-level null TOTAL, bukan cuma sebagian.
     learner_id: '199507112019031103', nama: 'Fajar Nugroho', nama_varian: ['Fajar Nugroho'], nama_bervariasi: false,
+    pola_tidak_lazim: { skor: 6, alasan: ['Kursor "melompat" langsung ke tombol tanpa digerakkan (38 dari 41 klik)', 'Klik selalu tepat di titik tengah tombol (36 dari 41 klik persis di tengah)', '412 huruf masuk ke isian tanpa ada tombol keyboard ditekan'], ditandai: true, sesi_ditandai: 2, sesi_dinilai: 2 },
     identity_sources: ['manual'],
     modul: { [SLUG]: { sesi: 2, durasi_ms: 17 * 60000, total_slide: TOTAL_SLIDE, total_video: TOTAL_VIDEO, total_articulate: TOTAL_ARTICULATE } },
     modul_slugs: [SLUG], jumlah_modul: 1, jumlah_sesi: 2,

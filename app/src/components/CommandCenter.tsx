@@ -4,7 +4,7 @@ import { ccCocreation, ccListModules, ccListSessions, ccListLearners, ccRawRows,
 import PanduanBaca from './PanduanBaca';
 import RefleksiPanel from './RefleksiPanel';
 import Icon from './Icon';
-import { RingkasanBar, perluTindakLanjut, WADAH_TABEL, TH_ATAS, TH_NAMA, SEL_NAMA, NamaPeserta, PeringatanRincian, VideoRincian } from './ccTabel';
+import { RingkasanBar, perluTindakLanjut, WADAH_TABEL, TH_ATAS, TH_NAMA, SEL_NAMA, NamaPeserta, PeringatanRincian, VideoRincian, BadgePola } from './ccTabel';
 import { DEMO_MODULES, DEMO_SESSIONS, DEMO_LEARNERS, DEMO_COCREATION } from '../demoActivityData';
 
 // Judul modul -> potongan nama berkas yang aman di Windows & macOS.
@@ -595,6 +595,8 @@ export default function CommandCenter() {
         nama: l.nama || '',
         nama_varian: l.nama_varian.join(' | '),
         nama_bervariasi: l.nama_bervariasi ? 'YA' : '',
+        pola_tidak_lazim: l.pola_tidak_lazim?.ditandai ? 'YA' : '',
+        pola_alasan: (l.pola_tidak_lazim?.alasan || []).join(' | '),
         sumber_identitas: l.identity_sources.join(' | '),
         jumlah_modul: l.jumlah_modul,
         jumlah_sesi: l.jumlah_sesi,
@@ -1062,10 +1064,13 @@ export default function CommandCenter() {
                                salah ketik / dipakai berdua. Ditandai, bukan
                                didiamkan — kalau disembunyiin, analisisnya keliru
                                tanpa ada yang sadar. */
-                            l.nama_bervariasi ? (
-                              <span title={`Nama bervariasi untuk NIP ini: ${l.nama_varian.join(' / ')}`}
-                                    style={{ color: 'var(--danger)', cursor: 'help' }}>⚠</span>
-                            ) : null
+                            <>
+                              {l.nama_bervariasi && (
+                                <span title={`Nama bervariasi untuk NIP ini: ${l.nama_varian.join(' / ')}`}
+                                      style={{ color: 'var(--danger)', cursor: 'help' }}>⚠</span>
+                              )}
+                              <BadgePola pola={l.pola_tidak_lazim} />
+                            </>
                           } />
                         </td>
                         {/* Dulu ini DUA kolom: jumlah modul, dan daftar slug-nya di
@@ -1286,6 +1291,13 @@ export default function CommandCenter() {
                   tapi bisa juga tanda NIP salah ketik atau dipakai dua orang — cek dulu sebelum dipakai analisis.
                 </p>
               )}
+              {learners.some(l => l.pola_tidak_lazim?.ditandai) && (
+                <p className="hint" style={{ marginTop: 4 }}>
+                  🤖 cek = cara mengklik/mengisi peserta ini tidak lazim untuk manusia (mis. kursor melompat, klik selalu tepat di tengah,
+                  jawaban masuk tanpa diketik) — kemungkinan dikerjakan program/AI. Arahkan kursor ke tanda itu untuk alasannya.
+                  Ini bahan pengecekan.
+                </p>
+              )}
               {learners.some(l => l.sesi_tanpa_end > 0) && (
                 <p className="hint" style={{ marginTop: 4 }}>
                   * (Ditinggal) = sebagian sesi peserta ini gak ikut kehitung (tab ditutup paksa, session_end gak sempat kekirim) — angkanya kemungkinan kurang dari yang sebenarnya.
@@ -1447,7 +1459,7 @@ export default function CommandCenter() {
                     return (
                     <Fragment key={s.session_id}>
                     <tr style={{ borderTop: '1px solid var(--border)' }}>
-                      <td style={SEL_NAMA}><NamaPeserta nama={s.learner_name} nip={s.learner_id} /></td>
+                      <td style={SEL_NAMA}><NamaPeserta nama={s.learner_name} nip={s.learner_id} peringatan={<BadgePola pola={s.pola_tidak_lazim} />} /></td>
                       {bentrok && <td style={{ padding: '8px 11px' }}>{s.module_title || <span style={{ color: 'var(--text-faint)' }}>—</span>}</td>}
                       {/* Cuma muncul kalau sumbernya bercampur — lihat alasannya
                           di tempat `sumberBervariasi` dihitung. 'scorm' artinya

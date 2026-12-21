@@ -28,12 +28,18 @@ with open(SHELL_PATH, encoding='utf-8') as f:
 _RE_HTML_COMMENT = re.compile(r'<!--.*?-->', re.DOTALL)
 _RE_JS_BLOCK_COMMENT = re.compile(r'^[ \t]*/\*.*?\*/[ \t]*$\n?', re.MULTILINE | re.DOTALL)
 _RE_JS_LINE_COMMENT = re.compile(r'^[ \t]*//.*$\n?', re.MULTILINE)
+# Catatan pendek di UJUNG baris kode ("kode;   /* catatan */"). Disyaratkan
+# minimal dua spasi sebelum /* (gaya penulisan template ini) dan harus
+# menutup baris, jadi penanda seperti /*__ART_KLIK__*/null atau komentar di
+# dalam kurung kurawal "{ /* ... */ }" tidak tersentuh.
+_RE_JS_TRAILING_COMMENT = re.compile(r'(\S)[ \t]{2,}/\*(?:(?!\*/)[^\n])*\*/[ \t]*$', re.MULTILINE)
 
 
 def strip_shell_comments(out):
     out = _RE_HTML_COMMENT.sub('', out)
     out = _RE_JS_BLOCK_COMMENT.sub('', out)
     out = _RE_JS_LINE_COMMENT.sub('', out)
+    out = _RE_JS_TRAILING_COMMENT.sub(r'\1', out)
     # rapikan baris kosong berturut-turut yang tertinggal bekas komentar
     out = re.sub(r'\n{3,}', '\n\n', out)
     return out

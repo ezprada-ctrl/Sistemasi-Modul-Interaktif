@@ -543,6 +543,94 @@ def list_modules():
     return out
 
 
+# ---------------------------------------------------------------------------
+# Pola interaksi tidak lazim (kemungkinan dikendalikan program / AI)
+#
+# Modul ngirim angka mentah kumulatif (event pola_interaksi, lihat polaKirim
+# di shell-template.html). Penilaiannya SENGAJA di sini, bukan di modul:
+# ambang bisa disetel ulang tanpa export ulang semua modul yang sudah beredar.
+#
+# Prinsip: tiap sinyal punya bobot; badge baru muncul kalau
+# skor >= POLA_AMBANG. Sinyal yang hampir mustahil dari manusia (webdriver,
+# klik buatan script) bobotnya cukup sendiri; sinyal statistik butuh teman.
+# Tiap sinyal statistik baru dinilai setelah sampelnya cukup - 3-4 klik
+# kebetulan rapi bukan bukti apa-apa.
+POLA_AMBANG = 3
+POLA_MIN_KLIK = 15
+
+
+def _tegur_catat(tg, t, p):
+    """Kumpulkan event teguran_ai / teguran_ai_respon satu sesi ke tg (dict)."""
+    if t == 'teguran_ai':
+        tg['n'] = max(tg.get('n', 0), p.get('ke') or 0)
+    elif t == 'teguran_ai_respon' and p.get('respon') == 'verifikasi_salah':
+        tg['salah'] = tg.get('salah', 0) + 1
+    elif t == 'teguran_ai_respon' and p.get('respon') == 'verifikasi_irama':
+        tg['irama'] = tg.get('irama', 0) + 1
+
+
+def _nilai_pola(p, tegur=None):
+    """payload pola_interaksi terakhir sebuah sesi (+ teguran yang dimunculkan
+    modul ke peserta) -> {skor, alasan, ditandai} atau None."""
+    if not p and not (tegur and tegur.get('n')):
+        return None
+    p = p or {}
+    skor, alasan = 0, []
+
+    def tambah(bobot, teks):
+        nonlocal skor
+        skor += bobot
+        alasan.append(teks)
+
+    if p.get('wd'):
+        tambah(3, 'Peramban melaporkan dirinya sedang dikendalikan alat otomatis')
+    tt = p.get('tidak_tepercaya') or 0
+    if tt >= 3:
+        tambah(3, f'{tt} klik dibuat oleh program, bukan klik asli')
+    n_pindah, lompat = p.get('n_pindah') or 0, p.get('melompat') or 0
+    if n_pindah >= POLA_MIN_KLIK and lompat / n_pindah >= 0.6:
+        tambah(2, f'Kursor "melompat" langsung ke tombol tanpa digerakkan ({lompat} dari {n_pindah} klik)')
+    n_tekan, kilat = p.get('n_tekan') or 0, p.get('tekan_kilat') or 0
+    if n_tekan >= POLA_MIN_KLIK and kilat / n_tekan >= 0.6:
+        tambah(2, f'Tombol mouse ditekan-lepas secepat kilat (< 15 ms) di {kilat} dari {n_tekan} klik')
+    n_pos = p.get('n_pos') or 0
+    persis = p.get('tengah_persis') or 0
+    rms = p.get('rms_pos')
+    if n_pos >= POLA_MIN_KLIK and ((rms is not None and rms < 0.05) or persis / n_pos >= 0.6):
+        tambah(2, f'Klik selalu tepat di titik tengah tombol ({persis} dari {n_pos} klik persis di tengah)')
+    n_jeda, cv = p.get('n_jeda') or 0, p.get('cv_jeda')
+    if n_jeda >= 20 and cv is not None and cv < 0.15:
+        tambah(1, f'Jeda antar-klik sangat seragam (rata-rata {round((p.get("jeda_rata_ms") or 0) / 1000, 1)} detik)')
+    tanpa_ketik = p.get('huruf_tanpa_ketik') or 0
+    if tanpa_ketik >= 150:
+        tambah(2, f'{tanpa_ketik} huruf masuk ke isian tanpa ada tombol keyboard ditekan')
+    tempel = p.get('huruf_tempel') or 0
+    if tempel >= 150:
+        tambah(1, f'{tempel} huruf jawaban ditempel (copy-paste) dari tempat lain')
+    # Modul sendiri sudah menilai pola ini lewat ambang dan menegur peserta di
+    # layar (tegurCek di shell-template.html) - itu cukup untuk ditandai.
+    if tegur and tegur.get('n'):
+        salah, irama = tegur.get('salah') or 0, tegur.get('irama') or 0
+        rinci = [x for x in (
+            f'verifikasi salah {salah} kali' if salah else '',
+            f'irama ketikan tidak wajar {irama} kali' if irama else '',
+        ) if x]
+        tambah(POLA_AMBANG, f'Modul menegur peserta {tegur["n"]} kali karena terindikasi AI'
+               + (f' ({", ".join(rinci)})' if rinci else ''))
+    return {'skor': skor, 'alasan': alasan, 'ditandai': skor >= POLA_AMBANG}
+
+
+def _pola_terbaru(lama, baru):
+    """Kiriman pola_interaksi itu kumulatif - yang terakhir paling lengkap.
+    Urutan baris dari database belum tentu urut waktu, jadi pilih yang
+    sampelnya paling banyak."""
+    if lama is None:
+        return baru
+    def ukuran(x):
+        return (x.get('n_tekan') or 0) + (x.get('n_pos') or 0) + (x.get('huruf_masuk') or 0) + (x.get('huruf_tempel') or 0) + (x.get('tidak_tepercaya') or 0)
+    return baru if ukuran(baru) >= ukuran(lama) else lama
+
+
 def summarize_sessions(module_slug):
     """Satu baris per sesi belajar — bentuk yang paling langsung kepakai buat
     analisis habit (siapa, berapa lama, sejauh mana, skor berapa)."""
@@ -631,6 +719,8 @@ def summarize_sessions(module_slug):
             # shell-template.html), jadi ini otomatis sudah "percobaan
             # pertama saja" - gak ada duplikat dari percobaan kuis berikutnya.
             '_peringatan_detail': [],
+            '_pola': None,
+            '_tegur': {},
         })
         if r.get('learner_name'):
             s['learner_name'] = r['learner_name']
@@ -724,6 +814,10 @@ def summarize_sessions(module_slug):
             # gak kelihatan di Command Center.
             if p.get('blok'):
                 s['_articulate_selesai'].add(p['blok'])
+        elif t == 'pola_interaksi':
+            s['_pola'] = _pola_terbaru(s['_pola'], p)
+        elif t in ('teguran_ai', 'teguran_ai_respon'):
+            _tegur_catat(s['_tegur'], t, p)
         elif t == 'articulate_aktif':
             s['_art_rekam'] = True
             s['_art_ms'] += p.get('ms') or 0
@@ -766,6 +860,8 @@ def summarize_sessions(module_slug):
         s['articulate_klik'] = art_klik if ada_art else None
         s['articulate_klik_unik'] = len(art_objek) if ada_art else None
         s['peringatan_detail'] = s.pop('_peringatan_detail')
+        # None = modul lama (belum merekam pola) atau belum ada klik sama sekali.
+        s['pola_tidak_lazim'] = _nilai_pola(s.pop('_pola'), s.pop('_tegur'))
         # Kalau sesi ditutup paksa (tab dibunuh HP), session_end gak pernah
         # terkirim -> total_ms 0. Pakai jumlah durasi slide sebagai gantinya
         # biar barisnya tetap kepakai, bukan kebuang.
@@ -849,6 +945,8 @@ def summarize_learners():
         art_klik_sesi = 0
         art_objek_sesi = set()
         art_total_objek_modul = None
+        pola_sesi = None
+        tegur_sesi = {}
         catatan_sesi = []
         video_max_sesi = {}
         video_slide_sesi = {}
@@ -937,6 +1035,10 @@ def summarize_learners():
             elif t == 'articulate_selesai':
                 if p.get('blok'):
                     articulate_sesi.add(p['blok'])
+            elif t == 'pola_interaksi':
+                pola_sesi = _pola_terbaru(pola_sesi, p)
+            elif t in ('teguran_ai', 'teguran_ai_respon'):
+                _tegur_catat(tegur_sesi, t, p)
             elif t == 'articulate_aktif':
                 art_rekam_sesi = True
                 art_ms_sesi += p.get('ms') or 0
@@ -1001,6 +1103,8 @@ def summarize_learners():
             '_art_objek': set(),
             # slug -> total objek bisa-diklik modul itu (None = gak diketahui)
             '_art_total_objek': {},
+            # Penilaian pola per sesi peserta ini (yang punya data saja).
+            '_pola': [],
             # (slug, section) -> nilai kuis: skor terbaik, jumlah percobaan,
             # ambang lulus. Kunci pakai slug juga karena id section ('a','b')
             # jelas-jelas berulang di modul yang beda.
@@ -1034,6 +1138,9 @@ def summarize_learners():
             for blok, x in art_objek_sesi:
                 L['_art_objek'].add((slug, blok, x))
             L['_art_total_objek'][slug] = art_total_objek_modul
+        nilai_pola = _nilai_pola(pola_sesi, tegur_sesi)
+        if nilai_pola:
+            L['_pola'].append(nilai_pola)
         for n in catatan_sesi:
             kunci = (slug, n['id'])
             lama = L['_catatan'].get(kunci)
@@ -1197,6 +1304,24 @@ def summarize_learners():
         L['durasi_ditinggal_menit'] = (
             round(L['durasi_ditinggal_ms'] / 60000, 1) if sesi_lengkap > 0 else None
         )
+        # Lintas sesi: ambil sesi dengan skor TERTINGGI (satu sesi yang
+        # dikerjakan program sudah cukup buat dicek), alasannya digabung tanpa
+        # duplikat. Ditambah berapa sesi yang ditandai dari yang punya data.
+        pola = L.pop('_pola')
+        if pola:
+            alasan = []
+            for x in sorted(pola, key=lambda x: -x['skor']):
+                for a in x['alasan']:
+                    if a not in alasan:
+                        alasan.append(a)
+            skor = max(x['skor'] for x in pola)
+            L['pola_tidak_lazim'] = {
+                'skor': skor, 'alasan': alasan, 'ditandai': skor >= POLA_AMBANG,
+                'sesi_ditandai': sum(1 for x in pola if x['ditandai']),
+                'sesi_dinilai': len(pola),
+            }
+        else:
+            L['pola_tidak_lazim'] = None
         L['nama'] = L['nama_varian'][0] if L['nama_varian'] else None
         # Ditandai supaya penganalisis curiga duluan, bukan ketipu diam-diam:
         # satu NIP dengan nama yang beda jauh biasanya berarti NIP salah ketik
