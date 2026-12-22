@@ -859,9 +859,9 @@ export default function CommandCenter() {
         terpotong: terpotong || rc.terpotong || coc.terpotong || refl.terpotong || nl.terpotong,
       });
       const nama = `${activeSlug}${activeTitle ? '-' + slugAman(activeTitle) : ''}`;
-      download(`paket-AI-${nama}${samar ? '-disamarkan' : ''}.md`, md, 'text/markdown;charset=utf-8;');
+      download(`paket-AI-${nama}${samar ? '-nip-disamarkan' : ''}.md`, md, 'text/markdown;charset=utf-8;');
       if (samar) {
-        download(`JANGAN-DIUNGGAH-kunci-nama-${nama}.csv`, toCsv(samar.kunci.map(({ nip_samaran, ...x }) => ({ ...x, nip_samaran }))));
+        download(`JANGAN-DIUNGGAH-kunci-nip-${nama}.csv`, toCsv(samar.kunci));
       }
     } catch (e: any) {
       setError(e.message);
@@ -1592,9 +1592,9 @@ export default function CommandCenter() {
               <Icon name="download" /> Paket untuk AI (.md)
             </button>
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13 }}
-                   title="Nama dan NIP di Paket untuk AI diganti kode. Berkas kuncinya ikut terunduh terpisah dan jangan diunggah ke AI.">
+                   title="NIP di Paket untuk AI diganti NIP samaran, nama tetap tampil. Berkas kuncinya ikut terunduh terpisah dan jangan diunggah ke AI.">
               <input type="checkbox" checked={samarkan} disabled={busy} onChange={e => setSamarkan(e.target.checked)} />
-              Samarkan nama & NIP di Paket
+              Samarkan NIP di Paket
             </label>
             <button className="btn-sm" onClick={unduhRingkasan} disabled={!sessions.length}>
               <Icon name="download" /> CSV ringkasan per sesi

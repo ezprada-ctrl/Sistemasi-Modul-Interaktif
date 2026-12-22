@@ -422,65 +422,45 @@ ${tabel(['Komponen', 'Peserta', 'Median', 'Di bawah 60'], [...komp].map(([n, x])
   return b.join('\n\n');
 }
 
-// ------------------------------------------------------------------ samarkan
+// -------------------------------------------------------------- samarkan NIP
 
 export interface Samaran {
-  /** Ganti kolom identitas sebuah baris (nip/nama atau learner_id/learner_name). */
+  /** Ganti kolom nip / learner_id sebuah baris. */
   baris: <T extends Baris>(r: T) => T;
-  kunci: { kode: string; nip_samaran: string; nama: string; nip: string }[];
+  kunci: { nama: string; nip: string; nip_samaran: string }[];
 }
 
-/* Nama & NIP diganti kode (P001) dan NIP samaran. NIP samarannya tetap 18
-   digit supaya skrip tidak menganggap semua orang akun uji. Akun uji dan NIP
-   janggal sengaja TIDAK disamarkan: skrip mengenali akun uji dari namanya.
-   Nama/NIP yang ditulis peserta di dalam jawaban ikut diganti kalau sama
-   persis; nama panggilan atau nama orang lain tidak tertangkap. */
+/* Cuma NIP yang disamarkan; nama sengaja tetap tampil (keputusan penyusun:
+   laporan harus menyebut orangnya). NIP samarannya tetap 18 digit supaya skrip
+   tidak menganggap semua orang akun uji. NIP yang ditulis peserta di dalam
+   jawabannya ikut diganti. */
 export function buatSamaran(semua: Baris[]): Samaran {
-  const peta = new Map<string, { kode: string; nip_samaran: string; nama: string }>();
-  const ujiId = new Set(semua.filter(r => namaUji(r.learner_name ?? r.nama)).map(r => String(r.learner_id ?? r.nip ?? '')));
+  const idDari = (r: Baris) => String(r.learner_id ?? r.nip ?? '').trim();
+  const peta = new Map<string, { nip_samaran: string; nama: string }>();
   for (const r of semua) {
-    const id = String(r.learner_id ?? r.nip ?? '').trim(), nama = String(r.learner_name ?? r.nama ?? '').trim();
-    if (!id || ujiId.has(id)) continue;
+    const id = idDari(r), nama = String(r.learner_name ?? r.nama ?? '').trim();
+    if (!id || id.startsWith('TANPA-NIP-')) continue;
     const ada = peta.get(id);
     if (ada) { if (!ada.nama) ada.nama = nama; continue; }
     const n = peta.size + 1;
-    peta.set(id, {
-      kode: 'P' + String(n).padStart(3, '0'), nama,
-      nip_samaran: nipJanggal(id) ? `NIP-JANGGAL-${n}` : '98765432100000' + String(n).padStart(4, '0'),
-    });
+    peta.set(id, { nama, nip_samaran: nipJanggal(id) ? `NIP-JANGGAL-${n}` : '98765432100000' + String(n).padStart(4, '0') });
   }
-  const namaKe = new Map([...peta.values()].filter(x => x.nama.length >= 5).map(x => [x.nama.toLowerCase(), x.kode]));
-  const pola = namaKe.size ? new RegExp('(?<![\\p{L}\\d])(?:' + [...namaKe.keys()].sort((a, b) => b.length - a.length)
-    .map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?![\\p{L}\\d])', 'giu') : null;
-  const teks = (s: string) => {
-    const t = s.replace(/\d{8,}/g, x => peta.get(x)?.nip_samaran ?? x);
-    return pola ? t.replace(pola, x => namaKe.get(x.toLowerCase()) ?? x) : t;
-  };
+  const teks = (s: string) => s.replace(/\d{8,}/g, x => peta.get(x)?.nip_samaran ?? x);
   const dalam = (v: any): any => typeof v === 'string' ? teks(v) : Array.isArray(v) ? v.map(dalam)
     : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, dalam(x)])) : v;
-  /* Cuma kolom tulisan peserta yang disisir; menyisir semua kolom di jutaan
-     huruf data mentah bikin browser macet untuk modul besar. */
   const TULISAN = ['jawaban', 'catatan', 'isian', 'catatan_html'];
   const JENIS_TULISAN = new Set(['reflection_answer', 'cocreation_note', 'html_aktif', 'html_catat']);
   return {
     baris: r => {
-      const x = peta.get(String(r.learner_id ?? r.nip ?? '').trim());
-      const o: Baris = { ...r };
-      if (x) {
-        if ('learner_id' in o) o.learner_id = x.nip_samaran;
-        if ('nip' in o) o.nip = x.nip_samaran;
-        if ('learner_name' in o) o.learner_name = x.kode;
-        if ('nama' in o) o.nama = x.kode;
-      } else if (!ujiId.has(String(r.learner_id ?? r.nip ?? ''))) {
-        if (o.learner_name) o.learner_name = 'tanpa NIP';
-        if (o.nama) o.nama = 'tanpa NIP';
-      }
+      const x = peta.get(idDari(r)), o: Baris = { ...r };
+      if (x && 'learner_id' in o) o.learner_id = x.nip_samaran;
+      if (x && 'nip' in o) o.nip = x.nip_samaran;
       for (const k of TULISAN) if (typeof o[k] === 'string') o[k] = teks(o[k]);
-      /* Isinya identitas asli orang yang sesinya ditandai; skrip cuma butuh session_id-nya. */
+      /* Isinya NIP asli orang yang sesinya ditandai; skrip cuma butuh session_id-nya. */
       if (o.event_type === 'tandai_uji') o.payload = {};
       if (o.payload && JENIS_TULISAN.has(o.event_type)) o.payload = dalam(o.payload);
       return o as typeof r;
     },
-    kunci: [...peta].map(([nip, x]) => ({ kode: x.kode, nip_samaran: x.nip_samaran, nama: x.nama, nip })),
+    kunci: [...peta].map(([nip, x]) => ({ nama: x.nama, nip, nip_samaran: x.nip_samaran })),
   };
 }

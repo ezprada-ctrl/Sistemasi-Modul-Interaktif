@@ -189,8 +189,8 @@ karena bentuk itu paling mudah diolah AI. Berkas **"Paket untuk AI"** kini
 juga memuat Nilai Aktivitas dan meminta AI menyusun peta halaman (disukai,
 dilewati, membingungkan), pola video, daftar peserta Perlu Ditinjau, serta
 tabel lima kolom yang siap ditempel ke Excel. Angka utamanya sudah dihitung
-TEMPA di dalam berkas itu, skrip penghitungnya ikut ditanam, dan nama serta NIP
-bisa disamarkan sebelum diunduh.
+TEMPA di dalam berkas itu, skrip penghitungnya ikut ditanam, dan NIP bisa
+disamarkan sebelum diunduh (nama tetap tampil).
 
 > **Penting:** modul yang dibuat sebelum pembaruan 21 Desember 2026 belum
 > mengirim data latihan, refleksi, waktu baca wajar, dan tontonan ulang video.

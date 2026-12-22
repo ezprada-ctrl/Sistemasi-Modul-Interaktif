@@ -118,9 +118,10 @@ for (const f of berkas) {
   const a = periksa(f, mentah, false);
   const s = buatSamaran(mentah);
   const b = periksa(f + ' (disamarkan)', mentah.map(s.baris), true);
-  cek('samaran tidak mengubah hitungan', { ...b.h, akunUji: 0, kandidat: 0, sesiDipakai: 0 }, { ...a.h, akunUji: 0, kandidat: 0, sesiDipakai: 0 });
-  const bocor = s.kunci.filter(k => b.md.includes(k.nip) || (k.nama.length >= 5 && new RegExp(`"${k.nama.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`, 'i').test(b.md)));
-  cek('nama/NIP bocor di berkas samaran', bocor.map(k => [k.nip, k.nama]), []);
+  cek('samaran tidak mengubah hitungan', { ...b.h, akunUji: b.h.akunUji.length, kandidat: b.h.kandidat.length, sesiDipakai: 0 }, { ...a.h, akunUji: a.h.akunUji.length, kandidat: a.h.kandidat.length, sesiDipakai: 0 });
+  const bocor = s.kunci.filter(k => b.md.includes(k.nip));
+  cek('NIP asli bocor di berkas samaran', bocor.map(k => k.nip), []);
+  cek('nama tetap asli', mentah.map(s.baris).map(r => r.learner_name), mentah.map(r => r.learner_name));
 }
 await vite.close();
 console.log(`${cocok} cocok, ${beda} beda`);

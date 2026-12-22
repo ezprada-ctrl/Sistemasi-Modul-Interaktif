@@ -27,7 +27,7 @@ export interface BahanPaket {
   nilaiCsv: string;           // Nilai Aktivitas per peserta (ccNilai), termasuk rincian
   mentahCsv: string;
   hitungan: string;           // hasil hitungan jadi (tulisHitungan di paketHitung.ts), '' bila data mentah gagal ditarik
-  disamarkan: boolean;        // nama & NIP sudah diganti kode
+  disamarkan: boolean;        // NIP sudah diganti NIP samaran (nama tetap asli)
   jumlahSesi: number;
   jumlahPeserta: number;
   terpotong: boolean;
@@ -75,7 +75,7 @@ export function susunPaketAI(b: BahanPaket): string {
 - Kode modul: \`${b.slug}\`
 - Diunduh: ${b.diunduh}
 - Cakupan: ${b.jumlahPeserta} peserta, ${b.jumlahSesi} sesi belajar${b.hitungan ? ' (sebelum akun uji dikeluarkan; jumlah yang dipakai ada di "Hasil hitungan jadi")' : ''}
-${b.disamarkan ? '- **Nama dan NIP disamarkan.** Kode P001 dan NIP-nya bukan data asli. Tulis apa adanya; jangan menebak orangnya.\n' : '- **Memuat nama dan NIP peserta.** Jangan disebarkan di luar keperluan penyelenggara.\n'}${b.terpotong ? '- **PERINGATAN: data terpotong** (melewati batas tarikan server). Sebutkan ini di awal jawaban dan jangan menyimpulkan seolah datanya lengkap.\n' : ''}
+${b.disamarkan ? '- **NIP disamarkan**, nama peserta tetap asli. Tulis NIP samarannya apa adanya dan sebutkan sekali bahwa itu bukan NIP asli. Jangan disebarkan di luar keperluan penyelenggara.\n' : '- **Memuat nama dan NIP peserta.** Jangan disebarkan di luar keperluan penyelenggara.\n'}${b.terpotong ? '- **PERINGATAN: data terpotong** (melewati batas tarikan server). Sebutkan ini di awal jawaban dan jangan menyimpulkan seolah datanya lengkap.\n' : ''}
 ---
 
 ## Petunjuk untuk AI (baca dulu sebelum menganalisis)
