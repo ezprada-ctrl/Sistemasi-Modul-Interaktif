@@ -3272,6 +3272,88 @@ function htmlbDengar(root, b, doc){
   }
   htmlbHitungDom(b);
   setTimeout(function(){ htmlbHitungDom(b); }, 1500);
+  htmlbVideo(root, b, doc);
+}
+/* Video yang ditempel di HTML bebas: kode embed YouTube & tag <video>. Dicatat
+   sebagai video_progress, jalur yang sama dengan blok Media, jadi Command
+   Center, CSV, dan Nilai Aktivitas tidak perlu membedakan asalnya.
+   ID-nya "<idBlok>-v<urutan>". Video latar (autoplay+muted+loop) dilewati.
+   Harus sejalan dengan _PencariVideo di generator (penyebut total_video). */
+const YT_EMBED_RE = /^(https?:)?\/\/(www\.)?youtube(-nocookie)?\.com\/embed\//i;
+function htmlbVideo(root, b, doc){
+  if(!TRACK_READY) return;
+  const win = doc ? doc.defaultView : window;
+  let urut = 0;
+  const pindai = function(){
+    root.querySelectorAll('iframe,video').forEach(function(el){
+      if(el.__tempaVideo) return;
+      const yt = el.tagName === 'IFRAME';
+      if(yt ? !YT_EMBED_RE.test(el.getAttribute('src') || '')
+            : (el.hasAttribute('autoplay') && el.hasAttribute('muted') && el.loop)) return;
+      el.__tempaVideo = b + '-v' + (++urut);
+      if(yt) htmlbVideoYt(el, el.__tempaVideo, win); else htmlbVideoBerkas(el, el.__tempaVideo);
+    });
+  };
+  pindai();
+  /* Player yang baru dibuat script-nya penyusun sesudah halaman tampil. */
+  try{ new win.MutationObserver(pindai).observe(root, { childList: true, subtree: true }); }catch(e){}
+}
+function htmlbVideoBerkas(v, id){
+  let detak = 0;
+  const catat = function(){ videoTrackTime(id, v.currentTime, v.duration, v.playbackRate); };
+  const mulai = function(){ videoMarkStarted(id); actNoteMediaActivity(); };
+  v.addEventListener('play', mulai);
+  v.addEventListener('timeupdate', function(){
+    if(v.paused) return;
+    catat();
+    if(Date.now() - detak > 1500){ detak = Date.now(); actNoteMediaActivity(); }
+  });
+  v.addEventListener('pause', function(){ catat(); videoSendCheckpoint(id, false); });
+  v.addEventListener('ended', function(){ catat(); videoSendCheckpoint(id, true); });
+  if(!v.paused) mulai();
+}
+function htmlbVideoYt(fr, id, win){
+  /* Dibuka langsung dari disk: YouTube menolak API-nya (lihat playYouTube). */
+  if(window.location.protocol === 'file:') return;
+  ytSiap(win, function(YT){
+    if(!fr.isConnected) return;
+    /* Script penyusun sendiri mungkin sudah membuat player untuk iframe ini. */
+    const ada = fr.id && YT.get && YT.get(fr.id);
+    const ubah = function(e){ videoOnYtStateChange(id, e); };
+    if(ada && ada.addEventListener){ ada.addEventListener('onStateChange', ubah); return; }
+    const src = fr.getAttribute('src') || '';
+    /* Dari generator parameternya sudah ada; ini untuk iframe buatan script. */
+    if(!/[?&]enablejsapi=1/.test(src)) fr.setAttribute('src', src + (src.indexOf('?') < 0 ? '?' : '&') + 'enablejsapi=1');
+    new YT.Player(fr, { events: {
+      onStateChange: ubah,
+      /* Peserta sempat menekan play sebelum API-nya siap. */
+      onReady: function(e){
+        try{ if(!window._ytSamplers[id] && e.target.getPlayerState() === 1) ubah({ target: e.target, data: 1 }); }catch(err){}
+      }
+    } });
+  });
+}
+/* Pastikan IFrame Player API ada di jendela `win`, lalu panggil cb(YT). Untuk
+   HTML lengkap API-nya harus hidup DI DALAM bingkainya: player YouTube melapor
+   ke jendela induknya langsung, bukan ke modul. Ditunggu dengan polling, bukan
+   onYouTubeIframeAPIReady, supaya tidak menimpa milik penyusun. */
+function ytSiap(win, cb){
+  let sisa = 120;
+  const cek = function(){
+    let siap = false;
+    try{ siap = !!(win.YT && win.YT.Player); }catch(e){ return; }
+    if(siap){ try{ cb(win.YT); }catch(e){ if(window.console) console.error('video html:', e); } return; }
+    if(--sisa > 0) setTimeout(cek, 500);
+  };
+  try{
+    const d = win.document;
+    if(!win.YT && !d.querySelector('script[src*="youtube.com/iframe_api"]')){
+      const s = d.createElement('script');
+      s.src = 'https://www.youtube.com/iframe_api';
+      (d.body || d.documentElement).appendChild(s);
+    }
+  }catch(e){ return; }
+  cek();
 }
 /* Tinggi iframe mengikuti isinya, supaya tampil seperti bagian slide biasa. */
 function htmlbUkur(fr){
@@ -6562,7 +6644,9 @@ function videoCreateYouTubePlayer(containerId, videoId, blockId){
 function videoOnYtStateChange(blockId, e){
   const player = e.target;
   if(window._ytSamplers[blockId]){ clearInterval(window._ytSamplers[blockId]); delete window._ytSamplers[blockId]; }
-  if(e.data===YT.PlayerState.PLAYING){
+  /* Angka, bukan YT.PlayerState: player di dalam HTML bebas bisa memakai YT
+     milik bingkainya sendiri. 1 = diputar, 2 = dijeda, 0 = selesai. */
+  if(e.data===1){
     videoMarkStarted(blockId);
     actNoteMediaActivity();
     window._ytSamplers[blockId] = setInterval(function(){
@@ -6570,10 +6654,10 @@ function videoOnYtStateChange(blockId, e){
       // Detak "peserta masih nonton" - lihat actNoteMediaActivity().
       actNoteMediaActivity();
     }, 1500);
-  } else if(e.data===YT.PlayerState.PAUSED){
+  } else if(e.data===2){
     try{ videoTrackTime(blockId, player.getCurrentTime(), player.getDuration(), player.getPlaybackRate()); }catch(err){}
     videoSendCheckpoint(blockId, false);
-  } else if(e.data===YT.PlayerState.ENDED){
+  } else if(e.data===0){
     try{ videoTrackTime(blockId, player.getDuration(), player.getDuration(), player.getPlaybackRate()); }catch(err){}
     videoSendCheckpoint(blockId, true);
   }

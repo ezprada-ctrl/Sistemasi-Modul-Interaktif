@@ -620,6 +620,63 @@ def htmlb_inventaris(raw):
     return {'total': sum(inv.rincian.values()), 'rincian': inv.rincian}
 
 
+# Video yang ditempel di HTML bebas (kode embed YouTube, atau tag <video>)
+# direkam sama seperti blok Media - penyusun sering menempelnya di sini supaya
+# rasio & ukurannya bebas diatur. Pasangannya di shell: htmlbVideo().
+RE_YT_EMBED = re.compile(r'^\s*(?:https?:)?//(?:www\.)?youtube(?:-nocookie)?\.com/embed/', re.I)
+_RE_IFRAME_SRC = re.compile(r'(<iframe\b[^>]*?\ssrc\s*=\s*)("[^"]*"|\'[^\']*\')', re.I)
+
+
+class _PencariVideo(html_lib_parser.HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.youtube = 0
+        self.berkas = 0
+
+    def handle_starttag(self, tag, attrs):
+        a = {k.lower(): (v or '') for k, v in attrs}
+        if tag == 'iframe' and RE_YT_EMBED.match(a.get('src', '')):
+            self.youtube += 1
+        # Video latar (jalan sendiri, bisu, berulang) itu hiasan, bukan tontonan.
+        elif tag == 'video' and not ('autoplay' in a and 'muted' in a and 'loop' in a):
+            self.berkas += 1
+
+
+def htmlb_video(raw):
+    """Jumlah video yang bisa direkam di satu blok HTML bebas: (youtube, berkas)."""
+    p = _PencariVideo()
+    try:
+        p.feed(raw or '')
+        p.close()
+    except Exception:
+        pass
+    return p.youtube, p.berkas
+
+
+def hitung_video_html(blocks):
+    """Total video di semua blok HTML bebas (termasuk di dalam Grid/Popup)."""
+    n = 0
+    for b in blocks or []:
+        if b.get('type') == 'html':
+            n += sum(htmlb_video(b.get('raw')))
+        elif b.get('type') in ('grid', 'modal'):
+            n += hitung_video_html(b.get('blocks', []))
+    return n
+
+
+def _yt_siap_rekam(raw):
+    """Tambahkan enablejsapi=1 ke src embed YouTube. Tanpa itu player-nya tidak
+    mau melapor. Ukuran, rasio, dan parameter lain dari penyusun tidak disentuh."""
+    def ganti(m):
+        kutip, src = m.group(2)[0], m.group(2)[1:-1]
+        if not RE_YT_EMBED.match(src) or re.search(r'[?&;]enablejsapi=1', src):
+            return m.group(0)
+        src, pagar, sisa = src.partition('#')
+        src += ('&amp;' if '?' in src else '?') + 'enablejsapi=1'
+        return m.group(1) + kutip + src + pagar + sisa + kutip
+    return _RE_IFRAME_SRC.sub(ganti, raw)
+
+
 def htmlb_mode(raw):
     return 'bingkai' if _RE_HTMLB_DOKUMEN.search(raw or '') else 'cuplikan'
 
@@ -632,9 +689,12 @@ def _htmlb_jembatan(block_id):
 
 
 def render_html(b):
-    raw = b.get('raw', '') or ''
+    raw = _yt_siap_rekam(b.get('raw', '') or '')
     bid = str(b.get('id') or 'html')
     if htmlb_mode(raw) == 'cuplikan':
+        # HTML lengkap memuat API-nya sendiri di dalam bingkai (lihat ytSiap di shell).
+        if htmlb_video(raw)[0]:
+            GEN_FLAGS['has_youtube'] = True
         return f'<div class="htmlb" data-htmlb="{html_lib.escape(bid, quote=True)}">{raw}</div>'
     jembatan = _htmlb_jembatan(bid)
     m = re.search(r'<head[^>]*>', raw, re.I) or re.search(r'<html[^>]*>', raw, re.I)
@@ -1767,7 +1827,7 @@ def generate_html(module):
     total_video = sum(
         1 for s in slides for b in s.get('blocks', [])
         if b.get('type') == 'media' and (b.get('mediaSource') or 'video') in ('video', 'youtube')
-    )
+    ) + sum(hitung_video_html(s.get('blocks', [])) for s in slides)
     out = out.replace('__TOTAL_VIDEO_JS__', js_str(total_video))
     # Penyebut sinyal interaktif di rekap peserta ("baru 2 dari 9 menu yang
     # kamu buka"). Sama alasannya kayak dua konstanta di atas: tanpa angka
