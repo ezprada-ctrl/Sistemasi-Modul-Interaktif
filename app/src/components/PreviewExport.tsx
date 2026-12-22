@@ -627,7 +627,7 @@ export default function PreviewExport({ module, setModule, onImportJson, siap = 
                   {jumlahArt > 0 && <> Termasuk {jumlahArt} blok Articulate ({totalArtMb.toFixed(0)}MB).</>}
                 </div>
               </div>
-              <button className="btn-primary btn-sm" data-demo="export-scorm" onClick={doExportScorm} disabled={!!zip}>
+              <button className="btn-sm" data-demo="export-scorm" onClick={doExportScorm} disabled={!!zip}>
                 {zip ? 'Membungkus…' : 'Unduh'}
               </button>
             </div>
