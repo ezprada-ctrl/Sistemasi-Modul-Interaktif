@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState } from 'react';
-import type { ModuleData } from '../types';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { Block, ModuleData } from '../types';
 import { normalizeModule, moduleFromJson, slugify, reslug } from '../types';
 import { generateHtml, listDrafts, loadDraft, saveDraft, renameDraft, copyDraft, deleteDraft } from '../api';
 import { articulateBlocks, exportScormZip, type ZipProgress } from '../scormZip';
@@ -22,6 +22,22 @@ function SorotCocok({ teks, cari }: { teks: string; cari: string }) {
       {teks.slice(i + q.length)}
     </>
   );
+}
+
+/** Angka-angka untuk panel "Ringkasan modul": cukup buat penyusun memastikan
+ *  sekilas bahwa modul yang mau dikirim memang yang dia maksud. */
+function ringkasanModul(module: ModuleData) {
+  let video = 0, refleksi = 0;
+  const walk = (blocks?: Block[]) => {
+    for (const b of blocks || []) {
+      if (b.type === 'media') video++;
+      else if (b.type === 'reflection') refleksi++;
+      else if (b.type === 'grid' || b.type === 'modal') walk(b.blocks);
+    }
+  };
+  for (const s of module.slides || []) walk(s.blocks);
+  const soal = Object.values(module.quizzes || {}).reduce((n, q) => n + (q?.length || 0), 0);
+  return { halaman: (module.slides || []).length, soal, video, refleksi };
 }
 
 interface Props {
@@ -60,6 +76,38 @@ export default function PreviewExport({ module, setModule, onImportJson }: Props
   // sudah puluhan nama yang berpola mirip (`nama_topik-mtxxxxx-n`), jadi
   // menunggu 2-3 huruf cuma bikin orang mengetik nama lengkap.
   const [cariDraft, setCariDraft] = useState('');
+
+  // Pratinjau langsung dibangun begitu tab dibuka. Dulu baru muncul setelah
+  // tombol "Live Preview" diklik, jadi kesan pertama tab ini = halaman kosong.
+  const [memuatPreview, setMemuatPreview] = useState(false);
+  const [perangkat, setPerangkat] = useState<'laptop' | 'hp'>('laptop');
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  useEffect(() => { doPreview(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+
+  function layarPenuh() {
+    iframeRef.current?.requestFullscreen?.().catch(() => {});
+  }
+
+  // Urusan draft (simpan, buka draft lain, JSON, Dev) jarang dipakai waktu mau
+  // kirim modul, jadi dikumpulkan di satu menu supaya gak memenuhi halaman.
+  const [draftOpen, setDraftOpen] = useState(false);
+  const [memuatDraft, setMemuatDraft] = useState(false);
+  const draftMenuRef = useRef<HTMLDivElement>(null);
+  function toggleDraftMenu() {
+    const buka = !draftOpen;
+    setDraftOpen(buka);
+    if (buka) { setStatus(''); setError(''); refreshDrafts(); }
+  }
+  useEffect(() => {
+    if (!draftOpen) return;
+    const luar = (e: MouseEvent) => {
+      if (draftMenuRef.current && !draftMenuRef.current.contains(e.target as Node)) setDraftOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setDraftOpen(false); };
+    document.addEventListener('mousedown', luar);
+    document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', luar); document.removeEventListener('keydown', esc); };
+  }, [draftOpen]);
 
   const MANAGE_PASSWORD = 'PasswordPE100%';
 
@@ -149,8 +197,8 @@ export default function PreviewExport({ module, setModule, onImportJson }: Props
       `  Slug  : "${module.slug}"\n\n` +
       `Kalau ini MODUL BARU (project lama dipakai ulang), rekaman pesertanya bakal\n` +
       `numpuk jadi satu sama modul sebelumnya di Command Center.\n\n` +
-      `Batal = urungkan, lalu gandakan project lewat tombol ⧉ di daftar draft\n` +
-      `        di bawah — salinannya dapat slug sendiri.\n` +
+      `Batal = urungkan, lalu gandakan project lewat tombol ⧉ di menu Draft\n` +
+      `        (pojok kanan atas) — salinannya dapat slug sendiri.\n` +
       `OK    = tetap export pakai slug ini (kalau ini memang modul yang itu juga,\n` +
       `        cuma ganti judul).`,
     );
@@ -167,11 +215,14 @@ export default function PreviewExport({ module, setModule, onImportJson }: Props
 
   async function doPreview() {
     setError('');
+    setMemuatPreview(true);
     try {
       const out = await generateHtml(module);
       setHtml(out);
     } catch (e: any) {
       setError(e.message);
+    } finally {
+      setMemuatPreview(false);
     }
   }
 
@@ -296,10 +347,13 @@ export default function PreviewExport({ module, setModule, onImportJson }: Props
   // jadi promise yang ditolak diam-diam: tombol terasa "mati" tanpa pesan apa pun.
   async function refreshDrafts() {
     setError('');
+    setMemuatDraft(true);
     try {
       setDrafts(await listDrafts());
     } catch (e: any) {
       setError(`Gagal memuat daftar draft: ${e.message}`);
+    } finally {
+      setMemuatDraft(false);
     }
   }
 
@@ -372,46 +426,10 @@ export default function PreviewExport({ module, setModule, onImportJson }: Props
   const artBlocks = articulateBlocks(module);
   const jumlahArt = artBlocks.length;
   const totalArtMb = artBlocks.reduce((n, b) => n + (b.artSize || 0), 0) / 1024 / 1024;
+  const ringkas = ringkasanModul(module);
 
-  return (
-    <div>
-      <h2 style={{ margin: '0 0 14px' }}>Preview &amp; Export</h2>
-      <div style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
-        <button className="btn-primary" data-demo="live-preview" onClick={doPreview}>Live Preview</button>
-        <button data-demo="export-html" onClick={doExport}>Export HTML</button>
-        <button data-demo="export-scorm" onClick={doExportScorm} disabled={!!zip}>
-          {zip ? 'Membungkus…' : 'Export SCORM (.zip)'}
-        </button>
-        <button data-demo="export-paket" onClick={() => setPaketOpen(true)}
-                title="Gabungkan beberapa modul jadi satu berkas dashboard">
-          Export Paket Modul
-        </button>
-        <button data-demo="export-json" onClick={doExportJson}>Export JSON</button>
-        <button onClick={() => importRef.current?.click()}>Import JSON</button>
-        <button onClick={doSave}>Simpan Draft</button>
-        <button className="btn-ghost" onClick={refreshDrafts}>Muat daftar draft</button>
-        <button className="btn-ghost" onClick={toggleManage} title="Mode kelola daftar draft (hapus & atur urutan)">
-          <Icon name={manage ? 'unlock' : 'lock'} /> Dev
-        </button>
-        <input
-          ref={importRef}
-          type="file"
-          accept="application/json,.json"
-          onChange={doImportJson}
-          style={{ display: 'none' }}
-        />
-      </div>
-      {status && <p style={{ fontSize: 12.5, color: 'var(--success)', fontWeight: 500 }}>{status}</p>}
-      {jumlahArt > 0 && (
-        <p className="hint" style={{ fontSize: 11.5, lineHeight: 1.6, margin: '0 0 10px' }}>
-          <strong>{jumlahArt} blok Articulate</strong> ({totalArtMb.toFixed(0)}MB) cuma ikut di Export SCORM.
-        </p>
-      )}
-      {zip && (
-        <p style={{ fontSize: 12.5, color: zip.fase === 'selesai' ? 'var(--success)' : 'var(--text-dim)', fontWeight: 500 }}>
-          {zip.pesan}{zip.persen !== null && zip.fase !== 'selesai' ? ` ${zip.persen}%` : ''}
-        </p>
-      )}
+  const daftarDraft = (
+    <>
       {manage && (
         <p className="hint" style={{ fontSize: 11.5, margin: '0 0 8px', color: 'var(--text-dim)' }}>
           Seret <strong><Icon name="grip" /></strong> buat atur urutan, <strong><Icon name="trash" /></strong> buat hapus permanen.
@@ -422,14 +440,15 @@ export default function PreviewExport({ module, setModule, onImportJson }: Props
           gak ada kolom yang lurus buat dipindai, dan nama yang dicari cuma bisa
           ditemukan dengan menyapu mata baris demi baris. Sekarang daftar satu
           kolom yang bisa disaring sambil mengetik. */}
-      {drafts.length > 0 && (
-        <div style={{ marginBottom: 14, maxWidth: 620 }}>
+      {drafts.length > 0 ? (
+        <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
             <input
               value={cariDraft}
               onChange={e => setCariDraft(e.target.value)}
               placeholder="Cari draft…"
               aria-label="Cari draft"
+              autoFocus
               style={{ flex: 1, minWidth: 0 }}
             />
             {cariDraft && (
@@ -463,7 +482,7 @@ export default function PreviewExport({ module, setModule, onImportJson }: Props
                       title={bisaSeret ? 'Seret buat atur urutan' : 'Kosongkan kotak cari dulu buat atur urutan'}
                     ><Icon name="grip" /></span>
                   )}
-                  <button className="draft-name" onClick={() => doLoad(d)} title={`Muat draft "${d}"`}>
+                  <button className="draft-name" onClick={() => { doLoad(d); setDraftOpen(false); }} title={`Muat draft "${d}"`}>
                     <SorotCocok teks={d} cari={cariDraft} />
                   </button>
                   <span className="draft-actions">
@@ -479,11 +498,147 @@ export default function PreviewExport({ module, setModule, onImportJson }: Props
             </div>
           )}
         </div>
+      ) : (
+        <p className="hint" style={{ margin: 0 }}>{memuatDraft ? 'Memuat daftar draft…' : 'Belum ada draft tersimpan.'}</p>
       )}
-      {error && <p style={{ color: 'var(--danger)' }}>{error}</p>}
-      {html && (
-        <iframe srcDoc={html} allow="autoplay; encrypted-media; picture-in-picture; clipboard-write" style={{ width: '100%', height: '80vh', border: '1px solid var(--border)', borderRadius: 'var(--radius)', background: '#fff' }} />
-      )}
+    </>
+  );
+
+  return (
+    <div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '0 0 14px' }}>
+        <h2 style={{ margin: 0 }}>Preview &amp; Export</h2>
+        <div className="pe-menu" ref={draftMenuRef} style={{ marginLeft: 'auto' }}>
+          <button aria-haspopup="true" aria-expanded={draftOpen} onClick={toggleDraftMenu}>
+            Draft <span aria-hidden style={{ fontSize: 10, marginLeft: 4 }}>▾</span>
+          </button>
+          {draftOpen && (
+            <div className="pe-pop" role="dialog" aria-label="Kelola draft">
+              <div className="pe-pop-actions">
+                <button className="btn-primary btn-sm" onClick={doSave}>Simpan draft</button>
+                <button className="btn-sm" data-demo="export-json" onClick={doExportJson} title="Cadangan berkas untuk dipindah ke komputer lain">
+                  <Icon name="download" /> Export JSON
+                </button>
+                <button className="btn-sm" onClick={() => importRef.current?.click()} title="Muat modul dari berkas cadangan">
+                  <Icon name="upload" /> Import JSON
+                </button>
+                <button className="btn-sm btn-ghost" onClick={toggleManage} title="Mode kelola daftar draft (hapus & atur urutan)" style={{ marginLeft: 'auto' }}>
+                  <Icon name={manage ? 'unlock' : 'lock'} /> Dev
+                </button>
+              </div>
+              {(status || error) && (
+                <p style={{ fontSize: 12, margin: '0 0 10px', color: error ? 'var(--danger)' : 'var(--success)', fontWeight: 500 }}>{error || status}</p>
+              )}
+              <div className="pe-pop-label">Buka draft lain</div>
+              {daftarDraft}
+            </div>
+          )}
+        </div>
+        <input
+          ref={importRef}
+          type="file"
+          accept="application/json,.json"
+          onChange={doImportJson}
+          style={{ display: 'none' }}
+        />
+      </div>
+
+      <div className="pe-grid">
+        {/* ---- Kiri: pratinjau, langsung jalan begitu tab dibuka ---- */}
+        <div className="pe-frame">
+          <div className="pe-bar">
+            <div className="pe-seg" role="group" aria-label="Ukuran layar pratinjau">
+              <button className={perangkat === 'laptop' ? 'on' : ''} aria-pressed={perangkat === 'laptop'} onClick={() => setPerangkat('laptop')}>Laptop</button>
+              <button className={perangkat === 'hp' ? 'on' : ''} aria-pressed={perangkat === 'hp'} onClick={() => setPerangkat('hp')}>HP</button>
+            </div>
+            <span className="hint" style={{ marginLeft: 6 }}>
+              {memuatPreview ? 'Menyiapkan pratinjau…' : 'Persis seperti yang akan dibuka peserta'}
+            </span>
+            <button className="btn-sm btn-ghost" data-demo="live-preview" onClick={doPreview} disabled={memuatPreview}
+                    style={{ marginLeft: 'auto' }} title="Bangun ulang pratinjau dari isi modul terbaru">
+              <Icon name="reset" /> Muat ulang
+            </button>
+            <button className="btn-sm btn-ghost" onClick={layarPenuh} disabled={!html} title="Buka pratinjau memenuhi layar">
+              <Icon name="eye" /> Layar penuh
+            </button>
+          </div>
+          <div className={`pe-stage${perangkat === 'hp' ? ' hp' : ''}`}>
+            {html ? (
+              <iframe ref={iframeRef} title="Pratinjau modul" srcDoc={html}
+                      allow="autoplay; encrypted-media; picture-in-picture; clipboard-write; fullscreen" />
+            ) : (
+              <div className="pe-placeholder">
+                {error && !memuatPreview
+                  ? <><span style={{ color: 'var(--danger)' }}>Pratinjau gagal dibuat.</span><button className="btn-sm" onClick={doPreview}>Coba lagi</button></>
+                  : <span className="hint">Menyiapkan pratinjau modul…</span>}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* ---- Kanan: ringkasan + cara kirim ---- */}
+        <div className="pe-side">
+          <div className="panel pe-card">
+            <h4 className="pe-h">Ringkasan modul</h4>
+            <div className="pe-stats">
+              <div className="pe-stat"><b>{ringkas.halaman}</b><span>halaman</span></div>
+              <div className="pe-stat"><b>{ringkas.soal}</b><span>soal kuis</span></div>
+              <div className="pe-stat"><b>{ringkas.video}</b><span>video</span></div>
+              <div className="pe-stat"><b>{jumlahArt}</b><span>blok Articulate</span></div>
+            </div>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 12 }}>
+              <span className={`pe-pill${module.trackActivity ? ' ok' : ''}`}>
+                {module.trackActivity ? '● Pelacakan aktif' : '○ Pelacakan mati'}
+              </span>
+              {ringkas.refleksi > 0 && <span className="pe-pill ok"><Icon name="check" /> Ada refleksi</span>}
+            </div>
+          </div>
+
+          <div className="panel pe-card">
+            <h4 className="pe-h">Kirim modul</h4>
+            <div className="pe-exp main">
+              <div className="pe-ico"><Icon name="upload" /></div>
+              <div className="pe-exp-body">
+                <div className="pe-exp-t">SCORM (.zip)</div>
+                <div className="pe-exp-d">
+                  Untuk diunggah ke KLC.
+                  {jumlahArt > 0 && <> Termasuk {jumlahArt} blok Articulate ({totalArtMb.toFixed(0)}MB).</>}
+                </div>
+              </div>
+              <button className="btn-primary btn-sm" data-demo="export-scorm" onClick={doExportScorm} disabled={!!zip}>
+                {zip ? 'Membungkus…' : 'Unduh'}
+              </button>
+            </div>
+            <div className="pe-exp">
+              <div className="pe-ico"><Icon name="file" /></div>
+              <div className="pe-exp-body">
+                <div className="pe-exp-t">HTML</div>
+                <div className="pe-exp-d">
+                  Satu berkas, bisa dibuka di browser mana saja.
+                  {jumlahArt > 0 && <> Tanpa blok Articulate.</>}
+                </div>
+              </div>
+              <button className="btn-sm" data-demo="export-html" onClick={doExport}>Unduh</button>
+            </div>
+            <div className="pe-exp">
+              <div className="pe-ico"><Icon name="copy" /></div>
+              <div className="pe-exp-body">
+                <div className="pe-exp-t">Paket Modul</div>
+                <div className="pe-exp-d">Gabungkan beberapa modul jadi satu dashboard.</div>
+              </div>
+              <button className="btn-sm" data-demo="export-paket" onClick={() => setPaketOpen(true)}>Pilih…</button>
+            </div>
+
+            {zip && (
+              <p style={{ fontSize: 12.5, color: zip.fase === 'selesai' ? 'var(--success)' : 'var(--text-dim)', fontWeight: 500, margin: '10px 0 0' }}>
+                {zip.pesan}{zip.persen !== null && zip.fase !== 'selesai' ? ` ${zip.persen}%` : ''}
+              </p>
+            )}
+            {status && <p style={{ fontSize: 12.5, color: 'var(--success)', fontWeight: 500, margin: '10px 0 0' }}>{status}</p>}
+            {error && <p style={{ fontSize: 12.5, color: 'var(--danger)', margin: '10px 0 0' }}>{error}</p>}
+          </div>
+        </div>
+      </div>
       {paketOpen && <PaketExportDialog onClose={() => setPaketOpen(false)} />}
     </div>
   );

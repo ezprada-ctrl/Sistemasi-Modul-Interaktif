@@ -520,6 +520,93 @@ code {
 .draft-actions:focus-within { opacity: 1; }
 @media (hover: none) { .draft-actions { opacity: 1; } }
 
+/* ---- Tab Preview & Export: pratinjau di kiri, ringkasan + kirim di kanan ---- */
+.pe-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 18px;
+  align-items: start;
+}
+@media (max-width: 1000px) { .pe-grid { grid-template-columns: 1fr; } }
+
+.pe-frame {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.pe-bar {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.pe-seg { display: inline-flex; background: var(--surface-3); border-radius: var(--radius-sm); padding: 3px; }
+.pe-seg button {
+  border: none; background: transparent; color: var(--text-dim);
+  padding: 4px 12px; min-height: 0; font-size: 12.5px; border-radius: 5px; box-shadow: none;
+}
+.pe-seg button.on { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: var(--shadow-sm); }
+.pe-stage {
+  height: max(520px, calc(100vh - 250px));
+  background: var(--bg-2);
+  display: flex; justify-content: center;
+}
+.pe-stage iframe { width: 100%; height: 100%; border: 0; background: #fff; display: block; }
+.pe-stage.hp { padding: 16px 0; }
+.pe-stage.hp iframe {
+  width: 390px; max-width: 100%;
+  border: 1px solid var(--border-strong); border-radius: 18px; box-shadow: var(--shadow);
+}
+.pe-placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+
+.pe-side { display: flex; flex-direction: column; gap: 14px; }
+.pe-card { padding: 16px; }
+.pe-h {
+  margin: 0 0 12px; font-size: 11.5px; font-weight: 600;
+  letter-spacing: 0.07em; text-transform: uppercase; color: var(--text-faint);
+}
+.pe-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pe-stat { background: var(--surface-2); border-radius: var(--radius-sm); padding: 9px 12px; }
+.pe-stat b { display: block; font-size: 20px; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.pe-stat span { font-size: 12px; color: var(--text-dim); }
+.pe-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px;
+  background: var(--surface-2); color: var(--text-dim);
+}
+.pe-pill.ok { background: var(--success-soft); color: var(--success); }
+
+.pe-exp {
+  display: flex; align-items: flex-start; gap: 11px;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 12px; margin-bottom: 8px;
+}
+.pe-exp.main { border: 2px solid var(--ink); padding: 11px; }
+.pe-ico {
+  flex: none; width: 34px; height: 34px; border-radius: 9px;
+  display: grid; place-items: center; background: var(--surface-2); color: var(--text-dim);
+}
+.pe-exp.main .pe-ico { background: var(--ink); color: var(--on-ink); }
+.pe-exp-body { flex: 1; min-width: 0; }
+.pe-exp-t { font-weight: 600; font-size: 14px; }
+.pe-exp-d { font-size: 12.5px; color: var(--text-dim); line-height: 1.45; margin-top: 1px; }
+.pe-exp > button { flex: none; }
+
+.pe-menu { position: relative; }
+.pe-pop {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 30;
+  width: min(460px, calc(100vw - 32px));
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
+  padding: 14px;
+}
+.pe-pop-actions { display: flex; gap: 6px; flex-wrap: wrap; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--border); }
+.pe-pop-label { font-size: 11.5px; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--text-faint); margin-bottom: 8px; }
+
 /* ============================================================================
    Tahap 2 - keadaan kosong, saklar, menu pilihan, status simpan
    ============================================================================ */
