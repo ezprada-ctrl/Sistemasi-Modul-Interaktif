@@ -1838,7 +1838,12 @@ function inventarisHtml(raw: string) {
   const teks = (doc.body?.textContent || '').trim();
   const kata = teks ? teks.split(/\s+/).length : 0;
   const bingkai = /<\s*(script|html|body|head|style|!doctype)\b/i.test(raw);
-  return { total, rincian, bingkai, kata };
+  // Sejalan dengan _PencariVideo di generator.py.
+  const video = [...new DOMParser().parseFromString(raw, 'text/html').querySelectorAll('iframe,video')].filter(el =>
+    el.tagName === 'IFRAME'
+      ? /^\s*(https?:)?\/\/(www\.)?youtube(-nocookie)?\.com\/embed\//i.test(el.getAttribute('src') || '')
+      : !(el.hasAttribute('autoplay') && el.hasAttribute('muted') && el.hasAttribute('loop'))).length;
+  return { total, rincian, bingkai, kata, video };
 }
 const HTMLB_NAMA: Record<string, string> = {
   tombol: 'tombol', isian: 'kotak isian', pilihan: 'pilihan', centang: 'centang',
@@ -1857,6 +1862,7 @@ function HtmlBebasInfo({ raw }: { raw: string }) {
           ? <>Tombol atau isian belum terbaca dari kodenya, kemungkinan dibuat oleh script; jumlahnya dihitung saat peserta membuka modul.</>
           : <>Tidak ada tombol atau isian: dinilai dari lama konten ini terlihat dan dibaca.</>}
       {' '}Waktu tampil, bagian yang digulir, pindah tab, klik, dan isian direkam sebagai “Konten HTML interaktif”.
+      {inv.video > 0 && <> Ada <b>{inv.video} video</b>: berapa jauh ditonton, dilompati, dan dipercepat ikut direkam, sama seperti blok Media.</>}
       {inv.bingkai && <> Ada script/kerangka halaman, jadi ditampilkan di bingkai tersendiri dan script-nya berjalan.</>}
       <> Ingin skor dari kuis/game buatan sendiri ikut tercatat? Panggil <code>TEMPA.selesai(skor, maks)</code> saat selesai, atau <code>TEMPA.catat('nama', data)</code> untuk catatan lain.</>
     </div>

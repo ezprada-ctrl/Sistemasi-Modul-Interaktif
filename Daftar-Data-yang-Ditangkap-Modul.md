@@ -50,7 +50,11 @@ Semua catatan masuk ke **Command Center**, halaman pantauan bagi penyelenggara.
   baik (videonya layak ditonton lagi), bukan pelanggaran. Tontonan ulang baru
   dihitung kalau minimal seperlima panjang video benar-benar diputar.
 - Catatan: rincian di atas berlaku untuk video YouTube. Video yang diunggah
-  langsung hanya tercatat persen tontonnya.
+  langsung lewat blok Media hanya tercatat persen tontonnya.
+- **Video yang ditempel di HTML bebas ikut direkam** dengan rincian yang sama:
+  kode embed YouTube dan tag `<video>`. Ukuran dan rasionya tetap mengikuti
+  kode penyusun. Berlaku untuk modul yang di-export sesudah fitur ini ada.
+  Embed dari situs lain (Instagram, Vimeo, Google Drive) belum bisa direkam.
 
 ## 5. Konten Articulate (Storyline/Rise) yang dibungkus di dalam modul
 
