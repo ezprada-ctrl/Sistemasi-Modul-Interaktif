@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ccRefleksi } from '../api';
 import type { RefleksiKiriman, RefleksiJawaban } from '../api';
 import { buatXlsx } from '../xlsx';
+import { namaBerkas } from '../namaBerkas';
 import Icon from './Icon';
 import BarProgres from './BarProgres';
 
@@ -115,7 +116,7 @@ export default function RefleksiPanel({ password, slug, judul, demo }: { passwor
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `Refleksi - ${(judul || slug).replace(/[\\/:*?"<>|]/g, ' ').trim()}.xlsx`;
+    a.download = namaBerkas(judul || slug, 'Refleksi', 'xlsx');
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   }

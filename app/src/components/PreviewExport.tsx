@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Block, ModuleData } from '../types';
 import { normalizeModule, moduleFromJson, slugify, reslug } from '../types';
 import { generateHtml, listDrafts, loadDraft, saveDraft, renameDraft, copyDraft, deleteDraft } from '../api';
+import { namaBerkas, namaBerkasLms } from '../namaBerkas';
 import { articulateBlocks, exportScormZip, type ZipProgress } from '../scormZip';
 import { sematkanGambarDataUri } from '../assetEmbed';
 import PaketExportDialog from './PaketExportDialog';
@@ -286,7 +287,7 @@ export default function PreviewExport({ module, setModule, onImportJson, siap = 
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${m.slug || 'modul'}.html`;
+      a.download = namaBerkasLms(m.title || m.slug, '', 'html');
       a.click();
       URL.revokeObjectURL(url);
       catatJudulExport(m);
@@ -305,10 +306,11 @@ export default function PreviewExport({ module, setModule, onImportJson, siap = 
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${module.slug || 'modul'}.json`;
+    const nama = namaBerkas(module.title || module.slug, 'Project', 'json');
+    a.download = nama;
     a.click();
     URL.revokeObjectURL(url);
-    setStatus(`Project JSON diunduh (${module.slug || 'modul'}.json)`);
+    setStatus(`Project JSON diunduh (${nama})`);
   }
 
   // Kebalikan doExportJson: muat file .json (ModuleData) dari disk jadi project

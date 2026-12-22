@@ -12,6 +12,7 @@
 // berapa pun besar paketnya. Firefox/Safari gak punya itu, jadi di sana ZIP-nya
 // dirakit sebagai Blob dulu (browser yang mutusin ditaruh di RAM atau disk).
 
+import { namaBerkasLms } from './namaBerkas';
 import type { Block, ModuleData } from './types';
 import { fetchArticulateZip, generateHtmlForZip } from './api';
 import { hitungObjekKlik, type ArtKlik } from './articulateKlik';
@@ -263,7 +264,7 @@ export async function exportScormZip(
 
   const blocks = articulateBlocks(module);
   const slug = module.slug || 'modul';
-  const namaFile = `${slug}-scorm.zip`;
+  const namaFile = namaBerkasLms(module.title || slug, 'SCORM', 'zip');
 
   const tujuan = await bukaTujuan(namaFile);
   const blobWriter = tujuan.unduhSendiri ? new BlobWriter('application/zip') : null;

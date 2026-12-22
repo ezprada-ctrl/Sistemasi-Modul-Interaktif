@@ -1,6 +1,7 @@
 import { Fragment, useState } from 'react';
 import type { ActivityModule, ActivitySession, ActivityLearner, CocreationModule, CocreationNote, SesiDitandai, RincianSlide, RincianVideo, RincianHtml, RefleksiKiriman, NilaiAktivitasRow } from '../api';
 import { buatXlsx } from '../xlsxSederhana';
+import { namaBerkas, judulGabungan } from '../namaBerkas';
 import { ccCocreation, ccListModules, ccListSessions, ccListLearners, ccRawRows, ccRincian, ccNilai, ccTandaiUji, ccBatalkanTanda, ccDitandai, ccRefleksi } from '../api';
 import { susunPaketAI } from '../paketAI';
 import { buatSamaran, hitung, idBaris, namaUji, tulisHitungan } from '../paketHitung';
@@ -10,11 +11,6 @@ import Icon from './Icon';
 import BarProgres from './BarProgres';
 import { RingkasanBar, perluTindakLanjut, WADAH_TABEL, TH_ATAS, TH_NAMA, SEL_NAMA, NamaPeserta, PeringatanRincian, VideoRincian, BadgePola } from './ccTabel';
 import { DEMO_MODULES, DEMO_SESSIONS, DEMO_LEARNERS, DEMO_COCREATION } from '../demoActivityData';
-
-// Judul modul -> potongan nama berkas yang aman di Windows & macOS.
-function slugAman(t: string): string {
-  return t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
-}
 
 
 // Sudut pandang KEDUA atas data yang sama persis: Peserta -> Slide -> catatan.
@@ -544,6 +540,13 @@ export default function CommandCenter() {
     }
   }
 
+  // Judul modul yang sedang dibuka, untuk nama berkas. Slug cuma cadangan
+  // terakhir (modul lama yang tidak pernah merekam judul).
+  function judulAktif(): string {
+    return activeTitle || sessions.find(x => x.module_title)?.module_title
+      || modules.find(m => m.module_slug === activeSlug)?.judul_modul?.[0] || activeSlug;
+  }
+
   function download(filename: string, text: string, mime = 'text/csv;charset=utf-8;') {
     const blob = new Blob([text], { type: mime });
     const url = URL.createObjectURL(blob);
@@ -599,7 +602,7 @@ export default function CommandCenter() {
     if (!sessions.length) return;
     // Judul ikut di nama berkas: dua modul yang berbagi satu slug diunduh
     // terpisah, dan tanpa ini unduhan kedua nimpa yang pertama diam-diam.
-    download(`aktivitas-${activeSlug}${activeTitle ? '-' + slugAman(activeTitle) : ''}-ringkasan.csv`,
+    download(namaBerkas(judulAktif(), 'Ringkasan Aktivitas', 'csv'),
              toCsv(sessions as unknown as Record<string, unknown>[]));
   }
 
@@ -655,7 +658,7 @@ export default function CommandCenter() {
       }
       return r;
     });
-    download('aktivitas-per-peserta.csv', toCsv(rows));
+    download(namaBerkas('Semua Modul', 'Aktivitas per Peserta', 'csv'), toCsv(rows));
   }
 
   /* Dua unduhan butiran halus. Keduanya dilayani SATU permintaan - backend
@@ -690,7 +693,7 @@ export default function CommandCenter() {
     const d = await ambilRincian();
     if (!d) return;
     if (!d.slide.length) { setError('Belum ada rekaman slide yang bisa dirinci.'); return; }
-    download('aktivitas-per-slide.csv', toCsv(d.slide as unknown as Record<string, unknown>[], [
+    download(namaBerkas(judulGabungan(d.slide.map(r => r.judul_modul)), 'Aktivitas per Slide', 'csv'), toCsv(d.slide as unknown as Record<string, unknown>[], [
       'nip', 'nama', 'modul', 'judul_modul', 'section', 'jenis', 'slide', 'judul_slide',
       'jumlah_sesi', 'kunjungan', 'total_menit', 'rata_menit', 'kunjungan_terlama_menit',
       'ditandai_cepat',
@@ -733,7 +736,7 @@ export default function CommandCenter() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'nilai-aktivitas.xlsx';
+    a.download = namaBerkas(judulGabungan(d.map(r => r.modul)), 'Nilai Aktivitas', 'xlsx');
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
@@ -747,7 +750,7 @@ export default function CommandCenter() {
     const d = await ambilRincian();
     if (!d) return;
     if (!d.html.length) { setError('Belum ada aktivitas di konten HTML bebas. Modul perlu di-export ulang setelah pembaruan 22 Des 2026.'); return; }
-    download('aktivitas-per-html.csv', toCsv(d.html as unknown as Record<string, unknown>[], [
+    download(namaBerkas(judulGabungan(d.html.map(r => r.judul_modul)), 'Aktivitas per HTML', 'csv'), toCsv(d.html as unknown as Record<string, unknown>[], [
       'nip', 'nama', 'modul', 'judul_modul', 'slide', 'blok',
       'menit_tampil', 'jumlah_kata', 'menit_baca_wajar', 'rasio_wajar', 'status_baca',
       'persen_terlihat', 'pindah_tab', 'ditinggal_diam', 'klik',
@@ -761,7 +764,7 @@ export default function CommandCenter() {
     const d = await ambilRincian();
     if (!d) return;
     if (!d.video.length) { setError('Belum ada video yang pernah diputar peserta.'); return; }
-    download('aktivitas-per-video.csv', toCsv(d.video as unknown as Record<string, unknown>[], [
+    download(namaBerkas(judulGabungan(d.video.map(r => r.judul_modul)), 'Aktivitas per Video', 'csv'), toCsv(d.video as unknown as Record<string, unknown>[], [
       'nip', 'nama', 'modul', 'judul_modul', 'slide', 'blok',
       'persen_terjauh', 'dilewat', 'kecepatan_maks', 'total_video_di_modul',
       'durasi_video_menit', 'tontonan_pertama_utuh', 'ditonton_ulang', 'titik_lompat',
@@ -858,10 +861,9 @@ export default function CommandCenter() {
         jumlahPeserta: peserta,
         terpotong: terpotong || rc.terpotong || coc.terpotong || refl.terpotong || nl.terpotong,
       });
-      const nama = `${activeSlug}${activeTitle ? '-' + slugAman(activeTitle) : ''}`;
-      download(`paket-AI-${nama}${samar ? '-nip-disamarkan' : ''}.md`, md, 'text/markdown;charset=utf-8;');
+      download(namaBerkas(judulAktif(), `Paket untuk AI${samar ? ' (NIP disamarkan)' : ''}`, 'md'), md, 'text/markdown;charset=utf-8;');
       if (samar) {
-        download(`JANGAN-DIUNGGAH-kunci-nip-${nama}.csv`, toCsv(samar.kunci));
+        download(namaBerkas(judulAktif(), 'JANGAN DIUNGGAH - Kunci NIP', 'csv'), toCsv(samar.kunci));
       }
     } catch (e: any) {
       setError(e.message);
@@ -877,7 +879,7 @@ export default function CommandCenter() {
     try {
       const rows = await ccRawRows(password, activeSlug);
       if (!rows.length) { setError('Belum ada data mentah untuk modul ini.'); return; }
-      download(`aktivitas-${activeSlug}-mentah.csv`, toCsv(rows));
+      download(namaBerkas(judulAktif(), 'Aktivitas Mentah', 'csv'), toCsv(rows));
     } catch (e: any) {
       setError(e.message);
     } finally {
@@ -1906,7 +1908,7 @@ export default function CommandCenter() {
               )}
               {cocreation.length > 0 && (
                 <>
-                  <CocSakelar items={cocreation} namaFile={`catatan-cocreation-${activeSlug}.csv`} />
+                  <CocSakelar items={cocreation} namaFile={namaBerkas(judulAktif(), 'Catatan Co-creation', 'csv')} />
                   <p className="hint" style={{ marginBottom: 12 }}>
                     {cocSusun === 'peserta'
                       ? 'Urut dari yang paling banyak menulis. Slide di dalam tiap peserta urut alur materi.'
@@ -1939,7 +1941,7 @@ export default function CommandCenter() {
           )}
           {cocreationAll.length > 0 && (
             <>
-              <CocSakelar items={cocreationAll} namaFile="catatan-cocreation-semua-modul.csv" />
+              <CocSakelar items={cocreationAll} namaFile={namaBerkas('Semua Modul', 'Catatan Co-creation', 'csv')} />
               <p className="hint" style={{ marginBottom: 16 }}>
                 Seluruh modul dalam satu layar, urut alur pelatihan.
                 {cocSusun === 'peserta' && ' Di tiap modul, peserta urut dari yang paling banyak menulis.'}
