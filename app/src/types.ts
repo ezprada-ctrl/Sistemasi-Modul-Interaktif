@@ -1,4 +1,4 @@
-import { DEFAULT_THEME } from './themes';
+import { DEFAULT_THEME, LEGACY_THEME } from './themes';
 
 export type BlockType =
   | 'card' | 'callout' | 'definition' | 'pullquote' | 'ticklist'
@@ -561,7 +561,7 @@ export function normalizeModule(data: Partial<ModuleData>): ModuleData {
   return {
     ...emptyModule(),
     ...data,
-    theme: { ...DEFAULT_THEME, ...data.theme },
+    theme: { ...(data.theme ? DEFAULT_THEME : LEGACY_THEME), ...data.theme },
     // Draft lama gak punya quizPolicy - diisi default yang perilakunya sama
     // persis dengan sebelum fitur ini ada, jadi modul lama gak berubah nilai
     // kelulusannya diam-diam waktu dibuka ulang di aplikasi yang lebih baru.
