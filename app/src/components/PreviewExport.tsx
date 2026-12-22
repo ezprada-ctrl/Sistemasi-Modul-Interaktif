@@ -47,9 +47,12 @@ interface Props {
   // di App.tsx (handleImportJson): reset undo history + arahkan autosave ke slug
   // baru — sama persis dengan jalur "Import dari file JSON" di modal Project.
   onImportJson: (data: ModuleData) => void;
+  // false selama modul sungguhan masih dimuat dari server waktu aplikasi
+  // baru dibuka - pratinjau menunggu, gak membangun modul kosong pengganti.
+  siap?: boolean;
 }
 
-export default function PreviewExport({ module, setModule, onImportJson }: Props) {
+export default function PreviewExport({ module, setModule, onImportJson, siap = true }: Props) {
   const [html, setHtml] = useState('');
   /* Paket modul = beberapa modul jadi SATU berkas. Dialognya berdiri
      sendiri karena isinya bukan soal modul yang sedang dibuka: dia menarik
@@ -82,7 +85,21 @@ export default function PreviewExport({ module, setModule, onImportJson }: Props
   const [memuatPreview, setMemuatPreview] = useState(false);
   const [perangkat, setPerangkat] = useState<'laptop' | 'hp'>('laptop');
   const iframeRef = useRef<HTMLIFrameElement>(null);
-  useEffect(() => { doPreview(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+  // Dibangun ulang tiap kali isi modul berubah, bukan cuma sekali waktu tab
+  // dibuka. Kalau aplikasi dibuka langsung di tab ini, yang ada di tangan pada
+  // detik pertama masih modul kosong pengganti - modul sungguhan baru datang
+  // dari server sesaat kemudian. Tanpa ini pratinjaunya tertinggal di modul
+  // kosong itu sampai "Muat ulang" diklik. Hal yang sama berlaku setelah
+  // memuat draft lain dari menu Draft.
+  const pertamaKali = useRef(true);
+  useEffect(() => {
+    if (!siap) return;
+    const tunda = pertamaKali.current ? 0 : 500;
+    pertamaKali.current = false;
+    const t = setTimeout(() => { doPreview(); }, tunda);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [module, siap]);
 
   function layarPenuh() {
     iframeRef.current?.requestFullscreen?.().catch(() => {});
@@ -213,16 +230,21 @@ export default function PreviewExport({ module, setModule, onImportJson }: Props
     setModule({ ...module, lastExportTitle: module.title });
   }
 
+  // Nomor urut permintaan: kalau dua pembangunan tumpang tindih, hanya yang
+  // TERAKHIR yang boleh tampil - jawaban lama yang datang belakangan gak boleh
+  // menimpa pratinjau yang lebih baru.
+  const nomorPreview = useRef(0);
   async function doPreview() {
+    const nomor = ++nomorPreview.current;
     setError('');
     setMemuatPreview(true);
     try {
       const out = await generateHtml(module);
-      setHtml(out);
+      if (nomor === nomorPreview.current) setHtml(out);
     } catch (e: any) {
-      setError(e.message);
+      if (nomor === nomorPreview.current) setError(e.message);
     } finally {
-      setMemuatPreview(false);
+      if (nomor === nomorPreview.current) setMemuatPreview(false);
     }
   }
 
