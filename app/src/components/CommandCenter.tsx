@@ -1116,7 +1116,7 @@ export default function CommandCenter() {
             ⚠ Ada slug yang dipakai beberapa modul berbeda (project didaur ulang). Modul-modulnya <b>sudah dipisah</b>{' '}
             jadi baris sendiri di daftar ini, jadi tiap modul bisa dibaca &amp; diselesaikan terpisah — yang masih
             bercampur cuma <b>CSV mentah</b> dan <b>catatan Co-creation</b>, karena keduanya nempel per slug.
-            Ke depan: gandakan project lewat tombol ⧉ di Preview &amp; Export (salinannya otomatis dapat slug sendiri).
+            Ke depan: kalau aplikasi bertanya “Ini modul baru atau modul yang sama?” saat export, pilih <strong>Modul baru</strong>. Bisa juga gandakan project lewat tombol ⧉ di menu <strong>Draft</strong> (Preview &amp; Export). Dua-duanya memberi slug sendiri.
           </p>
         )}
         </>

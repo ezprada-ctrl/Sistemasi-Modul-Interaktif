@@ -199,7 +199,10 @@ export async function copyDraft(name: string, newName: string): Promise<void> {
   // Salinan HARUS bawa slug barunya sendiri. Kalau `slug` di dalam JSON masih
   // nama sumbernya, salinan ini jadi bom waktu: dibuka, diketik sedikit, lalu
   // autosave-nya nimpa draft SUMBER - bukan salinannya. Lihat loadDraft.
-  await saveDraft(newName, { ...data, slug: newName });
+  // lastExportTitle ikut dibuang: catatan "judul terakhir diunduh" itu milik
+  // modul asal. Kalau terbawa, salinan yang judulnya diganti bakal ditanya
+  // "modul baru atau modul yang sama?" padahal slug-nya sudah sendiri.
+  await saveDraft(newName, { ...data, slug: newName, lastExportTitle: undefined });
 }
 
 // ---------------------------------------------------------- Command Center

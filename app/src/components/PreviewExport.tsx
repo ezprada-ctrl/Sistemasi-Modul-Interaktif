@@ -203,31 +203,37 @@ export default function PreviewExport({ module, setModule, onImportJson, siap = 
   // yang benar-benar keluar ke LMS.
   // Cuma berlaku kalau perekaman aktif - tanpa itu gak ada data yang bisa
   // nyampur, dan peringatannya cuma jadi gangguan.
-  function lanjutWalauDaurUlang(): boolean {
+  //
+  // Ditanyakan sebagai SATU pertanyaan dengan dua jawaban sekali klik. Dulu
+  // berupa peringatan yang menyuruh batal lalu menggandakan project sendiri;
+  // jalan keluarnya kepanjangan, jadi orang memilih "tetap export" dan
+  // rekamannya tetap bercampur. Jawaban "Modul baru" sekarang langsung
+  // memberi modul ini slug baru, lalu export jalan terus.
+  //
+  // Mengembalikan modul yang harus diekspor (slug-nya bisa baru), atau null
+  // kalau dibatalkan.
+  const [tanyaDaurUlang, setTanyaDaurUlang] = useState<((j: 'baru' | 'sama' | null) => void) | null>(null);
+  async function modulUntukExport(): Promise<ModuleData | null> {
     const judul = (module.title || '').trim();
     const dulu = (module.lastExportTitle || '').trim();
-    if (!module.trackActivity || !dulu || dulu === judul) return true;
-    return window.confirm(
-      `Judul modul berubah sejak export terakhir, tapi slug-nya masih sama.\n\n` +
-      `  Dulu  : "${dulu}"\n` +
-      `  Sekarang: "${judul}"\n` +
-      `  Slug  : "${module.slug}"\n\n` +
-      `Kalau ini MODUL BARU (project lama dipakai ulang), rekaman pesertanya bakal\n` +
-      `numpuk jadi satu sama modul sebelumnya di Command Center.\n\n` +
-      `Batal = urungkan, lalu gandakan project lewat tombol ⧉ di menu Draft\n` +
-      `        (pojok kanan atas) — salinannya dapat slug sendiri.\n` +
-      `OK    = tetap export pakai slug ini (kalau ini memang modul yang itu juga,\n` +
-      `        cuma ganti judul).`,
-    );
+    if (!module.trackActivity || !dulu || dulu === judul) return module;
+    const jawab = await new Promise<'baru' | 'sama' | null>(res => setTanyaDaurUlang(() => res));
+    setTanyaDaurUlang(null);
+    if (jawab === null) return null;
+    if (jawab === 'sama') return module;
+    // Slug baru = rekaman Command Center-nya terpisah dari modul lama. Autosave
+    // ikut pindah ke slug ini (App.tsx menyimpan ke module.slug).
+    const baru: ModuleData = { ...module, slug: reslug(module.slug), lastExportTitle: undefined };
+    setModule(baru);
+    return baru;
   }
 
-  // Dipanggil setelah export BERHASIL. Juga dipanggil waktu pengguna memilih
-  // "tetap export" di atas, supaya dia gak ditanyai hal yang sama tiap kali -
-  // dia sudah menjawabnya sekali.
-  function catatJudulExport() {
-    if (!module.trackActivity) return;
-    if ((module.lastExportTitle || '') === (module.title || '')) return;
-    setModule({ ...module, lastExportTitle: module.title });
+  // Dipanggil setelah export BERHASIL, supaya pertanyaan di atas gak diulang
+  // tiap kali untuk judul yang sama - dia sudah dijawab sekali.
+  function catatJudulExport(m: ModuleData) {
+    if (!m.trackActivity) return;
+    if ((m.lastExportTitle || '') === (m.title || '')) return;
+    setModule({ ...m, lastExportTitle: m.title });
   }
 
   // Nomor urut permintaan: kalau dua pembangunan tumpang tindih, hanya yang
@@ -251,9 +257,10 @@ export default function PreviewExport({ module, setModule, onImportJson, siap = 
   async function doExport() {
     setError('');
     setStatus('');
-    if (!lanjutWalauDaurUlang()) return;
+    const m = await modulUntukExport();
+    if (!m) return;
     try {
-      const mentah = await generateHtml(module);
+      const mentah = await generateHtml(m);
       // Gambar disematkan jadi data URI dulu. Tanpa ini file HTML-nya cuma
       // MENUNJUK ke Supabase Storage: kelihatan normal waktu dibuka di laptop
       // sendiri, tapi gambarnya hilang begitu diupload ke KLC (halamannya
@@ -276,10 +283,10 @@ export default function PreviewExport({ module, setModule, onImportJson, siap = 
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${module.slug || 'modul'}.html`;
+      a.download = `${m.slug || 'modul'}.html`;
       a.click();
       URL.revokeObjectURL(url);
-      catatJudulExport();
+      catatJudulExport(m);
     } catch (e: any) {
       setError(e.message);
     }
@@ -341,7 +348,9 @@ export default function PreviewExport({ module, setModule, onImportJson, siap = 
         return;
       }
     } catch { /* daftar draft gak kebaca — lanjut, autosave yang jadi penentu */ }
-    onImportJson({ ...data, slug });
+    // Diimpor dengan slug lain = modul tersendiri; catatan judul terakhir
+    // diunduh milik modul asalnya, jadi gak ikut.
+    onImportJson(slug === data.slug ? { ...data, slug } : { ...data, slug, lastExportTitle: undefined });
     setStatus(`Modul diimpor sebagai draft "${slug}" — ${data.sections.length} section, ${data.slides.length} slide.`);
   }
 
@@ -350,10 +359,11 @@ export default function PreviewExport({ module, setModule, onImportJson, siap = 
   // gak dibatasi limit fungsi serverless.
   async function doExportScorm() {
     setError('');
-    if (!lanjutWalauDaurUlang()) return;
+    const m = await modulUntukExport();
+    if (!m) return;
     setZip({ fase: 'html', pesan: 'Menyiapkan…', persen: null });
     try {
-      await exportScormZip(module, setZip);
+      await exportScormZip(m, setZip);
     } catch (e: any) {
       // Dialog "Simpan sebagai" yang ditutup pengguna = batal, bukan kegagalan
       // yang perlu ditampilkan sebagai error merah.
@@ -361,7 +371,7 @@ export default function PreviewExport({ module, setModule, onImportJson, siap = 
       setZip(null);
       return;
     }
-    catatJudulExport();
+    catatJudulExport(m);
     setTimeout(() => setZip(null), 4000);
   }
 
@@ -661,6 +671,21 @@ export default function PreviewExport({ module, setModule, onImportJson, siap = 
           </div>
         </div>
       </div>
+      {tanyaDaurUlang && (
+        <div className="pe-tanya-latar" onMouseDown={(e) => { if (e.target === e.currentTarget) tanyaDaurUlang(null); }}
+             onKeyDown={(e) => { if (e.key === 'Escape') tanyaDaurUlang(null); }}>
+          <div className="pe-tanya" role="dialog" aria-modal="true" aria-labelledby="pe-tanya-judul">
+            <h3 id="pe-tanya-judul">Ini modul baru atau modul yang sama?</h3>
+            <p className="hint" style={{ margin: '0 0 18px', fontSize: 13 }}>
+              Judulnya berubah sejak terakhir diunduh.
+            </p>
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+              <button onClick={() => tanyaDaurUlang('sama')}>Modul yang sama</button>
+              <button className="btn-primary" autoFocus onClick={() => tanyaDaurUlang('baru')}>Modul baru</button>
+            </div>
+          </div>
+        </div>
+      )}
       {paketOpen && <PaketExportDialog onClose={() => setPaketOpen(false)} />}
     </div>
   );

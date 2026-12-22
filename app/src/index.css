@@ -688,3 +688,17 @@ input[type="file"]::file-selector-button {
 @media (hover: hover) and (pointer: fine) {
   input[type="file"]::file-selector-button:hover { background: var(--surface-3); border-color: var(--border-strong); }
 }
+
+/* ---- Pertanyaan "modul baru atau modul yang sama?" saat export ---- */
+.pe-tanya-latar {
+  position: fixed; inset: 0; z-index: 1200;
+  background: rgba(10, 10, 14, 0.45);
+  display: grid; place-items: center; padding: 16px;
+}
+.pe-tanya {
+  width: min(420px, 100%);
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
+  padding: 22px 22px 18px;
+}
+.pe-tanya h3 { margin: 0 0 6px; font-size: 17px; }
