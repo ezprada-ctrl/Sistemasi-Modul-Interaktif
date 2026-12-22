@@ -9,6 +9,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "cek-demo": "node scripts/cek-demo.mjs",
+    "cek-paket": "node scripts/cek-paket.mjs",
     "prebuild": "node scripts/cek-demo.mjs"
   },
   "dependencies": {

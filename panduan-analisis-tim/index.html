@@ -51,7 +51,7 @@ th{color:var(--mut);font-weight:600}
 <body>
 <header><div class="wrap">
 <h1>Analisis aktivitas modul cukup dengan satu berkas: Paket untuk AI</h1>
-<p>Unduh Paket dari Command Center, unggah ke AI pilihan Anda, tempel kalimat pembuka di bawah. Skill Claude hanya perlu untuk laporan resmi yang angkanya harus konsisten antarmodul.</p>
+<p>Unduh Paket dari Command Center, unggah ke AI pilihan Anda, selesai. Petunjuk, angka jadi, dan skripnya sudah ada di dalam berkas. Skill Claude hanya perlu untuk laporan resmi yang angkanya harus konsisten antarmodul.</p>
 <div class="jalur">
 <div class="utama"><b>Jalur utama: semua anggota</b>Paket untuk AI (.md) + Claude, ChatGPT, Gemini, atau AI lain. Tanpa pemasangan apa pun.</div>
 <div><b>Jalur laporan resmi</b>Paket untuk AI + skill analisis-aktivitas-modul v1.4 di Claude. Hitungan memakai skrip tetap, format laporan selalu sama.</div>
@@ -65,16 +65,16 @@ th{color:var(--mut);font-weight:600}
 <ol class="langkah">
 <li>Buka Command Center TEMPA dan masuk dengan kata sandi penyelenggara.</li>
 <li>Pilih modul yang ingin dianalisis.</li>
-<li>Di tab <b>Sesi</b>, klik <b>Paket untuk AI (.md)</b>. Satu berkas berisi petunjuk analisis, kamus data, Nilai Aktivitas, dan semua tabel aktivitas.</li>
+<li>Di tab <b>Sesi</b>, klik <b>Paket untuk AI (.md)</b>. Satu berkas berisi petunjuk analisis, hasil hitungan jadi, skrip penghitung, kamus data, dan semua tabel aktivitas. Centang <b>Samarkan nama &amp; NIP</b> bila berkasnya akan diunggah ke AI di luar kantor; berkas kuncinya terunduh terpisah dan jangan ikut diunggah.</li>
 <li>Kalau berkasnya menyebut "data mentah terlalu besar", unduh juga <b>CSV mentah (semua event)</b> dan unggah bersamaan.</li>
 </ol>
 <p class="ket">Butuh nilai untuk kertas kerja saja? Tab <b>Per Peserta</b> → <b>Excel Nilai Aktivitas</b> (5 kolom: Nama, NIP, Modul, Nilai Aktivitas, Perlu Ditinjau). Tidak perlu AI.</p>
 </div></section>
 
 <section id="kalimat"><div class="wrap">
-<h2>2. Kalimat pembuka, sama untuk AI apa pun</h2>
-<p>Unggah berkas Paket sebagai lampiran (jangan ditempel ke kotak chat), lalu kirim kalimat ini:</p>
-<div class="kotak"><pre id="prompt">Berkas terlampir adalah Paket untuk AI dari Command Center TEMPA. Kerjakan persis sesuai bagian "Petunjuk untuk AI" di dalamnya: jawab pertanyaan 1 sampai 10, pakai istilah di bagian "Istilah", jangan menghitung ulang Nilai Aktivitas, dan hitung semua angka lain langsung dari tabel (tunjukkan cara hitungnya bila diminta). Akhiri dengan tabel siap tempel ke Excel: Nama, NIP, Modul, Nilai Aktivitas, Perlu Ditinjau.</pre></div>
+<h2>2. Kalimat pembuka (hanya bila AI-nya bertanya balik)</h2>
+<p>Unggah berkas Paket sebagai lampiran (jangan ditempel ke kotak chat), lalu kirim. Kalau AI-nya meminta pesan atau malah bertanya, pakai kalimat ini:</p>
+<div class="kotak"><pre id="prompt">Berkas terlampir adalah Paket untuk AI dari Command Center TEMPA. Kerjakan seluruh bagian "Petunjuk untuk AI" di dalamnya sampai selesai, tanpa bertanya dulu.</pre></div>
 <div class="baris"><button id="salin">Salin kalimat</button><span class="ket" id="salinKet" aria-live="polite"></span></div>
 </div></section>
 
@@ -82,9 +82,9 @@ th{color:var(--mut);font-weight:600}
 <h2>3. Kalau memakai ChatGPT, Gemini, atau AI lain</h2>
 <div class="tip">
 <div><b>Unggah sebagai berkas</b>Berkasnya bisa besar; ditempel ke kotak chat sering terpotong.</div>
-<div><b>ChatGPT: nyalakan analisis data</b>Supaya angka benar-benar dihitung, bukan dikira-kira.</div>
+<div><b>ChatGPT: nyalakan analisis data</b>Supaya skrip di dalam berkas bisa dijalankan. Tanpa itu pun angka utamanya sudah tersedia di berkas.</div>
 <div><b>Nilai Aktivitas tetap sama</b>AI menyalin dari tabel, jadi angkanya sama dengan Command Center di AI mana pun.</div>
-<div><b>Cocokkan angka penting</b>Median waktu baca dan peta halaman dihitung AI sendiri; bisa sedikit beda antar-AI. Untuk laporan resmi, minta cara hitungnya atau pakai skill.</div>
+<div><b>Cocokkan angka penting</b>Bandingkan dengan bagian "Hasil hitungan jadi" di berkas Paket. AI tetap bisa salah menyalin.</div>
 <div><b>Perlu Ditinjau = indikasi</b>Bukan bukti kecurangan. Jangan diteruskan ke peserta tanpa pengecekan.</div>
 </div>
 </div></section>
@@ -95,8 +95,8 @@ th{color:var(--mut);font-weight:600}
 <thead><tr><th></th><th>Paket untuk AI saja</th><th>Paket + skill v1.4</th></tr></thead>
 <tbody>
 <tr><td>Siapa yang bisa</td><td>Semua orang, AI apa pun</td><td>Claude dengan skill terpasang</td></tr>
-<tr><td>Hitungan</td><td>Dihitung AI; bisa sedikit beda tiap kali</td><td>Skrip tetap; konsisten antarmodul</td></tr>
-<tr><td>Bentuk laporan</td><td>Mengikuti petunjuk di Paket</td><td>Format tetap HASIL ANALISIS</td></tr>
+<tr><td>Hitungan</td><td>Angka utama sudah jadi di berkas; tafsirannya bisa beda antar-AI</td><td>Skrip tetap; konsisten antarmodul</td></tr>
+<tr><td>Bentuk laporan</td><td>Urutan bagian tetap, mengikuti petunjuk di Paket</td><td>Format tetap HASIL ANALISIS</td></tr>
 <tr><td>Cocok untuk</td><td>Analisis harian, cek cepat</td><td>Laporan resmi, perbandingan antarmodul</td></tr>
 </tbody></table></div>
 </div></section>

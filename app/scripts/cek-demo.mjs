@@ -235,6 +235,18 @@ function kumpulkanSumber() {
 
 // ---------------------------------------------------------------------- jalan
 
+/* Skrip analisis ada dua salinan: di panduan-analisis-tim/ (diunduh bersama
+   skill) dan di app/src/ (ditanam ke Paket untuk AI; dari luar app/ belum tentu
+   terbawa ke build Vercel). Beda isi = tim dan AI memakai hitungan berbeda. */
+function skripAnalisisSama() {
+  const asal = resolve(REPO, 'panduan-analisis-tim/aktivitas_modul.py.txt');
+  if (!existsSync(asal)) return;
+  const rapi = f => readFileSync(f, 'utf8').replace(/\r\n/g, '\n');
+  if (rapi(asal) !== rapi(resolve(AKAR, 'src/aktivitas_modul.py.txt'))) {
+    gagal('Dua salinan aktivitas_modul.py.txt berbeda', ['Samakan panduan-analisis-tim/ dan app/src/, lalu jalankan `npm run cek-paket`.']);
+  }
+}
+
 const PEMERIKSAAN = [
   katalogModulCocokDenganAksi,
   ambangIdleSamaDiDuaMesin,
@@ -243,6 +255,7 @@ const PEMERIKSAAN = [
   semuaTipeBlokDipamerkan,
   kaitTemaTerpasang,
   captionTidakDitulisDuaKali,
+  skripAnalisisSama,
 ];
 
 for (const p of PEMERIKSAAN) p();

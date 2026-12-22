@@ -3,6 +3,7 @@ import type { ActivityModule, ActivitySession, ActivityLearner, CocreationModule
 import { buatXlsx } from '../xlsxSederhana';
 import { ccCocreation, ccListModules, ccListSessions, ccListLearners, ccRawRows, ccRincian, ccNilai, ccTandaiUji, ccBatalkanTanda, ccDitandai, ccRefleksi } from '../api';
 import { susunPaketAI } from '../paketAI';
+import { buatSamaran, hitung, idBaris, namaUji, tulisHitungan } from '../paketHitung';
 import PanduanBaca from './PanduanBaca';
 import RefleksiPanel from './RefleksiPanel';
 import Icon from './Icon';
@@ -770,6 +771,7 @@ export default function CommandCenter() {
   /* Satu berkas MD untuk ditempel/diunggah ke AI: petunjuk analisis, kamus
      data, dan semua tabel modul ini (lihat paketAI.ts). Bagian yang gagal
      ditarik dibiarkan kosong, bukan menggagalkan seluruh paket. */
+  const [samarkan, setSamarkan] = useState(false);
   async function unduhPaketAI() {
     if (!sessions.length) return;
     mulaiTugas('Menyusun Paket untuk AI', 'cc-paketai');
@@ -801,28 +803,66 @@ export default function CommandCenter() {
           });
         }
       }
+      type Baris = Record<string, any>;
+      /* Slug bentrok: tarikan per slug berisi beberapa modul, sedangkan
+         `sessions` sudah disaring ke judul yang dibuka. Tanpa saringan yang
+         sama, hitungan jadinya mencampur dua modul. */
+      const bentrok = !!modules.find(m => m.module_slug === activeSlug && m.module_title === activeTitle)?.kemungkinan_bentrok;
+      const sesiIni = new Set(sessions.map(x => x.session_id));
+      const judulIni = (kolom: string) => (r: Baris) => !bentrok || (r[kolom] || null) === activeTitle;
+      let mentahRows: Baris[] = (mentah as Baris[]).filter(r => !bentrok || sesiIni.has(r.session_id))
+        .map(r => ({ ...r, learner_id: idBaris(r) }));
+      let sesiRows: Baris[] = sessions.map(x => ({ ...x }));
+      let slideRows: Baris[] = (rc.slide as Baris[]).filter(judulIni('judul_modul'));
+      let videoRows: Baris[] = (rc.video as Baris[]).filter(judulIni('judul_modul'));
+      let htmlRows: Baris[] = (rc.html as Baris[]).filter(judulIni('judul_modul'));
+      let catatanRows: Baris[] = barisCatatan(coc.items as CocreationModule[]);
+      let refleksiRows: Baris[] = reflRows;
+      let nilaiRows: Baris[] = (nl.nilai as Baris[]).filter(judulIni('modul'));
+
+      /* Akun uji dibuang dari semua tabel kecuali data mentah (skrip yang
+         membuangnya di sana), supaya AI yang tidak menjalankan skrip tetap
+         menghitung peserta yang sama. */
+      const h = mentahRows.length ? hitung(mentahRows) : null;
+      const uji = new Set(h?.akunUji || []);
+      const bukanUji = (r: Baris) => !uji.has(String(r.nip ?? r.learner_id ?? '')) && !namaUji(r.nama ?? r.learner_name);
+      const buang = (rows: Baris[]) => rows.filter(bukanUji);
+      sesiRows = buang(sesiRows); slideRows = buang(slideRows); videoRows = buang(videoRows); htmlRows = buang(htmlRows);
+      catatanRows = buang(catatanRows); refleksiRows = buang(refleksiRows); nilaiRows = buang(nilaiRows);
+
+      const samar = samarkan ? buatSamaran([...mentahRows, ...sesiRows, ...nilaiRows]) : null;
+      if (samar) {
+        [mentahRows, sesiRows, slideRows, videoRows, htmlRows, catatanRows, refleksiRows, nilaiRows] =
+          [mentahRows, sesiRows, slideRows, videoRows, htmlRows, catatanRows, refleksiRows, nilaiRows].map(x => x.map(samar.baris));
+      }
       const peserta = new Set(sessions.map(x => x.learner_id || x.session_id)).size;
       const md = susunPaketAI({
         judul: activeTitle || sessions.find(x => x.module_title)?.module_title || activeSlug,
         slug: activeSlug,
         diunduh: new Date().toLocaleString('id-ID'),
-        sesiCsv: toCsv(sessions as unknown as Record<string, unknown>[]),
-        slideCsv: toCsv(rc.slide as unknown as Record<string, unknown>[]),
-        videoCsv: toCsv(rc.video as unknown as Record<string, unknown>[]),
-        htmlCsv: toCsv(rc.html as unknown as Record<string, unknown>[]),
-        catatanCsv: toCsv(barisCatatan(coc.items as CocreationModule[])),
-        refleksiCsv: toCsv(reflRows),
+        sesiCsv: toCsv(sesiRows),
+        slideCsv: toCsv(slideRows),
+        videoCsv: toCsv(videoRows),
+        htmlCsv: toCsv(htmlRows),
+        catatanCsv: toCsv(catatanRows),
+        refleksiCsv: toCsv(refleksiRows),
         // Kolom & urutan sama dengan tabel "Lihat Nilai Aktivitas" + rinciannya.
-        nilaiCsv: toCsv(nl.nilai as unknown as Record<string, unknown>[], [
+        nilaiCsv: toCsv(nilaiRows, [
           'nama', 'nip', 'modul', 'slug', 'nilai_aktivitas', 'perlu_ditinjau',
           'rincian_komponen', 'bonus', 'pengurang', 'alasan_ditinjau',
         ]),
-        mentahCsv: toCsv(mentah as Record<string, unknown>[]),
+        mentahCsv: toCsv(mentahRows),
+        hitungan: h ? tulisHitungan(samar ? hitung(mentahRows) : h, nilaiRows, htmlRows) : '',
+        disamarkan: !!samar,
         jumlahSesi: sessions.length,
         jumlahPeserta: peserta,
         terpotong: terpotong || rc.terpotong || coc.terpotong || refl.terpotong || nl.terpotong,
       });
-      download(`paket-AI-${activeSlug}${activeTitle ? '-' + slugAman(activeTitle) : ''}.md`, md, 'text/markdown;charset=utf-8;');
+      const nama = `${activeSlug}${activeTitle ? '-' + slugAman(activeTitle) : ''}`;
+      download(`paket-AI-${nama}${samar ? '-disamarkan' : ''}.md`, md, 'text/markdown;charset=utf-8;');
+      if (samar) {
+        download(`JANGAN-DIUNGGAH-kunci-nama-${nama}.csv`, toCsv(samar.kunci.map(({ nip_samaran, ...x }) => ({ ...x, nip_samaran }))));
+      }
     } catch (e: any) {
       setError(e.message);
     } finally {
@@ -1548,9 +1588,14 @@ export default function CommandCenter() {
           })()}
           <div style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
             <button className="btn-primary btn-sm" onClick={unduhPaketAI} disabled={busy || !sessions.length}
-                    title="Satu berkas berisi petunjuk analisis, arti tiap kolom, dan semua data modul ini. Unggah atau tempel langsung ke AI.">
+                    title="Satu berkas berisi petunjuk, hasil hitungan jadi, skrip penghitung, dan semua data modul ini. Unggah sebagai lampiran ke AI mana pun, tanpa perlu menulis perintah.">
               <Icon name="download" /> Paket untuk AI (.md)
             </button>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13 }}
+                   title="Nama dan NIP di Paket untuk AI diganti kode. Berkas kuncinya ikut terunduh terpisah dan jangan diunggah ke AI.">
+              <input type="checkbox" checked={samarkan} disabled={busy} onChange={e => setSamarkan(e.target.checked)} />
+              Samarkan nama & NIP di Paket
+            </label>
             <button className="btn-sm" onClick={unduhRingkasan} disabled={!sessions.length}>
               <Icon name="download" /> CSV ringkasan per sesi
             </button>
