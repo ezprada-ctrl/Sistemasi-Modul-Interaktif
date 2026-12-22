@@ -6,6 +6,7 @@ import { susunPaketAI } from '../paketAI';
 import PanduanBaca from './PanduanBaca';
 import RefleksiPanel from './RefleksiPanel';
 import Icon from './Icon';
+import BarProgres from './BarProgres';
 import { RingkasanBar, perluTindakLanjut, WADAH_TABEL, TH_ATAS, TH_NAMA, SEL_NAMA, NamaPeserta, PeringatanRincian, VideoRincian, BadgePola } from './ccTabel';
 import { DEMO_MODULES, DEMO_SESSIONS, DEMO_LEARNERS, DEMO_COCREATION } from '../demoActivityData';
 
@@ -324,6 +325,21 @@ export default function CommandCenter() {
   const [grupTertutup, setGrupTertutup] = useState<Set<string>>(new Set());
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  // Apa yang sedang dimuat - buat label & taksiran bar progres. `langkah`/
+  // `total` diisi kalau pekerjaannya punya bagian yang bisa dihitung (Paket AI).
+  const [tugas, setTugas] = useState<{ label: string; kunci: string; langkah?: number; total?: number } | null>(null);
+  function mulaiTugas(label: string, kunci: string) {
+    setBusy(true);
+    setTugas({ label, kunci });
+  }
+  const barTugas = (
+    <BarProgres
+      key={tugas?.kunci}
+      label={`${tugas?.label || 'Memuat'}…`}
+      kunci={tugas?.kunci}
+      persen={tugas?.total ? ((tugas.langkah || 0) / tugas.total) * 100 : undefined}
+    />
+  );
   // true kalau backend motong hasil di MAX_ROWS — rekap cuma sebagian.
   const [terpotong, setTerpotong] = useState(false);
   // Baris expand yang lagi kebuka, dipakai bareng kolom Peringatan & Video.
@@ -347,7 +363,7 @@ export default function CommandCenter() {
   }
 
   async function unlock() {
-    setBusy(true);
+    mulaiTugas('Membuka Command Center', 'cc-modul');
     setError('');
     try {
       const r = await ccListModules(password);
@@ -394,7 +410,7 @@ export default function CommandCenter() {
       ? items.filter(x => (x.module_title || null) === m.module_title)
       : items;
     if (demoMode) { setSessions(milikEntri(DEMO_SESSIONS)); setTerpotong(false); return; }
-    setBusy(true);
+    mulaiTugas('Memuat sesi peserta modul ini', 'cc-sesi');
     setError('');
     try {
       const r = await ccListSessions(password, slug);
@@ -454,7 +470,7 @@ export default function CommandCenter() {
       'Baris aktivitasnya TIDAK dihapus - tetap ada di CSV mentah, dan ' +
       'penandaan ini bisa dibatalkan lagi lewat panel "Data uji".')) return;
     const alasan = window.prompt('Alasan (opsional, buat catatan sendiri nanti):', '') || '';
-    setBusy(true); setError('');
+    mulaiTugas('Menandai sesi sebagai data uji', 'cc-tandai'); setError('');
     try {
       await ccTandaiUji(password, [{
         session_id: s.session_id, module_slug: s.module_slug,
@@ -468,7 +484,7 @@ export default function CommandCenter() {
 
   async function batalkanTandaUji(sessionId: string) {
     if (demoMode) return;
-    setBusy(true); setError('');
+    mulaiTugas('Membatalkan tanda data uji', 'cc-tandai'); setError('');
     try {
       await ccBatalkanTanda(password, [sessionId]);
       const m = modules.find(x => x.module_slug === activeSlug && x.module_title === activeTitle)
@@ -481,7 +497,7 @@ export default function CommandCenter() {
     setModulTab('cocreation');
     if (cocreation.length) return;
     if (demoMode) { setCocreation(DEMO_COCREATION); return; }
-    setBusy(true);
+    mulaiTugas('Memuat catatan Co-creation', 'cc-coc');
     setError('');
     try {
       const r = await ccCocreation(password, activeSlug);
@@ -498,7 +514,7 @@ export default function CommandCenter() {
     setView('cocreation');
     if (cocreationAll.length) return;
     if (demoMode) { setCocreationAll(DEMO_COCREATION); return; }
-    setBusy(true);
+    mulaiTugas('Memuat catatan Co-creation semua modul', 'cc-coc-semua');
     setError('');
     try {
       const r = await ccCocreation(password);   // tanpa slug = semua modul
@@ -514,7 +530,7 @@ export default function CommandCenter() {
   async function openPeserta() {
     setView('peserta');
     if (demoMode) { setLearners(DEMO_LEARNERS); setTerpotong(false); return; }
-    setBusy(true);
+    mulaiTugas('Memuat daftar peserta', 'cc-peserta');
     setError('');
     try {
       const r = await ccListLearners(password);
@@ -649,7 +665,7 @@ export default function CommandCenter() {
 
   async function ambilRincian() {
     if (rincian) return rincian;
-    setBusy(true);
+    mulaiTugas('Menyusun rincian aktivitas', 'cc-rincian');
     setError('');
     try {
       const d = await ccRincian(password);
@@ -685,7 +701,7 @@ export default function CommandCenter() {
   const [lihatNilai, setLihatNilai] = useState(false);
   async function ambilNilai() {
     if (nilai) return nilai;
-    setBusy(true);
+    mulaiTugas('Menghitung Nilai Aktivitas', 'cc-nilai');
     setError('');
     try {
       const d = await ccNilai(password);
@@ -756,10 +772,15 @@ export default function CommandCenter() {
      ditarik dibiarkan kosong, bukan menggagalkan seluruh paket. */
   async function unduhPaketAI() {
     if (!sessions.length) return;
-    setBusy(true);
+    mulaiTugas('Menyusun Paket untuk AI', 'cc-paketai');
     setError('');
     try {
-      const aman = async <T,>(f: () => Promise<T>, cadangan: T) => { try { return await f(); } catch { return cadangan; } };
+      // Lima bagian ditarik bersamaan; tiap bagian yang selesai menggeser bar.
+      setTugas({ label: 'Menyusun Paket untuk AI', kunci: 'cc-paketai', langkah: 0, total: 5 });
+      const aman = async <T,>(f: () => Promise<T>, cadangan: T) => {
+        try { return await f(); } catch { return cadangan; }
+        finally { setTugas(t => t && t.total ? { ...t, langkah: (t.langkah || 0) + 1 } : t); }
+      };
       const [rc, coc, refl, mentah, nl] = demoMode
         ? [{ slide: [], video: [], html: [], terpotong: false }, { items: [], terpotong: false }, { items: [], terpotong: false }, [], { nilai: [], terpotong: false }]
         : await Promise.all([
@@ -811,7 +832,7 @@ export default function CommandCenter() {
 
   async function unduhMentah() {
     if (demoMode) return;
-    setBusy(true);
+    mulaiTugas('Mengambil CSV mentah', 'cc-mentah');
     setError('');
     try {
       const rows = await ccRawRows(password, activeSlug);
@@ -848,6 +869,7 @@ export default function CommandCenter() {
         <button className="btn-primary" onClick={unlock} disabled={busy || !password}>
           {busy ? 'Membuka…' : 'Buka'}
         </button>
+        {busy && barTugas}
         {/* Nol password, nol jaringan - murni data karangan (demoActivityData.ts)
             biar bisa coba tampilan/latih baca tabel atau tunjukkin fitur ke
             orang lain tanpa perlu bagi password beneran. */}
@@ -1204,7 +1226,7 @@ export default function CommandCenter() {
             </div>
           )}
 
-          {busy && <p className="hint">Memuat…</p>}
+          {busy && barTugas}
           {!busy && learners.length === 0 && <p className="hint">Belum ada peserta terekam.</p>}
 
           {learners.length > 0 && (
@@ -1585,7 +1607,7 @@ export default function CommandCenter() {
             </div>
           )}
 
-          {busy && <p className="hint">Memuat…</p>}
+          {busy && barTugas}
 
           {!busy && sessions.length === 0 && <p className="hint">Belum ada sesi terekam di modul ini.</p>}
 
@@ -1829,7 +1851,7 @@ export default function CommandCenter() {
                   gak bawa judul modulnya, jadi gak bisa dipisah seperti tabel sesi.
                 </p>
               )}
-              {busy && <p className="hint">Memuat…</p>}
+              {busy && barTugas}
               {!busy && cocreation.length === 0 && (
                 <p className="hint">
                   Belum ada catatan Co-creation di modul ini. Catatan baru muncul di sini kalau modulnya
@@ -1862,7 +1884,7 @@ export default function CommandCenter() {
 
       {view === 'cocreation' && (
         <>
-          {busy && <p className="hint">Memuat…</p>}
+          {busy && barTugas}
           {!busy && cocreationAll.length === 0 && (
             <p className="hint">
               Belum ada catatan Co-creation di modul mana pun. Catatan baru muncul di sini kalau modulnya

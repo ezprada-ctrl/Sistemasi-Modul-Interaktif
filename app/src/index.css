@@ -702,3 +702,32 @@ input[type="file"]::file-selector-button {
   padding: 22px 22px 18px;
 }
 .pe-tanya h3 { margin: 0 0 6px; font-size: 17px; }
+
+/* ---- Bar progres (lihat BarProgres.tsx) - pengganti tulisan "Memuat…" ---- */
+.bar-progres { width: 100%; max-width: 460px; margin: 10px 0; }
+.bar-progres-teks {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 10px;
+  font-size: 12.5px; color: var(--text-dim); margin-bottom: 6px;
+}
+.bar-progres-angka { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--text); flex: none; }
+.bar-progres-jalur {
+  height: 6px; border-radius: 999px; background: var(--surface-3); overflow: hidden;
+}
+.bar-progres-isi {
+  height: 100%; border-radius: inherit; background-color: var(--ink);
+  /* Garis miring yang terus bergeser: tanda masih bekerja walau angkanya
+     sedang tertahan menunggu server. */
+  background-image: linear-gradient(-45deg,
+    rgba(255,255,255,.22) 25%, transparent 25%, transparent 50%,
+    rgba(255,255,255,.22) 50%, rgba(255,255,255,.22) 75%, transparent 75%);
+  background-size: 16px 16px;
+  animation: bar-progres-jalan 0.8s linear infinite;
+  transition: width 0.25s ease-out;
+}
+@keyframes bar-progres-jalan { from { background-position: 0 0; } to { background-position: 16px 0; } }
+.bar-progres.kecil { margin: 6px 0; }
+.bar-progres.kecil .bar-progres-teks { font-size: 11.5px; margin-bottom: 4px; }
+.bar-progres.kecil .bar-progres-jalur { height: 4px; }
+@media (prefers-reduced-motion: reduce) {
+  .bar-progres-isi { animation: none; transition: none; }
+}

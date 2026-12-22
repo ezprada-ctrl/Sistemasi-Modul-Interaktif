@@ -4,6 +4,7 @@ import { listDraftsRingkas, loadDraft, generateHtml, type DraftRingkas } from '.
 import { normalizeModule } from '../types';
 import { sematkanGambarDataUri } from '../assetEmbed';
 import Icon from './Icon';
+import BarProgres from './BarProgres';
 import {
   exportPaket, judulDariHtml, ringkasDeskripsi, ukuranBaca, bangunPratinjau,
   type Konsep, type ModulPaket,
@@ -140,6 +141,8 @@ export default function PaketExportDialog({ onClose }: { onClose: () => void }) 
   const [busy, setBusy] = useState(false);
   const [progres, setProgres] = useState('');
   const [byte, setByte] = useState(0);
+  // Persen keseluruhan: menyiapkan tiap modul = 0-85%, merakit berkas = 85-100%.
+  const [progresPersen, setProgresPersen] = useState<number | null>(null);
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
   const [seret, setSeret] = useState(false);
@@ -346,13 +349,15 @@ export default function PaketExportDialog({ onClose }: { onClose: () => void }) 
           continue;
         }
         setProgres(`Menyiapkan modul ${i + 1}/${pilihan.length} — ${p.nama}`);
+        setProgresPersen((i / pilihan.length) * 85);
         const m = normalizeModule(await loadDraft(p.id));
         const mentah = await generateHtml(m);
         // Gambar WAJIB disematkan di sini. Tanpa ini modulnya cuma menunjuk
         // Supabase Storage: kelihatan normal di laptop penyusun, tapi kosong
         // begitu paketnya dibuka peserta tanpa akses ke host itu.
         const { html } = await sematkanGambarDataUri(mentah, (n, total) =>
-          setProgres(`Modul ${i + 1}/${pilihan.length} — menyematkan gambar (${n}/${total})…`));
+          { setProgres(`Modul ${i + 1}/${pilihan.length} — menyematkan gambar (${n}/${total})…`);
+            setProgresPersen(((i + (total ? n / total : 1)) / pilihan.length) * 85); });
         siap.push({ nama: p.nama, desc: p.desc, html });
       }
 
@@ -363,10 +368,11 @@ export default function PaketExportDialog({ onClose }: { onClose: () => void }) 
           namaFile: `${slug}.html`, logo: logo.map((l) => l.uri),
         },
         siap,
-        (l) => { setProgres(l.pesan); setByte(l.byte); },
+        (l) => { setProgres(l.pesan); setByte(l.byte); setProgresPersen(90); },
       );
 
       setProgres('');
+      setProgresPersen(null);
       const besar = hasil.byte > 60 * 1024 * 1024;
       setStatus(
         `Paket tersimpan — ${ukuranBaca(hasil.byte)}, ${siap.length} modul.` +
@@ -828,9 +834,11 @@ export default function PaketExportDialog({ onClose }: { onClose: () => void }) 
 
         {/* ---------- aksi ---------- */}
         {progres && (
-          <p className="hint" style={{ marginTop: 16, marginBottom: 0 }}>
-            {progres}{byte ? ` · ${ukuranBaca(byte)} tertulis` : ''}
-          </p>
+          <BarProgres
+            label={`${progres}${byte ? ` · ${ukuranBaca(byte)} tertulis` : ''}`}
+            persen={progresPersen}
+            style={{ marginTop: 16, marginBottom: 0, maxWidth: 'none' }}
+          />
         )}
         {error && <p style={{ color: 'var(--danger)', fontSize: 13, marginTop: 14, marginBottom: 0 }}>{error}</p>}
         {status && <p style={{ color: 'var(--success)', fontSize: 13, marginTop: 14, marginBottom: 0 }}>{status}</p>}

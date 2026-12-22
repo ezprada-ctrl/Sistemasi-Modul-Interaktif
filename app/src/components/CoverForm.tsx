@@ -6,6 +6,7 @@ import { THEME_PRESETS, findThemePresetId } from '../themes';
 import DemoCaptionEditor from './DemoCaptionEditor';
 import GraphicStyleSelect from './GraphicStyleSelect';
 import SlidePreview from './SlidePreview';
+import BarProgres from './BarProgres';
 
 interface Props {
   module: ModuleData;
@@ -417,7 +418,7 @@ function BackgroundImageField({ demoHook, label, imageUri, brightness, defaultBr
       ) : (
         <input type="file" accept="image/*" onChange={handleUpload} style={{ marginTop: 6, display: 'block' }} />
       )}
-      {uploading && <p style={{ fontSize: 12, color: 'var(--text-faint)' }}>Mengunggah gambar…</p>}
+      {uploading && <BarProgres label="Mengunggah gambar…" kunci="unggah-gambar" kecil />}
       {error && <p style={{ fontSize: 12, color: 'var(--danger)' }}>{error}</p>}
     </div>
   );

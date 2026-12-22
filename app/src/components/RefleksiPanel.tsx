@@ -3,6 +3,7 @@ import { ccRefleksi } from '../api';
 import type { RefleksiKiriman, RefleksiJawaban } from '../api';
 import { buatXlsx } from '../xlsx';
 import Icon from './Icon';
+import BarProgres from './BarProgres';
 
 /* Tab "Refleksi" di Command Center: jawaban blok Refleksi satu modul, per
    peserta (NIP + nama), plus unduhan Excel tiga sheet:
@@ -120,7 +121,7 @@ export default function RefleksiPanel({ password, slug, judul, demo }: { passwor
   }
 
   if (demo) return <p className="hint">Mode Contoh: data refleksi tidak tersedia.</p>;
-  if (busy) return <p className="hint">Memuat…</p>;
+  if (busy) return <BarProgres label="Memuat jawaban refleksi…" kunci="cc-refleksi" />;
   if (error) return <p className="hint" style={{ color: 'var(--danger)' }}>{error}</p>;
   if (!items.length) return <p className="hint">Belum ada peserta yang mengirim refleksi di modul ini.</p>;
 

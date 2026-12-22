@@ -6,6 +6,7 @@ import { articulateBlocks, exportScormZip, type ZipProgress } from '../scormZip'
 import { sematkanGambarDataUri } from '../assetEmbed';
 import PaketExportDialog from './PaketExportDialog';
 import Icon from './Icon';
+import BarProgres from './BarProgres';
 
 /** Menyorot bagian nama draft yang cocok dengan ketikan, supaya alasan sebuah
  *  baris ikut tampil kelihatan langsung — bukan cuma "percaya saja". */
@@ -62,6 +63,8 @@ export default function PreviewExport({ module, setModule, onImportJson, siap = 
   const [drafts, setDrafts] = useState<string[]>([]);
   const [status, setStatus] = useState('');
   const [zip, setZip] = useState<ZipProgress | null>(null);
+  // Kemajuan menyematkan gambar waktu Export HTML (gambar ke-i dari total).
+  const [semat, setSemat] = useState<{ i: number; total: number } | null>(null);
   const importRef = useRef<HTMLInputElement>(null);
 
   // Mode kelola daftar draft: hapus + atur urutan (drag). Digembok password
@@ -265,11 +268,11 @@ export default function PreviewExport({ module, setModule, onImportJson, siap = 
       // MENUNJUK ke Supabase Storage: kelihatan normal waktu dibuka di laptop
       // sendiri, tapi gambarnya hilang begitu diupload ke KLC (halamannya
       // disajikan dari server LMS yang gak menjangkau host luar).
-      setStatus('Menyematkan gambar…');
+      setSemat({ i: 0, total: 0 });
       const { html: out, gagal, jumlah } = await sematkanGambarDataUri(
         mentah,
-        (i, total) => setStatus(`Menyematkan gambar (${i}/${total})…`),
-      );
+        (i, total) => setSemat({ i, total }),
+      ).finally(() => setSemat(null));
       // Baris status di bawah tombol warnanya hijau (sukses), jadi kabar
       // "ada yang gagal" gak boleh nebeng di situ - itu masuk baris error.
       setStatus(jumlah ? `${jumlah} gambar ikut tersemat di file HTML.` : '');
@@ -531,7 +534,9 @@ export default function PreviewExport({ module, setModule, onImportJson, siap = 
           )}
         </div>
       ) : (
-        <p className="hint" style={{ margin: 0 }}>{memuatDraft ? 'Memuat daftar draft…' : 'Belum ada draft tersimpan.'}</p>
+        memuatDraft
+          ? <BarProgres label="Memuat daftar draft…" kunci="daftar-draft" kecil style={{ margin: 0 }} />
+          : <p className="hint" style={{ margin: 0 }}>Belum ada draft tersimpan.</p>
       )}
     </>
   );
@@ -602,7 +607,7 @@ export default function PreviewExport({ module, setModule, onImportJson, siap = 
               <div className="pe-placeholder">
                 {error && !memuatPreview
                   ? <><span style={{ color: 'var(--danger)' }}>Pratinjau gagal dibuat.</span><button className="btn-sm" onClick={doPreview}>Coba lagi</button></>
-                  : <span className="hint">Menyiapkan pratinjau modul…</span>}
+                  : <BarProgres label="Menyiapkan pratinjau modul…" kunci="pratinjau-modul" style={{ width: 320 }} />}
               </div>
             )}
           </div>
@@ -661,11 +666,10 @@ export default function PreviewExport({ module, setModule, onImportJson, siap = 
               <button className="btn-sm" data-demo="export-paket" onClick={() => setPaketOpen(true)}>Pilih…</button>
             </div>
 
-            {zip && (
-              <p style={{ fontSize: 12.5, color: zip.fase === 'selesai' ? 'var(--success)' : 'var(--text-dim)', fontWeight: 500, margin: '10px 0 0' }}>
-                {zip.pesan}{zip.persen !== null && zip.fase !== 'selesai' ? ` ${zip.persen}%` : ''}
-              </p>
-            )}
+            {zip && (zip.fase === 'selesai'
+              ? <p style={{ fontSize: 12.5, color: 'var(--success)', fontWeight: 500, margin: '10px 0 0' }}>{zip.pesan}</p>
+              : <BarProgres key={zip.fase} label={zip.pesan} persen={zip.persen} kunci={`scorm-${zip.fase}`} kecil />)}
+            {semat && <BarProgres label={`Menyematkan gambar (${semat.i}/${semat.total})…`} persen={semat.total ? (semat.i / semat.total) * 100 : 0} kecil />}
             {status && <p style={{ fontSize: 12.5, color: 'var(--success)', fontWeight: 500, margin: '10px 0 0' }}>{status}</p>}
             {error && <p style={{ fontSize: 12.5, color: 'var(--danger)', margin: '10px 0 0' }}>{error}</p>}
           </div>

@@ -8,6 +8,7 @@ import Canvas from './components/Canvas';
 import CoverForm from './components/CoverForm';
 import QuizBuilder from './components/QuizBuilder';
 import PreviewExport from './components/PreviewExport';
+import BarProgres from './components/BarProgres';
 import CommandCenter from './components/CommandCenter';
 import Icon from './components/Icon';
 import { BuilderDemo } from './builderDemo/engine';
@@ -791,7 +792,7 @@ function NewProjectModal({ onCreate, onSkip, onOpenExisting, onImportJson }: {
               Pilih project yang mau dilanjutkan.
             </p>
             {draftsError && <p style={{ color: 'var(--danger)', fontSize: 12.5, marginBottom: 10 }}>{draftsError}</p>}
-            {drafts === null && !draftsError && <p className="hint">Memuat daftar draft…</p>}
+            {drafts === null && !draftsError && <BarProgres label="Memuat daftar draft…" kunci="daftar-draft" />}
             {drafts !== null && drafts.length === 0 && <p className="hint">Belum ada draft tersimpan.</p>}
             {drafts !== null && drafts.length > 0 && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 240, overflowY: 'auto', marginBottom: 16 }}>
@@ -803,11 +804,12 @@ function NewProjectModal({ onCreate, onSkip, onOpenExisting, onImportJson }: {
                     disabled={loadingSlug !== ''}
                     onClick={() => pickDraft(slug)}
                   >
-                    {loadingSlug === slug ? 'Memuat…' : slug}
+                    {loadingSlug === slug ? 'Membuka draft…' : slug}
                   </button>
                 ))}
               </div>
             )}
+            {loadingSlug && <BarProgres label={`Membuka draft "${loadingSlug}"…`} kunci="buka-draft" kecil />}
             <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
               <button className="btn-ghost btn-sm" onClick={() => setMode('create')} disabled={loadingSlug !== ''}>← Kembali</button>
             </div>

@@ -9,6 +9,7 @@ import EmojiPicker from './EmojiPicker';
 import BlockAddMenu, { BLOCK_LABELS } from './BlockAddMenu';
 import { uploadArticulate, deleteArticulate } from '../api';
 import { uploadImageToStorage, uploadMediaToStorage } from '../api';
+import BarProgres from './BarProgres';
 
 interface Props {
   blocks: Block[];
@@ -1454,16 +1455,9 @@ function ArticulateFields({ block, onChange, inp }: { block: Block; onChange: (p
       <input type="file" accept=".zip" disabled={busy}
         onChange={e => pilihFile(e.target.files?.[0])} />
       {busy && (
-        <p className="hint" style={{ fontSize: 11 }}>
-          {persen === null
-            ? 'Membaca paket…'
-            : `Mengunggah… ${persen}%`}
-          {persen !== null && (
-            <span style={{ display: 'block', height: 3, background: 'var(--border)', borderRadius: 2, marginTop: 5 }}>
-              <span style={{ display: 'block', height: '100%', width: `${persen}%`, background: 'var(--success, #16a34a)', borderRadius: 2 }} />
-            </span>
-          )}
-        </p>
+        persen === null
+          ? <BarProgres label="Membaca paket…" kunci="baca-articulate" kecil />
+          : <BarProgres label="Mengunggah paket…" persen={persen} kecil />
       )}
       {err && <p style={{ color: 'var(--danger, #c0392b)', fontSize: 11.5, lineHeight: 1.5 }}>{err}</p>}
 

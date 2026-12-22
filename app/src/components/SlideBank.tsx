@@ -3,6 +3,7 @@ import type { DraftSlide, ModuleData, Slide } from '../types';
 import { extractPptx } from '../api';
 import { uid as makeId, renumberModule } from '../types';
 import EmptyState from './EmptyState';
+import BarProgres from './BarProgres';
 
 interface Props {
   bank: DraftSlide[];
@@ -97,7 +98,7 @@ export default function SlideBank({ bank, setBank, module, setModule }: Props) {
         Upload PPTX asli (maks 20MB); tiap slide jadi draft.
       </p>
       <input type="file" accept=".pptx" onChange={onUpload} />
-      {loading && <p className="hint" style={{ marginTop: 10 }}>Mengunggah &amp; mengekstrak PPTX…</p>}
+      {loading && <BarProgres label="Mengunggah & mengekstrak PPTX…" kunci="ekstrak-pptx" />}
       {error && <p style={{ color: 'var(--danger)', marginTop: 10 }}>{error}</p>}
       {bank.length === 0 && !loading && !error && (
         <div style={{ marginTop: 18 }}>
