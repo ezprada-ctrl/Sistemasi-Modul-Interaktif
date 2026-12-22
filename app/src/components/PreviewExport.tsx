@@ -618,7 +618,7 @@ export default function PreviewExport({ module, setModule, onImportJson, siap = 
 
           <div className="panel pe-card">
             <h4 className="pe-h">Kirim modul</h4>
-            <div className="pe-exp main">
+            <div className="pe-exp">
               <div className="pe-ico"><Icon name="upload" /></div>
               <div className="pe-exp-body">
                 <div className="pe-exp-t">SCORM (.zip)</div>
