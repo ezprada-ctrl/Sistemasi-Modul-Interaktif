@@ -19,6 +19,7 @@ export interface BahanPaket {
   sesiCsv: string;
   slideCsv: string;
   videoCsv: string;
+  htmlCsv: string;            // aktivitas di blok HTML bebas (rincian.html)
   catatanCsv: string;
   refleksiCsv: string;
   nilaiCsv: string;           // Nilai Aktivitas per peserta (ccNilai), termasuk rincian
@@ -123,6 +124,21 @@ bawah dan menyusun temuan yang bisa ditindaklanjuti oleh penyusun modul.
       Ditinjau. NIP ditulis utuh (jangan dibulatkan atau diberi notasi
       ilmiah). Perlu Ditinjau berisi "YA" atau kosong.
 
+11. **Konten HTML bebas & atensi peserta** (lewati bila tabel G kosong). Dari
+    tabel G: per blok, berapa peserta yang membukanya, median \`menit_tampil\`
+    dibanding \`menit_baca_wajar\`, sebaran \`status_baca\` (Terlalu cepat /
+    Wajar / Lama), median \`persen_terlihat\`, total \`pindah_tab\` dan
+    \`ditinggal_diam\`, rata-rata persen elemen dicoba, berapa yang melapor
+    selesai dan sebaran \`skor_dari_html\`. **Bandingkan atensinya dengan
+    slide biasa**: persen peserta yang membaca wajar di blok HTML vs persen
+    yang tidak ditandai cepat di slide biasa (tabel B), dan pindah tab/diam per
+    menit. Simpulkan dengan hati-hati apakah konten HTML tampak menahan atensi
+    lebih baik, sama, atau lebih buruk (sebut jumlah blok & peserta; ini
+    pengamatan, bukan uji sebab-akibat). Baca
+    \`isian\` dan \`catatan_html\` seperti jawaban refleksi: kelompokkan jawaban
+    yang sering muncul dan tandai jawaban yang kosong atau tampak asal.
+    Sebutkan elemen yang paling jarang dicoba (dari \`elemen_yang_dicoba\`).
+
 ### Bentuk jawaban
 - Mulai dengan **3-5 kesimpulan utama** dalam poin singkat.
 - Lalu satu bagian per pertanyaan di atas, masing-masing dengan angka pendukung.
@@ -132,7 +148,7 @@ bawah dan menyusun temuan yang bisa ditindaklanjuti oleh penyusun modul.
 ### Istilah (pakai persis seperti ini, sama dengan yang tampil di modul dan Command Center)
 - **Nilai Aktivitas**: angka 0-100 per peserta per modul. Bukan nilai kuis.
 - **Komponen Nilai Aktivitas**: Membaca halaman, Menu interaktif, Menonton
-  video, Konten Articulate, Latihan singkat, Refleksi.
+  video, Konten Articulate, Latihan singkat, Refleksi, Konten HTML interaktif.
 - **Bonus**: tambahan +5 karena ikut menulis catatan bersama.
 - **Pengurang**: potongan karena memaksa lanjut padahal diingatkan, atau
   ditegur karena terindikasi AI.
@@ -196,7 +212,7 @@ Nilai Aktivitas" di Command Center. Jangan dihitung ulang.
 - \`rincian_komponen\`: skor 0-100 tiap komponen beserta bobotnya, mis.
   "Membaca halaman 85 (bobot 20%)". Bobot bawaan: Membaca halaman 20, Menu
   interaktif 15, Menonton video 25, Konten Articulate 25, Latihan singkat 10,
-  Refleksi 15. Komponen yang tidak ada di modul dibuang dan bobotnya dibagi
+  Refleksi 15, Konten HTML interaktif 30 (terbesar). Komponen yang tidak ada di modul dibuang dan bobotnya dibagi
   ulang (jadi bobot di sini sudah disesuaikan), penyusun juga bisa mengubah
   bobot per modul.
   - Membaca halaman: porsi slide yang dibaca minimal separuh waktu baca wajar.
@@ -206,6 +222,11 @@ Nilai Aktivitas" di Command Center. Jangan dihitung ulang.
     ulang +10.
   - Konten Articulate: 100 hanya bila semua objek dicoba DAN konten selesai.
   - Latihan singkat: porsi latihan yang dijawab (bukan benar-salahnya).
+  - Konten HTML interaktif: semua blok dinilai, termasuk yang cuma tampilan.
+    BACA = waktu tampil dibanding separuh waktu baca wajar (238 kata/menit,
+    minimal 5 detik), dikali bagian yang digulir. COBA = 1 bila HTML melapor
+    selesai, selain itu porsi tombol/isian yang dicoba. Skor = BACA (tanpa
+    elemen) atau rata-rata BACA dan COBA.
   - Refleksi: terkirim = 100; sebagian besar ditempel = 50; isian rata-rata
     kurang dari 5 kata = dikali 0,6.
 - \`bonus\`: +5 bila ikut menulis catatan bersama.
@@ -219,7 +240,29 @@ Nilai Aktivitas" di Command Center. Jangan dihitung ulang.
   bila \`rincian_komponen\` tidak memuat Latihan singkat/Refleksi padahal modul
   punya keduanya.
 
-### G. Data mentah (semua kejadian)
+### G. Aktivitas konten HTML bebas
+Satu baris = satu peserta x satu blok HTML bebas (kode HTML yang ditempel
+penyusun: kuis, simulasi, game, formulir buatan sendiri).
+- \`menit_tampil\`: berapa lama konten itu benar-benar terlihat di layar peserta
+  (tab aktif, tidak diam lebih dari 4 menit).
+- \`jumlah_kata\`, \`menit_baca_wajar\` (238 kata/menit), \`rasio_wajar\`
+  (tampil ÷ wajar), \`status_baca\`: Terlalu cepat (< separuh wajar), Wajar,
+  Lama (> 3x wajar; bisa ditinggal, bisa juga sedang mengerjakan kuis di dalamnya).
+- \`persen_terlihat\`: bagian terjauh konten yang pernah masuk layar (digulir).
+- \`pindah_tab\`, \`ditinggal_diam\`: berapa kali peserta pindah tab saat
+  konten ini terlihat, dan berapa kali diam lebih dari 4 menit di depannya.
+- \`klik\`: jumlah klik di dalam konten itu.
+- \`elemen_dicoba\` dari \`elemen_total\` (\`persen_dicoba\`): tombol, isian,
+  pilihan, tautan yang pernah dicoba. Total dibaca dari kode HTML-nya dan dari
+  tampilan saat dibuka (elemen yang dibuat script ikut terhitung).
+- \`isian\`: JSON {label: jawaban terakhir peserta} untuk kotak isian, pilihan,
+  dan centang di dalam HTML itu (kata sandi tidak pernah direkam).
+- \`selesai\`, \`skor_dari_html\`: dilaporkan sendiri oleh HTML-nya lewat
+  TEMPA.selesai(skor, maks). Kosong bila HTML-nya tidak memanggilnya.
+- \`catatan_html\`: laporan bebas dari HTML lewat TEMPA.catat(nama, data).
+- \`elemen_yang_dicoba\`: daftar elemen yang disentuh peserta.
+
+### H. Data mentah (semua kejadian)
 Satu baris = satu kejadian, diurutkan per sesi. \`event_type\` menunjukkan
 jenisnya, rinciannya ada di kolom \`payload\` (JSON):
 - \`session_start\` / \`session_end\`: awal dan akhir sesi.
@@ -234,6 +277,8 @@ jenisnya, rinciannya ada di kolom \`payload\` (JSON):
 - \`cocreation_note\`: catatan peserta.
 - \`pola_interaksi\`: angka kumulatif pola klik/ketikan (dipakai untuk penanda
   pola tidak lazim).
+- \`html_aktif\` / \`html_catat\` / \`html_selesai\`: aktivitas di konten HTML
+  bebas (lihat tabel G).
 - \`teguran_ai\` / \`teguran_ai_respon\`: modul menegur peserta karena
   terindikasi AI, dan respons peserta atas teguran itu.
 Data mentah adalah sumber paling lengkap: tabel A-C dihitung dari sini. Pakai
@@ -250,11 +295,12 @@ pola per jam, atau kaitan lama baca dengan jawaban kuis.
   bagian.push(`### D. Catatan co-creation\n\n${blok(b.catatanCsv)}`);
   bagian.push(`### E. Jawaban refleksi\n\n${blok(b.refleksiCsv)}`);
   bagian.push(`### F. Nilai Aktivitas\n\n${blok(b.nilaiCsv)}`);
+  bagian.push(`### G. Aktivitas konten HTML bebas\n\n${blok(b.htmlCsv)}`);
   bagian.push(mentahMuat
-    ? `### G. Data mentah (semua kejadian)\n\n${blok(b.mentahCsv)}`
+    ? `### H. Data mentah (semua kejadian)\n\n${blok(b.mentahCsv)}`
     : b.mentahCsv
-      ? `### G. Data mentah (semua kejadian)\n\n_Data mentah terlalu besar untuk dimuat di berkas ini. Unduh "CSV mentah (semua event)" dari Command Center dan unggah bersama berkas ini bila analisis memerlukannya._`
-      : `### G. Data mentah (semua kejadian)\n\n_(tidak ada data)_`);
+      ? `### H. Data mentah (semua kejadian)\n\n_Data mentah terlalu besar untuk dimuat di berkas ini. Unduh "CSV mentah (semua event)" dari Command Center dan unggah bersama berkas ini bila analisis memerlukannya._`
+      : `### H. Data mentah (semua kejadian)\n\n_(tidak ada data)_`);
 
   return bagian.join('\n\n') + '\n';
 }

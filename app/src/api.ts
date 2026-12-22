@@ -500,11 +500,22 @@ export interface RincianVideo {
   durasi_video_menit: number | ''; tontonan_pertama_utuh: string;
   ditonton_ulang: number | ''; titik_lompat: string;
 }
+// Satu baris per peserta x blok HTML bebas (sejak 2026-12-22).
+export interface RincianHtml {
+  nip: string; nama: string; modul: string; judul_modul: string;
+  slide: number | ''; blok: string;
+  menit_tampil: number; jumlah_kata: number | ''; menit_baca_wajar: number | '';
+  rasio_wajar: number | ''; status_baca: string; persen_terlihat: number;
+  pindah_tab: number; ditinggal_diam: number;
+  klik: number; elemen_dicoba: number; elemen_total: number | '';
+  persen_dicoba: number | ''; selesai: string; skor_dari_html: string | number;
+  isian: string; catatan_html: string; elemen_yang_dicoba: string;
+}
 export async function ccRincian(password: string, moduleSlug?: string): Promise<{
-  slide: RincianSlide[]; video: RincianVideo[]; terpotong: boolean;
+  slide: RincianSlide[]; video: RincianVideo[]; html: RincianHtml[]; terpotong: boolean;
 }> {
   const d = await ccPost('rincian', { password, module_slug: moduleSlug || '' });
-  return { slide: d.slide || [], video: d.video || [], terpotong: !!d.terpotong };
+  return { slide: d.slide || [], video: d.video || [], html: d.html || [], terpotong: !!d.terpotong };
 }
 
 // Nilai Aktivitas (0-100) per peserta per modul. Lima kolom pertama = tarikan

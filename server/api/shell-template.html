@@ -2452,10 +2452,12 @@ const TOTAL_INTERAKTIF = __TOTAL_INTERAKTIF_JS__;
 // Articulate di Command Center - tanpa ini "0 selesai" gak bisa dibedain
 // antara peserta yang gak nyentuh dan modul yang emang gak punya paket.
 const TOTAL_ARTICULATE = __TOTAL_ARTICULATE_JS__;
-/* Nilai Aktivitas: {bobot:{halaman,interaktif,video,articulate,latihan,refleksi},
+/* Nilai Aktivitas: {bobot:{halaman,interaktif,video,articulate,latihan,refleksi,html},
    tampil_cara}. Rumusnya dihitung di SERVER (activity_store.nilai_aktivitas) -
    modul cuma mengirim bobot & penyebutnya, dan menampilkan hasilnya. */
 const NILAI_CFG = __NILAI_CFG_JS__;
+/* Inventaris blok HTML bebas, dibaca dari kodenya oleh generator (lihat htmlb_semua). */
+const HTMLB_INFO = __HTMLB_INFO_JS__;
 // {sectionId: judul} HANYA buat section yang punya kuis. Dipakai narasi rekap
 // ("paling banyak gagal di Section B (Judulnya)") sekaligus penanda buat
 // backend bahwa modul ini emang punya kuis - modul tanpa kuis gak boleh
@@ -2509,7 +2511,8 @@ function artTotalObjek(){
    menyalakannya) dan kartu nilai di jendela Ringkasan Belajarmu. */
 const NILAI_LABEL = {
   halaman: 'Membaca halaman', interaktif: 'Menu interaktif', video: 'Menonton video',
-  articulate: 'Konten Articulate', latihan: 'Latihan singkat', refleksi: 'Refleksi'
+  articulate: 'Konten Articulate', latihan: 'Latihan singkat', refleksi: 'Refleksi',
+  html: 'Konten HTML interaktif'
 };
 const NILAI_PENJELASAN = {
   halaman: 'halaman dibaca dengan waktu yang wajar, bukan diklik lewat',
@@ -2517,7 +2520,8 @@ const NILAI_PENJELASAN = {
   video: 'video ditonton utuh pada kecepatan wajar; menonton ulang menambah nilai',
   articulate: 'semua objek di konten Articulate dicoba sampai selesai',
   latihan: 'soal latihan singkat dijawab',
-  refleksi: 'refleksi dikirim dengan jawaban yang kamu ketik sendiri'
+  refleksi: 'refleksi dikirim dengan jawaban yang kamu ketik sendiri',
+  html: 'konten dibaca selama waktu yang wajar sampai habis digulir; tombol dan isiannya dicoba atau kuis/permainannya diselesaikan'
 };
 function nilaiTotalKc(){
   return Object.keys(SLIDE_KC).reduce(function(n, k){ return n + (SLIDE_KC[k] || []).length; }, 0);
@@ -2541,7 +2545,8 @@ function nilaiArtObjekBlok(){
 function nilaiKomponenAda(){
   const ada = {
     halaman: TOTAL_SLIDES > 0, interaktif: TOTAL_INTERAKTIF > 0, video: TOTAL_VIDEO > 0,
-    articulate: TOTAL_ARTICULATE > 0, latihan: nilaiTotalKc() > 0, refleksi: nilaiTotalRefleksi() > 0
+    articulate: TOTAL_ARTICULATE > 0, latihan: nilaiTotalKc() > 0, refleksi: nilaiTotalRefleksi() > 0,
+    html: Object.keys(htmlbPenyebut()).length > 0
   };
   const b = NILAI_CFG.bobot || {};
   const kunci = Object.keys(NILAI_LABEL).filter(function(k){ return ada[k] && (b[k] || 0) > 0; });
@@ -3071,6 +3076,269 @@ function artDengarIframe(fr, blockId){
   const pasang = function(){ try{ artDengarDok(fr.contentDocument, blockId); }catch(e){} };
   fr.addEventListener('load', pasang);
   try{ if(fr.contentDocument && fr.contentDocument.readyState === 'complete' && fr.contentWindow.location.href !== 'about:blank') pasang(); }catch(e){}
+}
+
+/* ---------------- HTML bebas: perekam aktivitas (2026-12-22) ----------------
+   Blok HTML bebas dibungkus <div class="htmlb" data-htmlb=ID> oleh generator.
+   Cuplikan biasa ditanam langsung; HTML lengkap (ber-<script>) tampil di iframe
+   srcdoc se-origin. Dua-duanya didengar dengan cara yang sama:
+   - menit aktif (gerak/ketik/gulir, media yang diputar), idle 4 menit dipotong;
+   - elemen yang dicoba (klik = tekan & lepas di elemen yang sama, atau Enter/Spasi);
+   - isian peserta (teks, pilihan, centang) - nilai terakhir, password tidak pernah;
+   - laporan sendiri dari HTML-nya lewat TEMPA.catat(nama, data) & TEMPA.selesai(skor, maks).
+   HTMLB_INFO = hasil membaca kodenya di generator: {id: {total, rincian, mode}}.
+   Penyebut yang dipakai = hitungan ulang dari DOM yang sedang tampil (menangkap
+   elemen buatan script), cadangannya angka dari kode. */
+const HTMLB_SEL = 'button,a[href],input:not([type=hidden]):not([type=password]),select,textarea,summary,video,audio,[onclick],[role=button],[role=tab],[role=checkbox],[role=radio],[role=switch],[role=slider],[role=menuitem],[role=option],[role=link],[role=textbox],[draggable=true],[contenteditable]';
+const htmlbTrack = {};
+const htmlbTotalDom = {};
+const htmlbAkar = {};
+const htmlbSlide = {};
+let htmlbTerakhir = null;
+function htmlbT(b){
+  return htmlbTrack[b] || (htmlbTrack[b] = { tampil: 0, lihat: 0, pindah: 0, diam: 0, diamNow: false,
+    klik: 0, objek: new Set(), isian: {} });
+}
+/* Kata yang terbaca di konten (teks hasil render, termasuk buatan script) dan
+   waktu baca wajarnya - patokan sama dengan slide biasa: 238 kata/menit. */
+const htmlbKata = {};
+const HTMLB_WPM = 238;
+function htmlbWajarMs(b){
+  const k = Math.max(htmlbKata[b] || 0, (HTMLB_INFO[b] && HTMLB_INFO[b].kata) || 0);
+  return Math.round(k / HTMLB_WPM * 60000);
+}
+/* Kunci elemen: sama untuk pembilang (yang dicoba) dan penyebut (yang ada). */
+function htmlbKunci(el){
+  const tag = el.tagName.toLowerCase(), tipe = (el.getAttribute('type') || '').toLowerCase();
+  if(tag === 'input' && tipe === 'radio') return 'pilihan:' + (el.getAttribute('name') || el.id || '?').slice(0, 40);
+  const teks = (el.getAttribute('aria-label') || el.id || el.getAttribute('name') || el.getAttribute('placeholder') ||
+    (el.textContent || '').trim() || el.getAttribute('title') || el.getAttribute('value') || '').replace(/\s+/g, ' ').slice(0, 40);
+  if(teks) return tag + ':' + teks;
+  let i = -1;
+  try{ i = Array.prototype.indexOf.call(el.ownerDocument.querySelectorAll(HTMLB_SEL), el); }catch(e){}
+  return tag + '#' + i;
+}
+function htmlbLabel(el){
+  let t = el.getAttribute('aria-label') || '';
+  try{
+    if(!t && el.id){ const l = el.ownerDocument.querySelector('label[for="' + el.id.replace(/"/g, '') + '"]'); if(l) t = l.textContent; }
+    if(!t){ const l = el.closest('label'); if(l) t = l.textContent; }
+  }catch(e){}
+  t = t || el.getAttribute('placeholder') || el.getAttribute('name') || el.id || htmlbKunci(el);
+  return String(t).replace(/\s+/g, ' ').trim().slice(0, 60);
+}
+function htmlbAktif(b){
+  if(!TRACK_READY) return;
+  actOnActivity();
+  if(b) htmlbTerakhir = b;
+}
+/* ---- Waktu TAMPIL: tiap detik, blok HTML yang sedang terlihat di layar
+   (minimal 120px atau 30% tingginya), tab-nya aktif, dan peserta tidak diam
+   lebih dari 4 menit, menambah waktu tampil. Ikut dicatat: bagian terjauh
+   yang pernah masuk layar (persen digulir), berapa kali peserta pindah tab
+   saat konten ini terlihat, dan berapa kali ditinggal diam > 4 menit. ---- */
+const htmlbTerlihat = {};
+let htmlbTickLast = 0, htmlbTickId = null;
+function htmlbTick(){
+  const now = Date.now();
+  const dt = htmlbTickLast ? Math.min(2000, now - htmlbTickLast) : 0;
+  htmlbTickLast = now;
+  if(!TRACK_READY || !actSessionId || devTrackStop) return;
+  const vp = document.getElementById('viewport');
+  if(!vp) return;
+  const vr = vp.getBoundingClientRect();
+  const atas = Math.max(0, vr.top), bawah = Math.min(window.innerHeight, vr.bottom);
+  const tabAktif = document.visibilityState === 'visible';
+  const diam = now - actLastActivity > ACT_IDLE_MS;
+  vp.querySelectorAll('.htmlb[data-htmlb]').forEach(function(w){
+    const b = w.getAttribute('data-htmlb');
+    const r = w.getBoundingClientRect();
+    if(r.height <= 0){ htmlbTerlihat[b] = false; return; }
+    const tampak = Math.max(0, Math.min(r.bottom, bawah) - Math.max(r.top, atas));
+    const kelihatan = tampak >= Math.min(120, r.height * 0.3);
+    htmlbTerlihat[b] = kelihatan && tabAktif;
+    if(!kelihatan || !tabAktif) return;
+    const t = htmlbT(b);
+    t.lihat = Math.max(t.lihat, Math.max(0, Math.min(1, (bawah - r.top) / r.height)));
+    if(diam){
+      if(!t.diamNow){ t.diam++; t.diamNow = true; }
+    } else {
+      t.diamNow = false;
+      t.tampil += dt;
+    }
+  });
+}
+document.addEventListener('visibilitychange', function(){
+  if(document.visibilityState !== 'hidden' || !TRACK_READY || !actSessionId) return;
+  Object.keys(htmlbTerlihat).forEach(function(b){ if(htmlbTerlihat[b]) htmlbT(b).pindah++; });
+});
+function htmlbHitungDom(b){
+  const root = htmlbAkar[b];
+  if(!root) return;
+  try{
+    const k = new Set();
+    root.querySelectorAll(HTMLB_SEL).forEach(function(el){ k.add(htmlbKunci(el)); });
+    htmlbTotalDom[b] = Math.max(htmlbTotalDom[b] || 0, k.size);
+    const badan = root.body || root;
+    const teks = (badan.innerText || badan.textContent || '').trim();
+    htmlbKata[b] = Math.max(htmlbKata[b] || 0, teks ? teks.split(/\s+/).length : 0);
+  }catch(e){}
+}
+/* Dipanggil tiap slide ditutup, sama seperti artFlushTrack. Payload dijaga di
+   bawah 8 KB (batas kolom di database): 80 elemen x 40 huruf + 15 isian x 200. */
+function htmlbFlush(){
+  htmlbTick();
+  for(const b in htmlbTrack){
+    const t = htmlbTrack[b];
+    htmlbHitungDom(b);
+    if(t.tampil >= 1000 || t.klik || t.pindah || t.diam || Object.keys(t.isian).length){
+      const info = HTMLB_INFO[b] || {};
+      try{ actEvent('html_aktif', { blok: b, slide: htmlbSlide[b] == null ? null : htmlbSlide[b],
+        ms: Math.round(t.tampil), lihat: Math.round(t.lihat * 100), pindah: t.pindah, diam: t.diam,
+        kata: Math.max(htmlbKata[b] || 0, info.kata || 0), wajar: htmlbWajarMs(b),
+        klik: t.klik,
+        objek: Array.from(t.objek).slice(0, 80).map(function(x){ return String(x).slice(0, 40); }),
+        total: htmlbTotalDom[b] || info.total || 0, isian: t.isian }); }catch(e){}
+    }
+    delete htmlbTrack[b];
+  }
+  htmlbTickLast = 0;
+}
+function htmlbCatat(b, el){
+  if(!TRACK_READY || !actSessionId || !el) return;
+  htmlbAktif(b);
+  const t = htmlbT(b);
+  t.klik++;
+  t.objek.add(htmlbKunci(el));
+}
+function htmlbIsian(b, el){
+  if(!TRACK_READY || !actSessionId || !el || !el.tagName) return;
+  const tag = el.tagName.toLowerCase(), tipe = (el.getAttribute('type') || '').toLowerCase();
+  if(tipe === 'password') return;
+  if(!(tag === 'input' || tag === 'select' || tag === 'textarea' || el.isContentEditable)) return;
+  let v;
+  if(tipe === 'checkbox') v = el.checked ? 'YA' : 'TIDAK';
+  else if(tipe === 'radio'){ if(!el.checked) return; v = htmlbLabel(el); }
+  else if(tag === 'select') v = Array.prototype.filter.call(el.options, function(o){ return o.selected; }).map(function(o){ return o.text; }).join(' | ');
+  else if(el.isContentEditable) v = el.innerText;
+  else v = el.value;
+  htmlbAktif(b);
+  const t = htmlbT(b);
+  t.objek.add(htmlbKunci(el));
+  const label = tipe === 'radio' ? htmlbKunci(el).replace(/^pilihan:/, '') : htmlbLabel(el);
+  if(!(label in t.isian) && Object.keys(t.isian).length >= 15) return;
+  t.isian[label] = String(v == null ? '' : v).slice(0, 200);
+}
+function htmlbDengar(root, b, doc){
+  if(!root || root.__htmlb) return;
+  root.__htmlb = true;
+  htmlbAkar[b] = root;
+  const cap = { passive: true, capture: true };
+  const tanda = function(){ htmlbAktif(b); };
+  ['mousemove','mousedown','keydown','touchstart','wheel','scroll'].forEach(function(n){ root.addEventListener(n, tanda, cap); });
+  let mediaTerakhir = 0;
+  ['playing','timeupdate'].forEach(function(n){
+    root.addEventListener(n, function(e){
+      const m = e.target;
+      if(!m || m.paused || Date.now() - mediaTerakhir < 5000) return;
+      mediaTerakhir = Date.now();
+      htmlbAktif(b);
+    }, cap);
+  });
+  const elDari = function(tg){ return tg && tg.closest ? tg.closest(HTMLB_SEL) : null; };
+  let tekan = null;
+  root.addEventListener('pointerdown', function(e){ tekan = elDari(e.target); }, cap);
+  root.addEventListener('pointerup', function(e){
+    const el = elDari(e.target);
+    if(el && el === tekan) htmlbCatat(b, el);
+    tekan = null;
+  }, cap);
+  root.addEventListener('keydown', function(e){
+    if(e.key !== 'Enter' && e.key !== ' ') return;
+    const el = elDari(e.target);
+    if(el && !/^(INPUT|TEXTAREA)$/.test(el.tagName)) htmlbCatat(b, el);
+  }, cap);
+  ['input','change'].forEach(function(n){ root.addEventListener(n, function(e){ htmlbIsian(b, e.target); }, cap); });
+  /* Di iframe: deteksi pola AI juga berlaku (di cuplikan sudah tercakup
+     pendengar window modul). */
+  if(doc){
+    try{
+      polaPasang(doc, b);
+      const cek = function(){ setTimeout(tegurCek, 0); };
+      ['click','input','paste','keyup'].forEach(function(n){ doc.addEventListener(n, cek, cap); });
+    }catch(e){}
+  }
+  htmlbHitungDom(b);
+  setTimeout(function(){ htmlbHitungDom(b); }, 1500);
+}
+/* Tinggi iframe mengikuti isinya, supaya tampil seperti bagian slide biasa. */
+function htmlbUkur(fr){
+  const set = function(){
+    try{
+      const d = fr.contentDocument;
+      const h = Math.max(d.documentElement.scrollHeight, d.body ? d.body.scrollHeight : 0);
+      if(h && Math.abs(fr.offsetHeight - h) > 2) fr.style.height = h + 'px';
+    }catch(e){}
+  };
+  set();
+  try{ new ResizeObserver(set).observe(fr.contentDocument.documentElement); }catch(e){}
+  setTimeout(set, 600);
+}
+function htmlbBindSlide(item){
+  const slideNum = item && item.kind === 'slide' ? item.num : null;
+  if(TRACK_READY && !htmlbTickId) htmlbTickId = setInterval(htmlbTick, 1000);
+  htmlbTickLast = 0;
+  const viewport = document.getElementById('viewport');
+  if(!viewport) return;
+  viewport.querySelectorAll('.htmlb[data-htmlb]').forEach(function(wrap){
+    const b = wrap.getAttribute('data-htmlb');
+    htmlbSlide[b] = slideNum;
+    const fr = wrap.querySelector(':scope > iframe');
+    if(!fr){ htmlbDengar(wrap, b, null); return; }
+    const pasang = function(){
+      try{
+        const d = fr.contentDocument;
+        if(!d || !d.documentElement) return;
+        htmlbDengar(d, b, d);
+        htmlbUkur(fr);
+      }catch(e){}
+    };
+    fr.addEventListener('load', pasang);
+    try{ if(fr.contentDocument && fr.contentDocument.readyState === 'complete') pasang(); }catch(e){}
+  });
+}
+/* Jembatan dari HTML buatan penyusun. Iframe memanggil parent.tempaHtml (lihat
+   _htmlb_jembatan di generator); cuplikan memanggil window.TEMPA langsung. */
+window.tempaHtml = function(jenis, b, args){
+  if(!TRACK_READY || !actSessionId || !b) return;
+  args = args || [];
+  htmlbAktif(b);
+  if(jenis === 'catat'){
+    let s;
+    try{ s = JSON.stringify(args[1] === undefined ? null : args[1]); }catch(e){ s = String(args[1]); }
+    actEvent('html_catat', { blok: b, slide: htmlbSlide[b] == null ? null : htmlbSlide[b], nama: String(args[0] == null ? '' : args[0]).slice(0, 80), data: String(s).slice(0, 1500) });
+  } else if(jenis === 'selesai'){
+    const sk = Number(args[0]), mk = Number(args[1]);
+    actEvent('html_selesai', { blok: b, skor: args[0] == null || !isFinite(sk) ? null : sk, maks: args[1] == null || !isFinite(mk) ? null : mk });
+  }
+};
+window.TEMPA = {
+  catat: function(n, d){ window.tempaHtml('catat', htmlbTerakhir, [n, d]); },
+  selesai: function(s, m){ window.tempaHtml('selesai', htmlbTerakhir, [s, m]); },
+  skor: function(s, m){ window.tempaHtml('selesai', htmlbTerakhir, [s, m]); }
+};
+/* {idBlok: {e: elemen dari kode, w: waktu baca wajar ms}} - penyebut Nilai
+   Aktivitas. SEMUA blok HTML bebas dinilai, termasuk yang cuma tampilan (dari
+   waktu tampilnya). e = null: ber-script dan elemennya belum terbaca dari kode
+   (dibuat saat berjalan) - penyebutnya diambil dari hitungan DOM waktu dibuka;
+   e = 0: tidak ada elemen, dinilai dari waktu tampil saja. */
+function htmlbPenyebut(){
+  const h = {};
+  Object.keys(HTMLB_INFO || {}).forEach(function(k){
+    const i = HTMLB_INFO[k] || {};
+    h[k] = { e: i.total ? i.total : (i.script ? null : 0), w: Math.round((i.kata || 0) / HTMLB_WPM * 60000) };
+  });
+  return h;
 }
 
 function artResolveBlock(){
@@ -4437,6 +4705,8 @@ function actStart(){
     total_kc: nilaiTotalKc(),
     total_refleksi: nilaiTotalRefleksi(),
     art_objek_blok: nilaiArtObjekBlok(),
+    /* penyebut Konten HTML interaktif: {idBlok: elemen dari kode} */
+    html_blok: htmlbPenyebut(),
     bobot: NILAI_CFG.bobot,
     /* Judul section berkuis ikut dikirim (kecil, cuma beberapa entri) karena
        rekap perlu nyebut "Section B (Judulnya)" DAN perlu tau modul ini punya
@@ -4622,6 +4892,7 @@ function actCloseSlide(){
   const m = actSlideMark;
   actSlideMark = null;
   artFlushTrack();
+  htmlbFlush();
   const ms = actElapsedMs(m);
   // Ditandai SEBELUM filter render-kilat di bawah - justru klik cepat
   // berulang buat ngelewatin slide (skenario paling penting buat ditangkap)
@@ -5989,6 +6260,7 @@ function render(opts){
   // slide popup, gated in goTo().
   applySlideAudio(item);
   artBindSlide(item);
+  try{ htmlbBindSlide(item); }catch(e){ if(window.console) console.error('html bebas:', e); }
   try{ reflBindSlide(); }catch(e){ if(window.console) console.error('refleksi:', e); }
   if(HAS_INSTAGRAM && window.instgrm && window.instgrm.Embeds){
     try{ window.instgrm.Embeds.process(); }catch(e){}

@@ -824,7 +824,10 @@ function BlockFields({ block, onChange }: { block: Block; onChange: (p: Partial<
     case 'badgeref':
       return <input style={inp} placeholder="Teks badge (mis. Pasal 4 · PMK 15/2025)" value={block.refText || ''} onChange={e => onChange({ refText: e.target.value })} />;
     case 'html':
-      return <RichTextarea style={ta} placeholder="HTML bebas" value={block.raw || ''} onChange={v => onChange({ raw: v })} />;
+      return <>
+        <RichTextarea style={ta} placeholder="HTML bebas" value={block.raw || ''} onChange={v => onChange({ raw: v })} />
+        <HtmlBebasInfo raw={block.raw || ''} />
+      </>;
     case 'media':
       return <MediaFields block={block} onChange={onChange} inp={inp} />;
     case 'knowledge':
@@ -1803,5 +1806,65 @@ function ReflectionFields({ block, onChange, inp, ta }: { block: Block; onChange
         <button onClick={() => setItems([...items, newReflItem('isian')])}>+ poin isian</button>
       </div>
     </>
+  );
+}
+
+/* Hasil "membaca kode" HTML bebas, langsung di bawah kotak isiannya: berapa
+   elemen yang bisa dikerjakan peserta (penyebut Nilai Aktivitas) dan apakah
+   kontennya ditampilkan apa adanya atau di bingkai tersendiri (ber-<script>).
+   Hitungannya harus sejalan dengan _InventarisHtml di server/api/generator.py. */
+const HTMLB_PERAN = new Set(['button', 'tab', 'checkbox', 'radio', 'switch', 'slider', 'menuitem', 'option', 'link', 'textbox']);
+function inventarisHtml(raw: string) {
+  const rincian: Record<string, number> = {};
+  const tambah = (k: string) => { rincian[k] = (rincian[k] || 0) + 1; };
+  const doc = new DOMParser().parseFromString(raw, 'text/html');
+  const radio = new Set<string>();
+  doc.querySelectorAll('*').forEach(el => {
+    const tag = el.tagName.toLowerCase();
+    const tipe = (el.getAttribute('type') || '').toLowerCase();
+    if (tag === 'input') {
+      if (tipe === 'hidden' || tipe === 'password') return;
+      if (tipe === 'radio') {
+        const n = el.getAttribute('name') || '#' + radio.size;
+        if (!radio.has(n)) { radio.add(n); tambah('pilihan'); }
+        return;
+      }
+      tambah(tipe === 'checkbox' ? 'centang' : ['button', 'submit', 'reset', 'image'].includes(tipe) ? 'tombol' : 'isian');
+    } else if (tag === 'textarea') tambah('isian');
+    else if (tag === 'select') tambah('pilihan');
+    else if (tag === 'button') tambah('tombol');
+    else if (tag === 'a' && el.getAttribute('href')) tambah('tautan');
+    else if (tag === 'summary') tambah('lipatan');
+    else if (tag === 'video' || tag === 'audio') tambah('media');
+    else if (el.hasAttribute('onclick') || HTMLB_PERAN.has((el.getAttribute('role') || '').toLowerCase())
+      || (el.getAttribute('draggable') || '').toLowerCase() === 'true' || el.hasAttribute('contenteditable')) tambah('lainnya');
+  });
+  const total = Object.values(rincian).reduce((a, b) => a + b, 0);
+  doc.querySelectorAll('script,style').forEach(el => el.remove());
+  const teks = (doc.body?.textContent || '').trim();
+  const kata = teks ? teks.split(/\s+/).length : 0;
+  const bingkai = /<\s*(script|html|body|head|style|!doctype)\b/i.test(raw);
+  return { total, rincian, bingkai, kata };
+}
+const HTMLB_NAMA: Record<string, string> = {
+  tombol: 'tombol', isian: 'kotak isian', pilihan: 'pilihan', centang: 'centang',
+  tautan: 'tautan', lipatan: 'lipatan buka-tutup', media: 'video/audio', lainnya: 'elemen klik lain',
+};
+function HtmlBebasInfo({ raw }: { raw: string }) {
+  const inv = useMemo(() => (raw.trim() ? inventarisHtml(raw) : null), [raw]);
+  if (!inv) return null;
+  const daftar = Object.entries(inv.rincian).map(([k, n]) => `${n} ${HTMLB_NAMA[k] || k}`).join(', ');
+  return (
+    <div style={{ fontSize: 12, color: 'var(--text-dim)', marginTop: 6, lineHeight: 1.5 }}>
+      Terbaca <b>{inv.kata} kata</b> (waktu baca wajar ±{inv.kata < 238 ? `${Math.max(1, Math.round(inv.kata / 238 * 60))} detik` : `${Math.round(inv.kata / 238 * 10) / 10} menit`}).{' '}
+      {inv.total
+        ? <>Ada <b>{inv.total} elemen yang bisa dikerjakan peserta</b> ({daftar}).</>
+        : /<\s*script\b/i.test(raw)
+          ? <>Tombol atau isian belum terbaca dari kodenya, kemungkinan dibuat oleh script; jumlahnya dihitung saat peserta membuka modul.</>
+          : <>Tidak ada tombol atau isian: dinilai dari lama konten ini terlihat dan dibaca.</>}
+      {' '}Waktu tampil, bagian yang digulir, pindah tab, klik, dan isian direkam sebagai “Konten HTML interaktif”.
+      {inv.bingkai && <> Ada script/kerangka halaman, jadi ditampilkan di bingkai tersendiri dan script-nya berjalan.</>}
+      <> Ingin skor dari kuis/game buatan sendiri ikut tercatat? Panggil <code>TEMPA.selesai(skor, maks)</code> saat selesai, atau <code>TEMPA.catat('nama', data)</code> untuk catatan lain.</>
+    </div>
   );
 }

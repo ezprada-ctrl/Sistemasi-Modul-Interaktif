@@ -813,11 +813,11 @@ export function changeBlockType(block: Block, newType: BlockType): Block {
 }
 
 // Harus sama dengan BOBOT_BAWAAN di server/api/activity_store.py.
-export type KomponenNilai = 'halaman' | 'interaktif' | 'video' | 'articulate' | 'latihan' | 'refleksi';
+export type KomponenNilai = 'halaman' | 'interaktif' | 'video' | 'articulate' | 'latihan' | 'refleksi' | 'html';
 export const BOBOT_NILAI_BAWAAN: Record<KomponenNilai, number> = {
-  halaman: 20, interaktif: 15, video: 25, articulate: 25, latihan: 10, refleksi: 15,
+  halaman: 20, interaktif: 15, video: 25, articulate: 25, latihan: 10, refleksi: 15, html: 30,
 };
 export const LABEL_NILAI: Record<KomponenNilai, string> = {
   halaman: 'Membaca halaman', interaktif: 'Menu interaktif', video: 'Video',
-  articulate: 'Articulate', latihan: 'Latihan singkat', refleksi: 'Refleksi',
+  articulate: 'Articulate', latihan: 'Latihan singkat', refleksi: 'Refleksi', html: 'HTML interaktif',
 };

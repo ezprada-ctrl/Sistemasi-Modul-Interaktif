@@ -10,6 +10,7 @@ import json
 from activity_store import BOBOT_BAWAAN
 import re
 import html as html_lib
+import html.parser as html_lib_parser
 import os
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -548,8 +549,120 @@ def render_badge_ref(b):
     return f'<span class="badge-ref">{esc(b.get("refText",""))}</span>'
 
 
+# ---------------- HTML bebas: dibaca kodenya + dilacak aktivitasnya ----------------
+# Dua cara tampil:
+#  - CUPLIKAN (tanpa <script>, tanpa kerangka dokumen): ditanam langsung di
+#    slide seperti dulu, supaya tetap ikut gaya modul. Dibungkus
+#    <div class="htmlb" data-htmlb=ID> - perekam di shell mendengar klik &
+#    isian di dalam pembungkus itu.
+#  - HTML LENGKAP (ada <script>/<html>/<body>/<style>): ditampilkan di iframe
+#    srcdoc. Dulu ditanam lewat innerHTML sehingga <script>-nya TIDAK PERNAH
+#    jalan (kuis/game buatan sendiri mati). srcdoc se-origin dengan modul, jadi
+#    shell bisa mendengar dokumennya langsung (pola yang sama dengan Articulate).
+#    Jembatan window.TEMPA disisipkan paling depan supaya HTML buatan penyusun
+#    bisa melapor sendiri: TEMPA.catat(nama, data), TEMPA.selesai(skor, maks).
+_RE_HTMLB_DOKUMEN = re.compile(r'<\s*(script|html|body|head|style|!doctype)\b', re.I)
+# Elemen yang dianggap "bisa dikerjakan peserta". HARUS sejalan dengan
+# HTMLB_SEL & htmlbKunci() di shell-template.html (penyebut vs pembilang).
+HTMLB_ROLE = {'button', 'tab', 'checkbox', 'radio', 'switch', 'slider', 'menuitem', 'option', 'link', 'textbox'}
+
+
+class _InventarisHtml(html_lib_parser.HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.rincian = {}
+        self.radio = set()
+
+    def _tambah(self, jenis):
+        self.rincian[jenis] = self.rincian.get(jenis, 0) + 1
+
+    def handle_starttag(self, tag, attrs):
+        a = {k.lower(): (v or '') for k, v in attrs}
+        tipe = a.get('type', '').lower()
+        if tag == 'input':
+            if tipe in ('hidden', 'password'):   # kata sandi tidak pernah direkam
+                return
+            if tipe == 'radio':
+                nama = a.get('name') or ('#' + str(len(self.radio)))
+                if nama not in self.radio:
+                    self.radio.add(nama)
+                    self._tambah('pilihan')
+                return
+            self._tambah('centang' if tipe == 'checkbox' else
+                         'tombol' if tipe in ('button', 'submit', 'reset', 'image') else 'isian')
+        elif tag in ('textarea',):
+            self._tambah('isian')
+        elif tag == 'select':
+            self._tambah('pilihan')
+        elif tag == 'button':
+            self._tambah('tombol')
+        elif tag == 'a' and a.get('href'):
+            self._tambah('tautan')
+        elif tag == 'summary':
+            self._tambah('lipatan')
+        elif tag in ('video', 'audio'):
+            self._tambah('media')
+        elif 'onclick' in a or a.get('role', '').lower() in HTMLB_ROLE \
+                or a.get('draggable', '').lower() == 'true' or 'contenteditable' in a:
+            self._tambah('lainnya')
+
+
+def htmlb_inventaris(raw):
+    """Baca kode HTML bebas: berapa elemen yang bisa dikerjakan peserta, per jenis.
+    Elemen yang baru dibuat script saat berjalan tidak terlihat di sini - shell
+    menghitung ulang dari DOM sesudah dimuat dan memakai angka yang lebih besar."""
+    inv = _InventarisHtml()
+    try:
+        inv.feed(raw or '')
+        inv.close()
+    except Exception:
+        pass
+    return {'total': sum(inv.rincian.values()), 'rincian': inv.rincian}
+
+
+def htmlb_mode(raw):
+    return 'bingkai' if _RE_HTMLB_DOKUMEN.search(raw or '') else 'cuplikan'
+
+
+def _htmlb_jembatan(block_id):
+    bid = json.dumps(block_id)
+    return ('<script>(function(){var b=' + bid + ';function k(j,a){try{parent.tempaHtml&&parent.tempaHtml(j,b,a)}catch(e){}}'
+            'window.TEMPA={catat:function(n,d){k("catat",[n,d])},selesai:function(s,m){k("selesai",[s,m])},'
+            'skor:function(s,m){k("selesai",[s,m])}};})();</script>')
+
+
 def render_html(b):
-    return b.get('raw', '')
+    raw = b.get('raw', '') or ''
+    bid = str(b.get('id') or 'html')
+    if htmlb_mode(raw) == 'cuplikan':
+        return f'<div class="htmlb" data-htmlb="{html_lib.escape(bid, quote=True)}">{raw}</div>'
+    jembatan = _htmlb_jembatan(bid)
+    m = re.search(r'<head[^>]*>', raw, re.I) or re.search(r'<html[^>]*>', raw, re.I)
+    doc = (raw[:m.end()] + jembatan + raw[m.end():]) if m else (jembatan + raw)
+    return (f'<div class="htmlb htmlb-bingkai" data-htmlb="{html_lib.escape(bid, quote=True)}">'
+            f'<iframe title="Konten interaktif" srcdoc="{html_lib.escape(doc, quote=True)}" '
+            f'style="width:100%;border:0;min-height:240px;display:block;background:#fff;color:#111;border-radius:12px"></iframe></div>')
+
+
+def htmlb_semua(blocks, out=None):
+    """{idBlok: {total, rincian, mode}} untuk semua blok HTML bebas (termasuk di Grid/Popup)."""
+    out = {} if out is None else out
+    for b in blocks or []:
+        t = b.get('type')
+        if t == 'html' and (b.get('raw') or '').strip():
+            inv = htmlb_inventaris(b.get('raw'))
+            inv['mode'] = htmlb_mode(b.get('raw'))
+            # Teks yang terbaca (tanpa script/style) -> waktu baca wajar,
+            # patokan yang sama dengan slide biasa (BRYSBAERT_WPM).
+            teks = re.sub(r'<(script|style)\b.*?</\1\s*>', ' ', b.get('raw') or '', flags=re.I | re.S)
+            inv['kata'] = count_words(teks)
+            # Ber-script: elemennya bisa saja baru dibuat saat berjalan, jadi
+            # hitungan 0 dari kode belum berarti "tampilan saja".
+            inv['script'] = bool(re.search(r'<\s*script\b', b.get('raw') or '', re.I))
+            out[str(b.get('id') or 'html')] = inv
+        elif t in ('grid', 'modal'):
+            htmlb_semua(b.get('blocks', []), out)
+    return out
 
 
 def _caption_html(b):
@@ -1669,6 +1782,12 @@ def generate_html(module):
     # boleh nangkring di dalam sel grid (lihat articulateBlocks di scormZip.ts).
     out = out.replace('__TOTAL_ARTICULATE_JS__', js_str(
         sum(count_articulate(s.get('blocks', [])) for s in slides)))
+    # Inventaris HTML bebas (dibaca dari kodenya) - penyebut "x dari y elemen
+    # dicoba" di Command Center & Nilai Aktivitas.
+    htmlb_info = {}
+    for s_ in slides:
+        htmlb_semua(s_.get('blocks', []), htmlb_info)
+    out = out.replace('__HTMLB_INFO_JS__', js_str(htmlb_info))
     # Nilai Aktivitas: bobot per jenis panel (bawaan, atau ditimpa penyusun
     # lewat module.bobotAktivitas) + sakelar "tampilkan cara penilaian di
     # sampul". Bobotnya ikut dikirim modul di session_start; rumusnya sendiri

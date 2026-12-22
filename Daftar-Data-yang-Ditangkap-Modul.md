@@ -61,6 +61,51 @@ Semua catatan masuk ke **Command Center**, halaman pantauan bagi penyelenggara.
   aktif walaupun tidak menyentuh apa pun (dulu dianggap diam).
 - **Pola klik yang mencurigakan** (lihat bagian 8). Ini juga berlaku di dalam Articulate, sejak 21 Desember 2026.
 
+## 5b. Konten HTML bebas buatan penyusun (sejak 22 Desember 2026)
+
+Penyusun bisa menempel kode HTML sendiri ke modul: kuis buatan sendiri,
+simulasi, permainan, formulir isian. Sekarang konten seperti itu ikut terekam
+utuh, sama seperti konten Articulate.
+
+- **Kodenya dibaca dulu saat modul dibuat.** TEMPA menghitung berapa tombol,
+  kotak isian, pilihan, dan tautan yang bisa dikerjakan peserta. Penyusun
+  langsung melihat hasilnya di bawah kotak HTML, misalnya "Terbaca 5 elemen
+  yang bisa dikerjakan peserta (2 tombol, 1 kotak isian, 2 pilihan)". Tombol
+  yang baru muncul karena script ikut dihitung saat modul dibuka peserta.
+- **Script di dalam HTML sekarang berjalan.** Dulu kuis atau permainan
+  buatan sendiri yang memakai script tidak jalan di modul. Sekarang konten
+  seperti itu tampil di bingkai putih tersendiri dan berfungsi normal.
+- **Yang direkam per peserta:**
+  - **berapa lama konten itu benar-benar terlihat di layar.** Waktu dihitung
+    hanya kalau kontennya tampak di layar, tab modul sedang dibuka, dan peserta
+    tidak diam lebih dari 4 menit;
+  - **apakah waktu itu wajar untuk membacanya.** Jumlah kata di konten dihitung,
+    lalu dibandingkan dengan kecepatan baca rata-rata (238 kata per menit, sama
+    dengan halaman biasa). Hasilnya: "Terlalu cepat", "Wajar", atau "Lama";
+  - **seberapa jauh kontennya digulir** (misalnya 74% bagian teratas);
+  - **berapa kali ditinggal**: pindah tab saat konten ini terlihat, dan diam
+    lebih dari 4 menit di depannya;
+  - berapa kali mengklik, dan elemen mana saja yang dicoba ("4 dari 5 elemen");
+  - **isi jawaban terakhir** di kotak isian, pilihan, dan centang
+    (misalnya "Alasanmu: Karena relevan dengan tugas saya"). Kata sandi tidak
+    pernah direkam, dan tiap jawaban dibatasi 200 huruf;
+  - **skor dan catatan yang dilaporkan HTML-nya sendiri.** Kalau penyusun
+    menambahkan satu baris `TEMPA.selesai(skor, maks)` di akhir kuisnya,
+    skor peserta (misalnya 2/3) ikut tercatat. `TEMPA.catat('nama', isi)`
+    mencatat hal lain, misalnya jawaban tiap soal.
+- **Pola klik yang mencurigakan** (bagian 8) juga diperiksa di dalam konten ini.
+- **HTML yang cuma berisi bacaan tetap dinilai**, dari lama dibaca dan
+  seberapa jauh digulir. Dengan begitu kelihatan apakah konten HTML benar-benar
+  menahan perhatian peserta dibanding halaman biasa.
+- **Di Command Center**: tombol **"CSV rincian HTML bebas"** mengunduh satu
+  baris per peserta per konten: lama tampil, waktu baca wajar, status baca,
+  persen digulir, pindah tab, ditinggal diam, elemen dicoba dari total,
+  selesai atau belum, skor, isian, dan catatan. Data yang sama ikut masuk
+  "Paket untuk AI", yang juga meminta AI membandingkan perhatian peserta di
+  konten HTML dengan di halaman biasa.
+- **Modul lama** (dibuat sebelum 22 Desember 2026) belum merekam ini. Modulnya
+  perlu di-export ulang dari TEMPA dan diunggah lagi ke LMS.
+
 ## 6. Kuis dan latihan
 
 - **Setiap jawaban**: pilihan yang diambil, benar atau salah.
@@ -115,6 +160,7 @@ peserta belajar di modul**, bukan seberapa pintar (itu tugas kuis).
 | Konten Articulate | 25 | Nilai penuh hanya kalau semua objek dicoba **dan** kontennya selesai |
 | Latihan singkat | 10 | Berapa banyak latihan yang dijawab (bukan benar-salahnya) |
 | Refleksi | 15 | Terkirim atau tidak; jawaban yang sebagian besar ditempel atau terlalu pendek dinilai lebih rendah |
+| Konten HTML interaktif | **30 (terbesar)** | Separuh dari **membaca**: lama konten terlihat dibanding waktu baca wajar, dikali seberapa jauh digulir. Separuh dari **mengerjakan**: penuh kalau kuis/permainan buatan penyusun melapor selesai, kalau tidak dari berapa banyak tombol dan isian yang dicoba. HTML yang cuma bacaan dinilai dari membacanya saja |
 
 - **Komponen yang tidak ada di modul tidak dihitung.** Misalnya modul tanpa
   video: bobot video dibagikan ke komponen lain sesuai porsinya, jadi peserta tidak rugi.
@@ -138,7 +184,7 @@ Perlu Ditinjau**. Nilainya tinggal dikalikan bobot yang dipakai tim (misalnya
 40%) di kertas kerja nilai. Tombol **"Lihat Nilai Aktivitas"** menampilkan
 tabel yang sama di layar, lengkap dengan rincian alasan tiap angka.
 
-Unduhan lain (rincian per halaman, per video, data mentah) tetap berupa CSV,
+Unduhan lain (rincian per halaman, per video, per HTML bebas, data mentah) tetap berupa CSV,
 karena bentuk itu paling mudah diolah AI. Berkas **"Paket untuk AI"** kini
 juga memuat Nilai Aktivitas dan meminta AI menyusun peta halaman (disukai,
 dilewati, membingungkan), pola video, daftar peserta Perlu Ditinjau, serta

@@ -12,6 +12,7 @@ server-side Vercel, gak pernah sampai ke browser).
 JANGAN PERNAH kasih service_role key ke frontend / prefix `VITE_`: dia
 nembus semua RLS dan bisa baca/hapus seluruh isi database.
 """
+import json
 import os
 import requests
 
@@ -1407,6 +1408,7 @@ BOBOT_BAWAAN = {
     'articulate': 25,
     'latihan': 10,
     'refleksi': 15,
+    'html': 30,
 }
 LABEL_KOMPONEN = {
     'halaman': 'Membaca halaman',
@@ -1415,6 +1417,7 @@ LABEL_KOMPONEN = {
     'articulate': 'Konten Articulate',
     'latihan': 'Latihan singkat',
     'refleksi': 'Refleksi',
+    'html': 'Konten HTML interaktif',
 }
 NILAI_BONUS_CATATAN = 5          # ikut menulis catatan bersama (co-creation)
 NILAI_POTONG_YAKIN = 5           # per kali memaksa lanjut padahal diperingatkan
@@ -1484,6 +1487,8 @@ def nilai_aktivitas(rows):
     video = {}
     art_selesai, art_objek, art_ms = set(), {}, {}
     kc_blok = set()
+    html_objek, html_total, html_selesai = {}, {}, set()
+    html_tampil, html_lihat, html_wajar = {}, {}, {}
     refl = {}           # blok -> {'tempel': rasio, 'kata': [jumlah kata isian]}
     ada_catatan = False
     yakin = 0
@@ -1521,6 +1526,16 @@ def nilai_aktivitas(rows):
             art_ms[p['blok']] = art_ms.get(p['blok'], 0) + (p.get('ms') or 0)
         elif t == 'kc_answer' and p.get('block'):
             kc_blok.add(p['block'])
+        elif t == 'html_aktif' and p.get('blok'):
+            hb = p['blok']
+            html_tampil[hb] = html_tampil.get(hb, 0) + (p.get('ms') or 0)
+            html_lihat[hb] = max(html_lihat.get(hb, 0), p.get('lihat') or 0)
+            html_wajar[hb] = max(html_wajar.get(hb, 0), p.get('wajar') or 0)
+            html_objek.setdefault(p['blok'], set()).update(p.get('objek') or [])
+            if p.get('total'):
+                html_total[p['blok']] = max(html_total.get(p['blok'], 0), p['total'])
+        elif t == 'html_selesai' and p.get('blok'):
+            html_selesai.add(p['blok'])
         elif t == 'reflection_answer' and p.get('block'):
             d = refl.setdefault(p['block'], {'tempel': 0, 'kata': [], 'kirim': False})
             if p.get('tipe') == 'isian' or p.get('lainnya'):
@@ -1580,6 +1595,37 @@ def nilai_aktivitas(rows):
     total_kc = cfg.get('total_kc') or 0
     if total_kc:
         skor['latihan'] = min(1.0, len(kc_blok) / total_kc) * 100
+    # -- Konten HTML interaktif (bobot bawaan terbesar: HTML bebas biasanya
+    #    memuat substansi materi). SEMUA blok dinilai, termasuk yang cuma
+    #    tampilan. Per blok:
+    #    BACA  = min(1, waktu tampil / syarat) x bagian terjauh yang digulir.
+    #            Waktu tampil = terlihat di layar, tab aktif, tidak diam > 4 mnt.
+    #            Syarat = separuh waktu baca wajar (238 kata/menit, patokan
+    #            yang sama dengan slide), paling sedikit 5 detik.
+    #    COBA  = 1 kalau HTML-nya melapor selesai (TEMPA.selesai); kalau tidak,
+    #            porsi tombol/isian yang dicoba. Tidak ada untuk HTML tanpa elemen.
+    #    Skor blok = 100 x BACA (tanpa elemen) atau 100 x (BACA + COBA) / 2.
+    #    Penyebut elemen: hitungan DOM terbesar, cadangannya hitungan kode. --
+    html_blok = cfg.get('html_blok') or {}
+    if html_blok:
+        jumlah = 0
+        for hb, info in html_blok.items():
+            if not isinstance(info, dict):          # bentuk awal {id: n}
+                info = {'e': info, 'w': 0}
+            wajar = max(info.get('w') or 0, html_wajar.get(hb, 0))
+            syarat = max(5000, wajar / 2)
+            baca = min(1.0, html_tampil.get(hb, 0) / syarat) * (html_lihat.get(hb, 0) / 100)
+            n = html_total.get(hb) or info.get('e')
+            if hb in html_selesai:
+                coba = 1.0
+            elif n:
+                coba = min(1.0, len(html_objek.get(hb, ())) / n)
+            elif info.get('e') is None and hb not in html_total:
+                coba = 0.0                          # ber-script, belum pernah dibuka
+            else:
+                coba = None
+            jumlah += 100 * (baca if coba is None else (baca + coba) / 2)
+        skor['html'] = min(100.0, jumlah / len(html_blok))
     # -- refleksi: terkirim = 100; sebagian besar ditempel = 50; isian
     #    rata-rata < 5 kata = dikali 0,6 --
     total_refl = cfg.get('total_refleksi') or 0
@@ -1935,6 +1981,19 @@ def _menit(ms):
     return round((ms or 0) / 60000, 2)
 
 
+def _status_baca(ms, wajar):
+    """Waktu tampil HTML bebas dibanding waktu baca wajarnya (238 kata/menit).
+    Terlalu cepat < separuh wajar; Lama > 3x wajar (bisa ditinggal, bisa juga
+    sedang mengerjakan kuis/simulasi di dalamnya - baca bersama klik & diam)."""
+    if not wajar:
+        return ''
+    if ms < wajar / 2:
+        return 'Terlalu cepat'
+    if ms > wajar * 3:
+        return 'Lama'
+    return 'Wajar'
+
+
 def rincian_per_slide_dan_video(module_slug=None):
     """Dua tabel rapi buat diekspor: per slide, dan per video.
 
@@ -1957,12 +2016,14 @@ def rincian_per_slide_dan_video(module_slug=None):
     for r in _tanpa_uji_iter(iter_rows(
             module_slug=module_slug,
             columns='module_slug,session_id,learner_id,learner_name,event_type,payload')):
-        if r['event_type'] not in ('slide_view', 'video_progress', 'reading_warning', 'session_start'):
+        if r['event_type'] not in ('slide_view', 'video_progress', 'reading_warning', 'session_start',
+                                   'html_aktif', 'html_catat', 'html_selesai'):
             continue
         by_session.setdefault(r['session_id'], []).append(r)
 
     slide_acc = {}   # (nip, slug, judul, key)   -> agregat slide
     video_acc = {}   # (nip, slug, judul, block) -> agregat video
+    html_acc = {}    # (nip, slug, judul, blok)  -> agregat HTML bebas
     # Slide yang pernah kena peringatan baca-cepat, per (nip, slug, judul).
     # Dikumpulkan terpisah karena peringatannya datang sebagai SATU baris
     # berisi daftar nomor slide, bukan satu baris per slide.
@@ -2043,6 +2104,35 @@ def rincian_per_slide_dan_video(module_slug=None):
                     v['dur'] = p['dur']
                 if nama and not v['nama']:
                     v['nama'] = nama
+            elif t in ('html_aktif', 'html_catat', 'html_selesai'):
+                blok = p.get('blok')
+                if not blok:
+                    continue
+                h = html_acc.setdefault(dasar + (blok,), {
+                    'nama': nama or '', 'slide': None, 'ms': 0, 'klik': 0, 'objek': set(),
+                    'total': 0, 'isian': {}, 'catatan': [], 'selesai': None, 'sesi': set(),
+                    'lihat': 0, 'pindah': 0, 'diam': 0, 'kata': 0, 'wajar': 0,
+                })
+                h['sesi'].add(sid)
+                if p.get('slide') is not None:
+                    h['slide'] = p['slide']
+                if nama and not h['nama']:
+                    h['nama'] = nama
+                if t == 'html_aktif':
+                    h['ms'] += p.get('ms') or 0
+                    h['klik'] += p.get('klik') or 0
+                    h['lihat'] = max(h['lihat'], p.get('lihat') or 0)
+                    h['pindah'] += p.get('pindah') or 0
+                    h['diam'] += p.get('diam') or 0
+                    h['kata'] = max(h['kata'], p.get('kata') or 0)
+                    h['wajar'] = max(h['wajar'], p.get('wajar') or 0)
+                    h['objek'].update(p.get('objek') or [])
+                    h['total'] = max(h['total'], p.get('total') or 0)
+                    h['isian'].update(p.get('isian') or {})   # isian terbaru menang
+                elif t == 'html_catat':
+                    h['catatan'].append('%s=%s' % (p.get('nama') or '', p.get('data') or ''))
+                else:
+                    h['selesai'] = p   # laporan selesai terakhir yang dipakai
             elif t == 'reading_warning':
                 for num in (p.get('slides') or []):
                     ditandai.setdefault(dasar, set()).add(num)
@@ -2097,7 +2187,38 @@ def rincian_per_slide_dan_video(module_slug=None):
         })
     video_rows.sort(key=_urutan_baca)
 
-    return {'slide': slide_rows, 'video': video_rows, 'terpotong': was_truncated()}
+    html_rows = []
+    for (nip, slug, judul, blok), h in html_acc.items():
+        sel = h['selesai']
+        skor = ''
+        if sel is not None and sel.get('skor') is not None:
+            skor = sel['skor'] if sel.get('maks') in (None, '') else '%s/%s' % (sel['skor'], sel['maks'])
+        html_rows.append({
+            'nip': nip, 'nama': h['nama'],
+            'modul': slug, 'judul_modul': judul,
+            'slide': h['slide'] if h['slide'] is not None else '',
+            'blok': blok,
+            'menit_tampil': _menit(h['ms']),
+            'jumlah_kata': h['kata'] or '',
+            'menit_baca_wajar': _menit(h['wajar']) if h['wajar'] else '',
+            'rasio_wajar': round(h['ms'] / h['wajar'], 2) if h['wajar'] else '',
+            'status_baca': _status_baca(h['ms'], h['wajar']),
+            'persen_terlihat': h['lihat'],
+            'pindah_tab': h['pindah'],
+            'ditinggal_diam': h['diam'],
+            'klik': h['klik'],
+            'elemen_dicoba': len(h['objek']),
+            'elemen_total': h['total'] or '',
+            'persen_dicoba': round(min(1.0, len(h['objek']) / h['total']) * 100) if h['total'] else '',
+            'selesai': 'YA' if sel is not None else '',
+            'skor_dari_html': skor,
+            'isian': json.dumps(h['isian'], ensure_ascii=False) if h['isian'] else '',
+            'catatan_html': ' | '.join(h['catatan'])[:3000],
+            'elemen_yang_dicoba': '; '.join(sorted(h['objek'])),
+        })
+    html_rows.sort(key=_urutan_baca)
+
+    return {'slide': slide_rows, 'video': video_rows, 'html': html_rows, 'terpotong': was_truncated()}
 
 
 # Sampul selalu di depan, Ringkasan selalu di belakang - dua-duanya tidak

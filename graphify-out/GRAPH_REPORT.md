@@ -1,23 +1,23 @@
-# Graph Report - Sistemasi Modul Interaktif  (2026-12-21)
+# Graph Report - Sistemasi Modul Interaktif  (2026-12-22)
 
 ## Corpus Check
-- 104 files · ~1,049,961 words
+- 106 files · ~1,062,352 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 1552 nodes · 2736 edges · 102 communities (86 shown, 16 thin omitted)
+- 1589 nodes · 2788 edges · 109 communities (93 shown, 16 thin omitted)
 - Extraction: 93% EXTRACTED · 7% INFERRED · 0% AMBIGUOUS · INFERRED: 186 edges (avg confidence: 0.84)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `4d997c61`
+- Built from commit: `80e68244`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - Render the current NAV item into the viewport
 - ambil-hover.mjs
-- generator.py
+- generate_html
 - Buffer an activity tracking event
 - devDependencies
 - buka
@@ -53,7 +53,7 @@
 - ambil-gaya.mjs
 - PreviewExport
 - icons.svg (SVG sprite sheet)
-- CoverForm.tsx
+- uploadImageToStorage
 - build_source_printout.py
 - ambil-aset.mjs
 - Apa Saja yang Bisa "Dilihat" oleh Modul Interaktif TEMPA
@@ -78,50 +78,57 @@
 - Open the mobile sidebar drawer
 - Learning Recap Popup ('Ringkasan Belajarmu')
 - ambil-gulir.mjs
-- ModuleData
+- CoverForm.tsx
 - naskah.ts
 - ambil-karya.mjs
 - PaketExportDialog.tsx
 - Khusus.tsx
 - f
-- HASIL ANALISIS — judul modul (`metadata_modul_mayoritas.module_title`)
+- BlockEditor
 - Identity Resolution & NIP Capture
 - post
 - api_extract_pptx
-- Reading-Speed & Idle Detection
+- HASIL ANALISIS — judul modul (`metadata_modul_mayoritas.module_title`)
 - Video Progress Tracking
 - pratinjau.js
 - PanduanBaca.tsx
 - PROMPT — Videografis Promosi TEMPA (versi panjang)
 - Dev Mode Panel
-- react
+- Canvas.tsx
 - dependencies
-- PreviewExport.tsx
 - Video.tsx
 - index.py
 - compilerOptions
 - Layar.tsx
-- articulateKlik.ts
-- normalizeModule
+- PreviewExport.tsx
 - buat-sfx.mjs
 - Articulate 360 Block Runtime
 - EmojiPicker.tsx
 - Video promosi TEMPA (Remotion)
 - Panduan Menyusun Modul & Kuis: Supaya Jalan Pintas Tidak Menguntungkan
 - BlockAddMenu
+- HASIL ANALISIS — judul modul (`metadata_modul_mayoritas.module_title`)
+- esc
+- checkNetwork
+- generator.py
+- changeBlockType
+- SCORM API Wrapper
+- render_block
+- jadwal.ts
+- render_articulate
+- htmlb_semua
 - Alat "Cek Rekam Aktivitas"
-- ReflectionFields
 
 ## God Nodes (most connected - your core abstractions)
 1. `App()` - 34 edges
-2. `CommandCenter()` - 30 edges
+2. `CommandCenter()` - 31 edges
 3. `f()` - 30 edges
 4. `react` - 27 edges
 5. `ModuleData` - 23 edges
 6. `kemajuan()` - 23 edges
 7. `esc()` - 22 edges
-8. `PreviewExport()` - 20 edges
-9. `generate_html()` - 20 edges
+8. `generate_html()` - 21 edges
+9. `PreviewExport()` - 20 edges
 10. `Navigate to a NAV index, enforcing all gating rules` - 20 edges
 
 ## Surprising Connections (you probably didn't know these)
@@ -149,23 +156,23 @@
 - **Articulate SCORM-in-SCORM containment** — server_api_shell_template_artmakeshim, server_api_shell_template_scormfindapi, server_api_shell_template_concept_articulate_runtime [INFERRED 0.85]
 - **Research Basis for Idle/Reading-speed Thresholds** — panduan_fitur_template_modul_ikram_ambang_ditinggal_4_menit, panduan_fitur_template_modul_ikram_ambang_dibaca_238wpm, server_api_shell_template_actidlethresholdms, server_api_generator [INFERRED 0.85]
 
-## Communities (102 total, 16 thin omitted)
+## Communities (109 total, 16 thin omitted)
 
 ### Community 0 - "Render the current NAV item into the viewport"
-Cohesion: 0.17
-Nodes (22): Get or create the shared Web Audio context, Schedule a single oscillator tone, Record a quiz option selection, Inject/play per-slide voiceover audio, Section Quiz Checkpoint, Check whether a section's quiz has been passed, Play the correct-answer chime, Play the quiz-failed tone (+14 more)
+Cohesion: 0.18
+Nodes (21): Get or create the shared Web Audio context, Schedule a single oscillator tone, Record a quiz option selection, Inject/play per-slide voiceover audio, Section Quiz Checkpoint, Check whether a section's quiz has been passed, Play the correct-answer chime, Play the quiz-failed tone (+13 more)
 
 ### Community 1 - "ambil-hover.mjs"
 Cohesion: 0.16
 Nodes (12): DIR, ev(), foto(), H, JENIS, kirim(), l, pg (+4 more)
 
-### Community 2 - "generator.py"
-Cohesion: 0.05
-Nodes (68): Preview & Export (Tahap 5), art_entry(), _blok_heading(), build_nav(), _caption_html(), clamp_brightness(), count_articulate(), count_interaktif() (+60 more)
+### Community 2 - "generate_html"
+Cohesion: 0.11
+Nodes (19): Preview & Export (Tahap 5), build_nav(), clamp_brightness(), count_articulate(), count_interaktif(), generate_html(), hex_to_rgba(), js_str() (+11 more)
 
 ### Community 3 - "Buffer an activity tracking event"
-Cohesion: 0.14
-Nodes (27): Accordion block renderer, Bind global activity listeners for idle detection, Boot activity tracking: resume outbox, resolve identity, start/gate, Check elapsed time against idle threshold, pause segment, Close out timing for the previous slide and emit slide_view, End the activity session and flush final events, Buffer an activity tracking event, Flush buffered + outboxed activity events to the server (+19 more)
+Cohesion: 0.13
+Nodes (28): Accordion block renderer, Bind global activity listeners for idle detection, Boot activity tracking: resume outbox, resolve identity, start/gate, Check elapsed time against idle threshold, pause segment, Close out timing for the previous slide and emit slide_view, End the activity session and flush final events, Buffer an activity tracking event, Flush buffered + outboxed activity events to the server (+20 more)
 
 ### Community 4 - "devDependencies"
 Cohesion: 0.05
@@ -177,19 +184,19 @@ Nodes (44): buildOrbit(), buka(), Cangkang Paket Modul (paket-shell), cocok() - 
 
 ### Community 6 - "activity_store.py"
 Cohesion: 0.05
-Nodes (69): batalkan_tanda(), _bobot_efektif(), cocreation_notes_for_learner(), cocreation_tree(), _detik(), _detik_dilompati(), fetch_rows(), _gabung_catatan() (+61 more)
+Nodes (71): batalkan_tanda(), _bobot_efektif(), cocreation_notes_for_learner(), cocreation_tree(), _detik(), _detik_dilompati(), fetch_rows(), _gabung_catatan() (+63 more)
 
 ### Community 7 - "steps.ts"
 Cohesion: 0.08
 Nodes (28): EntriBlok, REFLEKSI_RIKO, TUR_BLOK, VIDEO_CONTOH, bersihkanChrome(), BuilderDemo, cariDiFrame(), DEMO_ABORT (+20 more)
 
 ### Community 8 - "CommandCenter.tsx"
-Cohesion: 0.12
-Nodes (20): ActivityLearner, ActivityModule, ActivitySession, CocreationModule, CocreationNote, NilaiAktivitasRow, RincianSlide, RincianVideo (+12 more)
+Cohesion: 0.13
+Nodes (18): ActivityLearner, ActivityModule, ActivitySession, CocreationModule, CocreationNote, CatatanSlidePeserta, CocreationPesertaView(), jarakWaktu() (+10 more)
 
 ### Community 9 - "BlockEditor.tsx"
-Cohesion: 0.06
-Nodes (33): demoBoothJalan(), ambilDaftar(), BlockEditor(), changeType(), remove(), BlockFields(), blockSummary(), detectPngTransparency() (+25 more)
+Cohesion: 0.07
+Nodes (24): uploadMediaToStorage(), BlockFields(), FieldStyle, HTMLB_NAMA, HTMLB_PERAN, IZIN_SARANG, KnowledgeFields(), lanjutkanDaftar() (+16 more)
 
 ### Community 10 - "App.tsx"
 Cohesion: 0.10
@@ -200,8 +207,8 @@ Cohesion: 0.14
 Nodes (13): BLOCK_LABELS, BLOCK_TYPES, Props, AccordionDemo(), BLOCK_PREVIEW_STYLES, BlockPreviewCard(), FlowDemo(), LOREM (+5 more)
 
 ### Community 12 - "api.ts"
-Cohesion: 0.10
-Nodes (28): ArticulateInfo, CocreationSection, CocreationSlide, deleteArticulate(), extractPptx(), generateHtml(), generateHtmlForZip(), payloadFor() (+20 more)
+Cohesion: 0.11
+Nodes (25): ArticulateInfo, CocreationSection, CocreationSlide, deleteArticulate(), extractPptx(), NilaiAktivitasRow, panduanPost(), panduanSave() (+17 more)
 
 ### Community 13 - "RefleksiPanel.tsx"
 Cohesion: 0.18
@@ -220,24 +227,24 @@ Cohesion: 0.09
 Nodes (21): 10. Cara memverifikasi ulang temuan ini, 1. Ringkas teknologi, 2.1 Mesin layar (state machine di root), 2.2 Resume otomatis via localStorage ber-stempel build, 2.3 Struktur konten: slide = komponen React, bukan data, 2.4 Preloader yang mengukur progres nyata, 2. Arsitektur aplikasi, 3. Layar-layar (+13 more)
 
 ### Community 17 - "SlidePreview"
-Cohesion: 0.31
-Nodes (8): add(), toggleCollapse(), langgananBlokAktif(), SlidePreview(), bawaPopupKeLayar(), gulirKeBlokAktif(), jumpToSlide(), sorotBlokAktif()
+Cohesion: 0.53
+Nodes (5): SlidePreview(), bawaPopupKeLayar(), gulirKeBlokAktif(), jumpToSlide(), sorotBlokAktif()
 
 ### Community 18 - "compilerOptions"
 Cohesion: 0.10
 Nodes (19): compilerOptions, allowImportingTsExtensions, erasableSyntaxOnly, lib, module, moduleDetection, noEmit, noFallthroughCasesInSwitch (+11 more)
 
 ### Community 19 - "ccPost"
-Cohesion: 0.21
-Nodes (13): ccBatalkanTanda(), ccDitandai(), ccListLearners(), ccListModules(), ccListSessions(), ccPost(), ccTandaiUji(), batalkanTandaUji() (+5 more)
+Cohesion: 0.19
+Nodes (14): ccBatalkanTanda(), ccDitandai(), ccListLearners(), ccListModules(), ccListSessions(), ccPost(), ccRefleksi(), ccTandaiUji() (+6 more)
 
 ### Community 20 - "hkpd_to_moduledata.mjs"
 Cohesion: 0.16
 Nodes (17): blockTypes, CALLOUT_VARIANT, decodeEntities(), htmlField(), [inFile, outFile], mapBlock(), mapKnowledgeCheck(), moduleData (+9 more)
 
 ### Community 21 - "Knowledge Check Gate"
-Cohesion: 0.39
-Nodes (12): Knowledge Check Gate, Check whether all Knowledge Check items on a slide are answered, Record a Knowledge Check answer, handle retry-until-correct, Apply the final locked result state for a KC question, Close the KC popup and resume pending navigation, Find a Knowledge Check question by block/index, Mark one KC option button as tried-and-wrong, Open the Knowledge Check popup for a slide (+4 more)
+Cohesion: 0.45
+Nodes (11): Knowledge Check Gate, Check whether all Knowledge Check items on a slide are answered, Record a Knowledge Check answer, handle retry-until-correct, Apply the final locked result state for a KC question, Find a Knowledge Check question by block/index, Mark one KC option button as tried-and-wrong, Open the Knowledge Check popup for a slide, Restore prior wrong KC attempts on popup reopen (+3 more)
 
 ### Community 22 - "E. Storyboard per adegan"
 Cohesion: 0.07
@@ -248,12 +255,12 @@ Cohesion: 0.27
 Nodes (15): AKAR, ambangIdleSamaDiDuaMesin(), baca(), captionTidakDitulisDuaKali(), F, gagal(), kaitDataDemoTerpasang(), kaitTemaTerpasang() (+7 more)
 
 ### Community 24 - "Canvas"
-Cohesion: 0.15
-Nodes (18): Canvas(), addBlankSlide(), addBundle(), addSection(), bukaSlideNomor(), bundlesFor(), gulirKeBaris(), onDragEnd() (+10 more)
+Cohesion: 0.19
+Nodes (17): Canvas(), addBlankSlide(), addBundle(), addSection(), bukaSlideNomor(), bundlesFor(), gulirKeBaris(), onDragEnd() (+9 more)
 
 ### Community 25 - "Navigate to a NAV index, enforcing all gating rules"
-Cohesion: 0.21
-Nodes (17): Group a section's NAV items into singles/bundles/quiz, Handle 'go back and reread' from reading warning, Close the mobile sidebar drawer, Sidebar & Slide Navigation, Navigate to the next NAV item, Navigate to the previous NAV item, Navigate to a NAV index, enforcing all gating rules, Check whether a section's quiz is unlocked (+9 more)
+Cohesion: 0.14
+Nodes (24): Peringatan Kecepatan Baca, Group a section's NAV items into singles/bundles/quiz, Handle 'go back and reread' from reading warning, Handle 'proceed anyway' from reading warning, Close the mobile sidebar drawer, Reading-Speed & Idle Detection, Sidebar & Slide Navigation, Navigate to the next NAV item (+16 more)
 
 ### Community 26 - "draft_store.py"
 Cohesion: 0.19
@@ -272,16 +279,16 @@ Cohesion: 0.20
 Nodes (13): _creds(), is_configured(), media_is_configured(), media_public_url(), presign(), _quote(), Cloudflare R2 — penanda tangan URL (presigned URL) buat paket Articulate.…, Apakah kredensial R2 lengkap terpasang di environment backend? Dipakai frontend… (+5 more)
 
 ### Community 31 - "CommandCenter"
-Cohesion: 0.13
-Nodes (25): ccCocreation(), ccNilai(), ccRawRows(), ccRefleksi(), ccRincian(), barisCatatan(), CommandCenter(), ambilNilai() (+17 more)
+Cohesion: 0.15
+Nodes (23): ccCocreation(), ccNilai(), ccRawRows(), ccRincian(), barisCatatan(), CommandCenter(), ambilNilai(), ambilRincian() (+15 more)
 
 ### Community 32 - "GraphicStyleSelect.tsx"
 Cohesion: 0.15
 Nodes (10): GraphicStyleSelect(), hexToRgba(), KIND_LABEL, KINDS, PANEL_STYLE, Props, GRAPHIC_STYLE_PREVIEWS, GraphicStylePreviewSet (+2 more)
 
 ### Community 33 - "types.ts"
-Cohesion: 0.16
-Nodes (21): Props, kebijakanKuisSection(), kebijakanMentah(), modeKuisSection(), applyBlockText(), BlockColor, changeBlockType(), DEFAULT_QUIZ_POLICY (+13 more)
+Cohesion: 0.20
+Nodes (15): kebijakanKuisSection(), kebijakanMentah(), modeKuisSection(), BlockColor, DEFAULT_QUIZ_POLICY, KcQuestion, KEBIJAKAN_GERBANG, POPUP_BLOCK_TYPES (+7 more)
 
 ### Community 34 - "Ambang "Ditinggal" — 4 Menit"
 Cohesion: 0.22
@@ -292,16 +299,16 @@ Cohesion: 0.15
 Nodes (13): DIR, ev(), foto(), H, JENIS, kirim(), l, opsi (+5 more)
 
 ### Community 36 - "PreviewExport"
-Cohesion: 0.16
-Nodes (18): copyDraft(), deleteDraft(), renameDraft(), saveDraft(), PreviewExport(), catatJudulExport(), doCopy(), doDelete() (+10 more)
+Cohesion: 0.21
+Nodes (15): generateHtml(), PreviewExport(), catatJudulExport(), doCopy(), doDelete(), doExport(), doExportScorm(), doPreview() (+7 more)
 
 ### Community 37 - "icons.svg (SVG sprite sheet)"
 Cohesion: 0.62
 Nodes (7): bluesky-icon symbol, discord-icon symbol, documentation-icon symbol, github-icon symbol, social-icon symbol (generic profile/star icon), icons.svg (SVG sprite sheet), x-icon symbol (X/Twitter logo)
 
-### Community 38 - "CoverForm.tsx"
-Cohesion: 0.22
-Nodes (11): checkTrackingConfig(), CoverForm(), Props, DEFAULT_THEME, findThemePresetId(), THEME_PRESETS, ThemeColors, ThemePreset (+3 more)
+### Community 38 - "uploadImageToStorage"
+Cohesion: 0.50
+Nodes (5): uploadImageToStorage(), detectPngTransparency(), ImageUploadField(), BackgroundImageField(), handleUpload()
 
 ### Community 39 - "build_source_printout.py"
 Cohesion: 0.38
@@ -312,8 +319,8 @@ Cohesion: 0.16
 Nodes (13): DIR, ev(), foto(), H, HANYA, kirim(), l, pg (+5 more)
 
 ### Community 41 - "Apa Saja yang Bisa "Dilihat" oleh Modul Interaktif TEMPA"
-Cohesion: 0.14
-Nodes (13): 10. Lain-lain, 1. Siapa yang belajar, 2. Kapan dan berapa lama, 3. Apa yang dibaca dan seberapa sungguh-sungguh, 4. Video, 5. Konten Articulate (Storyline/Rise) yang dibungkus di dalam modul, 6. Kuis dan latihan, 7. Refleksi dan catatan (+5 more)
+Cohesion: 0.13
+Nodes (14): 10. Lain-lain, 1. Siapa yang belajar, 2. Kapan dan berapa lama, 3. Apa yang dibaca dan seberapa sungguh-sungguh, 4. Video, 5. Konten Articulate (Storyline/Rise) yang dibungkus di dalam modul, 5b. Konten HTML bebas buatan penyusun (sejak 22 Desember 2026), 6. Kuis dan latihan (+6 more)
 
 ### Community 42 - "api/index.py"
 Cohesion: 0.33
@@ -343,37 +350,37 @@ Nodes (14): SVG bar chart renderer, Learning Recap Popup ('Ringkasan Belajarmu')
 Cohesion: 0.22
 Nodes (11): DIR, ev(), foto(), gulir(), halus(), kirim(), l, pg (+3 more)
 
-### Community 68 - "ModuleData"
-Cohesion: 0.21
-Nodes (11): History, Props, DemoCaptionEditor(), Props, Props, Props, collectTypes(), DEMO_STEPS (+3 more)
+### Community 68 - "CoverForm.tsx"
+Cohesion: 0.11
+Nodes (24): checkTrackingConfig(), payloadFor(), History, Props, CoverForm(), Props, DemoCaptionEditor(), Props (+16 more)
 
 ### Community 69 - "naskah.ts"
-Cohesion: 0.08
-Nodes (20): ref(), { adegan, total }, AdeganTerjadwal, AWALAN, KetukanTerjadwal, susunJadwal(), Adegan, DASHBOARD (+12 more)
+Cohesion: 0.11
+Nodes (14): ref(), DASHBOARD, GAYA, KARTU4, KISI, NASKAH, Peristiwa, Rujukan (+6 more)
 
 ### Community 70 - "ambil-karya.mjs"
 Cohesion: 0.17
 Nodes (14): buka(), DIR, ev(), foto(), HANYA, K, kirim(), l (+6 more)
 
 ### Community 71 - "PaketExportDialog.tsx"
-Cohesion: 0.12
-Nodes (27): DraftRingkas, listDraftsRingkas(), bacaLogoPng(), inp, KONSEP_INFO, LogoBaca, PaketExportDialog(), jalankan() (+19 more)
+Cohesion: 0.06
+Nodes (53): DraftRingkas, fetchArticulateZip(), generateHtmlForZip(), listDraftsRingkas(), AKSI_NAV, ArtKlik, bacaData(), bukaStringJs() (+45 more)
 
 ### Community 72 - "Khusus.tsx"
 Cohesion: 0.13
 Nodes (21): HURUF, JUDUL, LAYAR, MONO, TANGAN, W, Bunyi(), CIP (+13 more)
 
 ### Community 73 - "f"
-Cohesion: 0.27
-Nodes (18): campur(), f(), kemajuan(), tw(), Pembuka(), Penutup(), Rekap(), terbang() (+10 more)
+Cohesion: 0.23
+Nodes (19): campur(), f(), kemajuan(), tw(), Pembuka(), Penutup(), terbang(), UBIN (+11 more)
 
-### Community 74 - "HASIL ANALISIS — judul modul (`metadata_modul_mayoritas.module_title`)"
-Cohesion: 0.11
-Nodes (17): 1. Yang Dihitung, 2. Hasil, 3. Yang Bisa Kita Katakan, 4. Yang Belum Bisa Disimpulkan, 5. Pemeriksaan Keadilan dan Kekuatan, 6. Langkah Berikutnya, Alur kerja, Analisis Aktivitas Modul Interaktif — v1.2 (+9 more)
+### Community 74 - "BlockEditor"
+Cohesion: 0.12
+Nodes (16): demoBoothJalan(), ambilDaftar(), BlockEditor(), add(), remove(), toggleCollapse(), blockSummary(), GridCellPreview() (+8 more)
 
 ### Community 75 - "Identity Resolution & NIP Capture"
-Cohesion: 0.24
-Nodes (14): Return from identity confirmation to the entry form, Identity Resolution & NIP Capture, Confirm and commit pending identity, start activity session, Group NIP digits per PNS NIP structure, Live-format the NIP input field while preserving caret, Read learner name/id from the SCORM API, Load cross-module cached learner identity, Strip non-digit characters from a NIP string (+6 more)
+Cohesion: 0.17
+Nodes (18): Identitas Peserta Lintas Modul, Keandalan Pencatatan Data (Outbox Offline), Sisi Peserta — Yang Dialami Peserta (Tahap 6), Return from identity confirmation to the entry form, Identity Resolution & NIP Capture, Confirm and commit pending identity, start activity session, Group NIP digits per PNS NIP structure, Live-format the NIP input field while preserving caret (+10 more)
 
 ### Community 76 - "post"
 Cohesion: 0.11
@@ -383,9 +390,9 @@ Nodes (26): post, api_activity_batalkan_tanda(), api_activity_cocreation(), api_
 Cohesion: 0.27
 Nodes (10): Import PPTX (Tahap 1), api_extract_pptx(), _storage_creds(), _storage_delete(), _storage_download(), extract(), PPTX -> draft slide JSON. Mirrors the manual extraction process already proven…, _shape_image() (+2 more)
 
-### Community 78 - "Reading-Speed & Idle Detection"
-Cohesion: 0.22
-Nodes (9): Identitas Peserta Lintas Modul, Keandalan Pencatatan Data (Outbox Offline), Peringatan Kecepatan Baca, Sisi Peserta — Yang Dialami Peserta (Tahap 6), Compute idle threshold for the current slide mark, Handle 'proceed anyway' from reading warning, Reading-Speed & Idle Detection, Show the reading-speed warning overlay (+1 more)
+### Community 78 - "HASIL ANALISIS — judul modul (`metadata_modul_mayoritas.module_title`)"
+Cohesion: 0.11
+Nodes (17): 1. Yang Dihitung, 2. Hasil, 3. Yang Bisa Kita Katakan, 4. Yang Belum Bisa Disimpulkan, 5. Pemeriksaan Keadilan dan Kekuatan, 6. Langkah Berikutnya, Alur kerja, Analisis Aktivitas Modul Interaktif — v1.4 (+9 more)
 
 ### Community 79 - "Video Progress Tracking"
 Cohesion: 0.42
@@ -396,8 +403,8 @@ Cohesion: 0.25
 Nodes (6): cp, exe, fs, os, path, url
 
 ### Community 81 - "PanduanBaca.tsx"
-Cohesion: 0.16
-Nodes (17): PanduanCC, PanduanKeputusan, PanduanKolom, panduanLoad(), panduanPost(), panduanSave(), panduanVerify(), BAWAAN (+9 more)
+Cohesion: 0.17
+Nodes (14): PanduanCC, PanduanKeputusan, PanduanKolom, panduanLoad(), BAWAAN, KARTU, KEPUTUSAN, KOLOM (+6 more)
 
 ### Community 82 - "PROMPT — Videografis Promosi TEMPA (versi panjang)"
 Cohesion: 0.15
@@ -407,21 +414,17 @@ Nodes (12): 0. Peran dan tujuan, 1. Bahan rujukan yang WAJIB dibaca dulu (jangan
 Cohesion: 0.33
 Nodes (7): Show/hide the progress block per HIDE_PROGRESS, Hide the dev-mode password modal, Dev Mode Panel, Show the dev-mode password modal, Validate dev-mode password and enable dev mode, Toggle developer mode on/off, Dev-mode preview toggle for hidden progress
 
-### Community 84 - "react"
-Cohesion: 0.21
-Nodes (9): SlideRow(), EmptyState(), Icon(), IconName, PATH, Props, DraftSlide, Slide (+1 more)
+### Community 84 - "Canvas.tsx"
+Cohesion: 0.14
+Nodes (11): SlideRow(), EmptyState(), Icon(), IconName, PATH, Props, SlideBank(), addToCanvas() (+3 more)
 
 ### Community 85 - "dependencies"
 Cohesion: 0.08
 Nodes (25): remotion, @remotion/cli, @remotion/google-fonts, @remotion/media, dependencies, react, react-dom, remotion (+17 more)
 
-### Community 86 - "PreviewExport.tsx"
-Cohesion: 0.19
-Nodes (16): fetchArticulateZip(), blobKeDataUri(), HasilSemat, namaAset(), sematkanGambarDataUri(), urlGambar(), articulateBlocks(), artPaths() (+8 more)
-
 ### Community 87 - "Video.tsx"
-Cohesion: 0.18
-Nodes (12): DUR, E, FPS, jepit, ratakan(), Logo(), Root(), daftarBunyi() (+4 more)
+Cohesion: 0.17
+Nodes (13): react, DUR, E, FPS, jepit, ratakan(), Logo(), Root() (+5 more)
 
 ### Community 88 - "index.py"
 Cohesion: 0.11
@@ -432,24 +435,20 @@ Cohesion: 0.14
 Nodes (13): remotion.config.ts, compilerOptions, esModuleInterop, jsx, module, moduleResolution, noEmit, resolveJsonModule (+5 more)
 
 ### Community 90 - "Layar.tsx"
-Cohesion: 0.22
-Nodes (13): campurKam(), coretKotak(), daftarFoto(), geserKam(), Kam, kameraPada(), kePanggung(), Lap (+5 more)
-
-### Community 91 - "articulateKlik.ts"
-Cohesion: 0.27
-Nodes (9): AKSI_NAV, ArtKlik, bacaData(), bukaStringJs(), ESC, FILE_BUKAN_SLIDE, hitungObjekKlik(), kumpulkanAksi() (+1 more)
-
-### Community 92 - "normalizeModule"
 Cohesion: 0.26
-Nodes (13): listDrafts(), loadDraft(), handleOpenExistingDraft(), NewProjectModal(), handleFile(), openExistingMode(), pickDraft(), doImportJson() (+5 more)
+Nodes (11): campurKam(), daftarFoto(), geserKam(), Kam, kameraPada(), kePanggung(), Lap, Layar() (+3 more)
+
+### Community 92 - "PreviewExport.tsx"
+Cohesion: 0.17
+Nodes (18): copyDraft(), deleteDraft(), listDrafts(), loadDraft(), renameDraft(), saveDraft(), handleOpenExistingDraft(), NewProjectModal() (+10 more)
 
 ### Community 93 - "buat-sfx.mjs"
 Cohesion: 0.29
 Nodes (7): acak(), coret(), derau(), nada(), RESEP, selubung(), TUJUAN
 
 ### Community 94 - "Articulate 360 Block Runtime"
-Cohesion: 0.11
-Nodes (28): checkNetwork(), checkScorm(), findAPI(), rows(), setVerdict(), lms-probe/README.md — Uji Koneksi LMS Guide, Render completion status text for active Articulate blocks, Bind Articulate blocks active on the current slide (+20 more)
+Cohesion: 0.32
+Nodes (13): Render completion status text for active Articulate blocks, Bind Articulate blocks active on the current slide, Toggle fullscreen for an Articulate iframe block, Load an Articulate block's stored CMI data, Build a fake SCORM 1.2/2004 API shim for embedded Articulate content, Articulate shim LMSGetValue/GetValue implementation, Articulate shim LMSSetValue/SetValue implementation, Mark an Articulate block as completed (+5 more)
 
 ### Community 95 - "EmojiPicker.tsx"
 Cohesion: 0.33
@@ -463,20 +462,56 @@ Nodes (4): Ada fitur baru? Begini memperbaruinya, Aturan gerak (`src/gerak.ts`),
 Cohesion: 0.33
 Nodes (5): 1. Kuis LMS: jawabannya hanya ada di modul, 2. Aktivitas di dalam modul: pribadi dan kontekstual, 3. Yang sudah dikerjakan modul secara otomatis, Daftar periksa setiap membangun modul & kuis, Panduan Menyusun Modul & Kuis: Supaya Jalan Pintas Tidak Menguntungkan
 
-### Community 103 - "Alat "Cek Rekam Aktivitas""
+### Community 100 - "HASIL ANALISIS — judul modul (`metadata_modul_mayoritas.module_title`)"
+Cohesion: 0.11
+Nodes (17): 1. Yang Dihitung, 2. Hasil, 3. Yang Bisa Kita Katakan, 4. Yang Belum Bisa Disimpulkan, 5. Pemeriksaan Keadilan dan Kekuatan, 6. Langkah Berikutnya, Alur kerja, Analisis Aktivitas Modul Interaktif — v1.4 (+9 more)
+
+### Community 101 - "esc"
+Cohesion: 0.19
+Nodes (17): esc(), kc_items_for_slide(), nl2br(), Tiga cara menandai tiap item, dipilih lewat `accBadge`: - 'nomor' (bawaan, JUGA…, Every newline the author actually typed (pressing Enter in the textarea)…, Rangkaian poin refleksi: opening opsional, lalu satu panel per poin di atas…, Collect all knowledge-check blocks on a slide into the shape the shell's popup…, render_accordion() (+9 more)
+
+### Community 102 - "checkNetwork"
+Cohesion: 0.29
+Nodes (6): checkNetwork(), checkScorm(), findAPI(), rows(), setVerdict(), lms-probe/README.md — Uji Koneksi LMS Guide
+
+### Community 103 - "generator.py"
+Cohesion: 0.16
+Nodes (14): _blok_heading(), daftar_dari_penanda(), _htmlb_jembatan(), htmlb_mode(), Generator: turns a ModuleData JSON (built via the drag-drop app) into a single…, Judul opsional di atas sebuah blok (pakai ulang field `heading` + `icon` milik…, Knowledge-check renders NOTHING inline. It surfaces as a popup when the learner…, Ubah baris berpenanda jadi <ul>/<ol>, sisanya tetap lewat nl2br. Kenapa ada:… (+6 more)
+
+### Community 104 - "changeBlockType"
+Cohesion: 0.31
+Nodes (9): changeType(), ReflectionFields(), geser(), patch(), setItems(), applyBlockText(), changeBlockType(), newBlock() (+1 more)
+
+### Community 106 - "SCORM API Wrapper"
+Cohesion: 0.32
+Nodes (8): SCORM API Wrapper, Load learner progress state from SCORM or localStorage, SCORM LMSCommit/Commit wrapper, Walk window/parent chain to find SCORM API, SCORM LMSFinish/Terminate wrapper, Resolve SCORM API via window or opener, Initialize SCORM session, SCORM LMSSetValue/SetValue wrapper
+
+### Community 107 - "render_block"
+Cohesion: 0.18
+Nodes (11): _norm_judul(), Ubah tiap `prop:Npx` (skala panel mockup) jadi dua deklarasi berurutan: px…, Dekorasi grafis opsional (ModuleData.graphicStyle) buat satu bagian modul.…, Bentuk pembanding judul: tanpa beda huruf besar/kecil, spasi ganda, dan tanda…, Blok-blok slide, dengan satu perapian: kalau BLOK PERTAMA berupa Kartu yang…, render_block(), render_graphic_deco(), render_grid() (+3 more)
+
+### Community 108 - "jadwal.ts"
+Cohesion: 0.25
+Nodes (7): { adegan, total }, AdeganTerjadwal, AWALAN, KetukanTerjadwal, susunJadwal(), Adegan, Ketukan
+
+### Community 109 - "render_articulate"
+Cohesion: 0.25
+Nodes (8): art_entry(), _caption_html(), Pull the 11-char video id out of any common YouTube URL shape (watch?v=,…, File pembuka paket Articulate, RELATIF terhadap folder tujuan…, Konten Articulate 360 (Storyline/Rise) yang dibungkus jadi bagian modul. Yang…, render_articulate(), render_media(), _youtube_id()
+
+### Community 110 - "htmlb_semua"
+Cohesion: 0.22
+Nodes (7): count_words(), htmlb_inventaris(), htmlb_semua(), _InventarisHtml, Perkiraan jumlah kata dari HTML yang sudah dirender: buang semua tag, hitung…, Baca kode HTML bebas: berapa elemen yang bisa dikerjakan peserta, per jenis.…, {idBlok: {total, rincian, mode}} untuk semua blok HTML bebas (termasuk di…
+
+### Community 113 - "Alat "Cek Rekam Aktivitas""
 Cohesion: 0.67
 Nodes (3): Alat "Cek Rekam Aktivitas", Command Center — Rekam Aktivitas & Analitik (Tahap 7), Deteksi Otomatis Data Janggal
-
-### Community 104 - "ReflectionFields"
-Cohesion: 0.83
-Nodes (4): ReflectionFields(), geser(), patch(), setItems()
 
 ## Ambiguous Edges - Review These
 - `Deploy (dua project Vercel)` → `Aturan graphify untuk proyek ini`  [AMBIGUOUS]
   CLAUDE.md · relation: conceptually_related_to
 
 ## Knowledge Gaps
-- **391 isolated node(s):** `$schema`, `typescript`, `oxc`, `react/rules-of-hooks`, `warn` (+386 more)
+- **409 isolated node(s):** `$schema`, `typescript`, `oxc`, `react/rules-of-hooks`, `warn` (+404 more)
   These have ≤1 connection - possible missing edges or undocumented components.
 - **16 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -486,14 +521,14 @@ _Questions this graph is uniquely positioned to answer:_
 - **What is the exact relationship between `Deploy (dua project Vercel)` and `Aturan graphify untuk proyek ini`?**
   _Edge tagged AMBIGUOUS (relation: conceptually_related_to) - confidence is low._
 - **Why does `Template Modul Ikram — Source Code (Full Repo Printout)` connect `draft_store.py` to `App.tsx`, `generator.py`?**
-  _High betweenness centrality (0.124) - this node is a cross-community bridge._
-- **Why does `react` connect `react` to `GraphicStyleSelect.tsx`, `types.ts`, `ModuleData`, `CoverForm.tsx`, `PaketExportDialog.tsx`, `CommandCenter.tsx`, `BlockEditor.tsx`, `App.tsx`, `BlockPreview.tsx`, `Khusus.tsx`, `RefleksiPanel.tsx`, `PanduanTabel.tsx`, `PanduanBaca.tsx`, `PreviewExport.tsx`, `Video.tsx`, `Layar.tsx`, `plugins`, `EmojiPicker.tsx`?**
-  _High betweenness centrality (0.091) - this node is a cross-community bridge._
-- **Why does `Canvas()` connect `Canvas` to `App.tsx`, `react`?**
-  _High betweenness centrality (0.018) - this node is a cross-community bridge._
+  _High betweenness centrality (0.126) - this node is a cross-community bridge._
+- **Why does `react` connect `Video.tsx` to `GraphicStyleSelect.tsx`, `types.ts`, `CoverForm.tsx`, `PaketExportDialog.tsx`, `CommandCenter.tsx`, `BlockEditor.tsx`, `App.tsx`, `BlockPreview.tsx`, `Khusus.tsx`, `RefleksiPanel.tsx`, `PanduanTabel.tsx`, `PanduanBaca.tsx`, `Canvas.tsx`, `Layar.tsx`, `PreviewExport.tsx`, `plugins`, `EmojiPicker.tsx`?**
+  _High betweenness centrality (0.093) - this node is a cross-community bridge._
+- **Why does `Canvas()` connect `Canvas` to `App.tsx`, `Canvas.tsx`?**
+  _High betweenness centrality (0.023) - this node is a cross-community bridge._
 - **Are the 4 inferred relationships involving `App()` (e.g. with `onKey()` and `demoDariUrl()`) actually correct?**
   _`App()` has 4 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `$schema`, `typescript`, `oxc` to the rest of the system?**
-  _391 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `generator.py` be split into smaller, more focused modules?**
-  _Cohesion score 0.05311871227364185 - nodes in this community are weakly interconnected._
+  _409 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Should `generate_html` be split into smaller, more focused modules?**
+  _Cohesion score 0.10526315789473684 - nodes in this community are weakly interconnected._

@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react';
-import type { ActivityModule, ActivitySession, ActivityLearner, CocreationModule, CocreationNote, SesiDitandai, RincianSlide, RincianVideo, RefleksiKiriman, NilaiAktivitasRow } from '../api';
+import type { ActivityModule, ActivitySession, ActivityLearner, CocreationModule, CocreationNote, SesiDitandai, RincianSlide, RincianVideo, RincianHtml, RefleksiKiriman, NilaiAktivitasRow } from '../api';
 import { buatXlsx } from '../xlsxSederhana';
 import { ccCocreation, ccListModules, ccListSessions, ccListLearners, ccRawRows, ccRincian, ccNilai, ccTandaiUji, ccBatalkanTanda, ccDitandai, ccRefleksi } from '../api';
 import { susunPaketAI } from '../paketAI';
@@ -645,7 +645,7 @@ export default function CommandCenter() {
      merakitnya dari tarikan tabel yang sama, dan tarikan itu bagian yang
      paling mahal. Hasilnya ditahan di `rincian` supaya tombol kedua tidak
      menembak server lagi untuk data yang persis sama. */
-  const [rincian, setRincian] = useState<{ slide: RincianSlide[]; video: RincianVideo[] } | null>(null);
+  const [rincian, setRincian] = useState<{ slide: RincianSlide[]; video: RincianVideo[]; html: RincianHtml[] } | null>(null);
 
   async function ambilRincian() {
     if (rincian) return rincian;
@@ -658,7 +658,7 @@ export default function CommandCenter() {
          lebih berbahaya daripada tabel yang cuma separuh - berkasnya
          diteruskan ke orang lain, dan peringatan di layar tidak ikut. */
       if (d.terpotong) setTerpotong(true);
-      setRincian({ slide: d.slide, video: d.video });
+      setRincian({ slide: d.slide, video: d.video, html: d.html });
       return d;
     } catch (e: any) {
       setError(e.message);
@@ -721,6 +721,24 @@ export default function CommandCenter() {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  /* Konten HTML bebas: satu baris per peserta x blok - waktu tampil dibanding
+     waktu baca wajar, bagian yang digulir, pindah tab / ditinggal diam, elemen
+     dicoba dari total (dibaca dari kode + DOM), isian peserta, laporan
+     TEMPA.catat/TEMPA.selesai dari HTML-nya sendiri. */
+  async function unduhPerHtml() {
+    if (demoMode) { setError('Mode Contoh: rincian HTML bebas cuma ada di data sungguhan.'); return; }
+    const d = await ambilRincian();
+    if (!d) return;
+    if (!d.html.length) { setError('Belum ada aktivitas di konten HTML bebas. Modul perlu di-export ulang setelah pembaruan 22 Des 2026.'); return; }
+    download('aktivitas-per-html.csv', toCsv(d.html as unknown as Record<string, unknown>[], [
+      'nip', 'nama', 'modul', 'judul_modul', 'slide', 'blok',
+      'menit_tampil', 'jumlah_kata', 'menit_baca_wajar', 'rasio_wajar', 'status_baca',
+      'persen_terlihat', 'pindah_tab', 'ditinggal_diam', 'klik',
+      'elemen_dicoba', 'elemen_total', 'persen_dicoba', 'selesai', 'skor_dari_html',
+      'isian', 'catatan_html', 'elemen_yang_dicoba',
+    ]));
+  }
+
   async function unduhPerVideo() {
     if (demoMode) { setError('Mode Contoh: rincian per video cuma ada di data sungguhan.'); return; }
     const d = await ambilRincian();
@@ -743,9 +761,9 @@ export default function CommandCenter() {
     try {
       const aman = async <T,>(f: () => Promise<T>, cadangan: T) => { try { return await f(); } catch { return cadangan; } };
       const [rc, coc, refl, mentah, nl] = demoMode
-        ? [{ slide: [], video: [], terpotong: false }, { items: [], terpotong: false }, { items: [], terpotong: false }, [], { nilai: [], terpotong: false }]
+        ? [{ slide: [], video: [], html: [], terpotong: false }, { items: [], terpotong: false }, { items: [], terpotong: false }, [], { nilai: [], terpotong: false }]
         : await Promise.all([
-            aman(() => ccRincian(password, activeSlug), { slide: [] as RincianSlide[], video: [] as RincianVideo[], terpotong: false }),
+            aman(() => ccRincian(password, activeSlug), { slide: [] as RincianSlide[], video: [] as RincianVideo[], html: [] as RincianHtml[], terpotong: false }),
             aman(() => ccCocreation(password, activeSlug), { items: [] as CocreationModule[], terpotong: false }),
             aman(() => ccRefleksi(password, activeSlug), { items: [] as RefleksiKiriman[], terpotong: false }),
             aman(() => ccRawRows(password, activeSlug), [] as any[]),
@@ -770,6 +788,7 @@ export default function CommandCenter() {
         sesiCsv: toCsv(sessions as unknown as Record<string, unknown>[]),
         slideCsv: toCsv(rc.slide as unknown as Record<string, unknown>[]),
         videoCsv: toCsv(rc.video as unknown as Record<string, unknown>[]),
+        htmlCsv: toCsv(rc.html as unknown as Record<string, unknown>[]),
         catatanCsv: toCsv(barisCatatan(coc.items as CocreationModule[])),
         refleksiCsv: toCsv(reflRows),
         // Kolom & urutan sama dengan tabel "Lihat Nilai Aktivitas" + rinciannya.
@@ -1134,6 +1153,10 @@ export default function CommandCenter() {
             <button className="btn-sm" onClick={unduhPerVideo} disabled={busy || demoMode}
                     title="Satu baris per peserta × video: persen terjauh ditonton, dilewat, dipercepat">
               <Icon name="download" /> CSV rincian per video
+            </button>
+            <button className="btn-sm" onClick={unduhPerHtml} disabled={busy || demoMode}
+                    title="Satu baris per peserta × blok HTML bebas: waktu tampil vs waktu baca wajar, bagian digulir, pindah tab, elemen dicoba, isian, skor">
+              <Icon name="download" /> CSV rincian HTML bebas
             </button>
             <button className="btn-sm" onClick={unduhNilai} disabled={busy || demoMode}
                     title="Lima kolom siap Excel: Nama, NIP, Modul, Nilai Aktivitas (0–100), Perlu Ditinjau">
