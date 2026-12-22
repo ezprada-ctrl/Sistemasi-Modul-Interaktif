@@ -6,7 +6,9 @@
 <title>__TITLE__</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- Huruf dimuat TANPA menahan tampilan (media="print" lalu dialihkan ke "all" begitu datang). Di jaringan yang lambat menjangkau Google Fonts, stylesheet biasa membuat halaman putih sampai belasan detik; begini halamannya langsung tampil dengan huruf cadangan, lalu berganti begitu huruf aslinya tiba. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap"></noscript>
 <style>
 :root{
   --bg:#ffffff;
