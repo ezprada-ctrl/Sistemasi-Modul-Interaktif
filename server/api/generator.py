@@ -631,12 +631,43 @@ def _htmlb_jembatan(block_id):
             'skor:function(s,m){k("selesai",[s,m])}};})();</script>')
 
 
+# Kode embed dari YouTube dkk. membawa ukuran mati (width="850" height="478").
+# Kalau slide lebih sempit dari itu (HP, preview), sisi kanannya terpotong.
+# Di sini rasionya dititipkan ke tag-nya; ukurannya diatur HTMLB_CSS_EMBED.
+_RE_SCRIPT_UTUH = re.compile(r'(<!--.*?-->|<script\b.*?</script\s*>|<style\b.*?</style\s*>)', re.I | re.S)
+_RE_IFRAME_TAG = re.compile(r'<iframe\b[^>]*>', re.I)
+_RE_EMBED_VIDEO = re.compile(r'\bsrc\s*=\s*["\']?(?:https?:)?//(?:[\w-]+\.)*(?:youtube\.com|youtube-nocookie\.com|youtu\.be|vimeo\.com|dailymotion\.com)/', re.I)
+# :where() = kekhususan nol: mengalahkan atribut width/height, tapi selalu
+# kalah dari CSS yang ditulis penyusun sendiri.
+HTMLB_CSS_EMBED = ('<style>:where(.htmlb,body) :where(iframe,video){max-width:100%}'
+                   ':where(iframe[data-tempa-rasio]){height:auto;aspect-ratio:var(--tempa-rasio)}</style>')
+
+
+def _iframe_rasio(m):
+    tag = m.group(0)
+    if not _RE_EMBED_VIDEO.search(tag):
+        return tag   # mis. Google Form: tingginya jangan ikut mengecil
+    ukuran = [re.search(r'\s' + n + r'\s*=\s*["\']?(\d+)(?:px)?(?=["\'\s>/])', tag, re.I) for n in ('width', 'height')]
+    if not all(ukuran) or not all(int(u.group(1)) for u in ukuran):
+        return tag
+    rasio = f'--tempa-rasio:{ukuran[0].group(1)}/{ukuran[1].group(1)};'
+    baru, n = re.subn(r'(\sstyle\s*=\s*["\'])', lambda s: s.group(1) + rasio, tag, count=1, flags=re.I)
+    atribut = ' data-tempa-rasio' + ('' if n else f' style="{rasio}"')
+    return baru[:7] + atribut + baru[7:]
+
+
+def _htmlb_embed_muat(raw):
+    """Tandai embed video berukuran mati. Isi script, style & komentar tidak disentuh."""
+    return ''.join(p if i % 2 else _RE_IFRAME_TAG.sub(_iframe_rasio, p)
+                   for i, p in enumerate(_RE_SCRIPT_UTUH.split(raw)))
+
+
 def render_html(b):
-    raw = b.get('raw', '') or ''
+    raw = _htmlb_embed_muat(b.get('raw', '') or '')
     bid = str(b.get('id') or 'html')
     if htmlb_mode(raw) == 'cuplikan':
-        return f'<div class="htmlb" data-htmlb="{html_lib.escape(bid, quote=True)}">{raw}</div>'
-    jembatan = _htmlb_jembatan(bid)
+        return f'<div class="htmlb" data-htmlb="{html_lib.escape(bid, quote=True)}">{HTMLB_CSS_EMBED if re.search(r"<(iframe|video)", raw, re.I) else ""}{raw}</div>'
+    jembatan = _htmlb_jembatan(bid) + HTMLB_CSS_EMBED
     m = re.search(r'<head[^>]*>', raw, re.I) or re.search(r'<html[^>]*>', raw, re.I)
     doc = (raw[:m.end()] + jembatan + raw[m.end():]) if m else (jembatan + raw)
     return (f'<div class="htmlb htmlb-bingkai" data-htmlb="{html_lib.escape(bid, quote=True)}">'
