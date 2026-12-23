@@ -49,8 +49,9 @@ Semua catatan masuk ke **Command Center**, halaman pantauan bagi penyelenggara.
 - **Berapa kali video ditonton ulang** setelah selesai. Ini dianggap tanda
   baik (videonya layak ditonton lagi), bukan pelanggaran. Tontonan ulang baru
   dihitung kalau minimal seperlima panjang video benar-benar diputar.
-- Catatan: rincian di atas berlaku untuk video YouTube. Video yang diunggah
-  langsung lewat blok Media hanya tercatat persen tontonnya.
+- Berlaku untuk video YouTube dan video yang diunggah langsung lewat blok
+  Media. Untuk video unggahan, modul yang di-export sebelum pembaruan
+  23 Des 2026 hanya mencatat persen tontonnya.
 - **Video yang ditempel di HTML bebas ikut direkam** dengan rincian yang sama:
   kode embed YouTube dan tag `<video>`. Ukuran dan rasionya tetap mengikuti
   kode penyusun. Berlaku untuk modul yang di-export sesudah fitur ini ada.

@@ -2,9 +2,12 @@ import { Fragment, useState } from 'react';
 import type { ActivityModule, ActivitySession, ActivityLearner, CocreationModule, CocreationNote, SesiDitandai, RincianSlide, RincianVideo, RincianHtml, RefleksiKiriman, NilaiAktivitasRow } from '../api';
 import { buatXlsx } from '../xlsxSederhana';
 import { namaBerkas, judulGabungan } from '../namaBerkas';
-import { ccCocreation, ccListModules, ccListSessions, ccListLearners, ccRawRows, ccRincian, ccNilai, ccTandaiUji, ccBatalkanTanda, ccDitandai, ccRefleksi } from '../api';
+import { loadDraft, ccCocreation, ccListModules, ccListSessions, ccListLearners, ccRawRows, ccRincian, ccNilai, ccTandaiUji, ccBatalkanTanda, ccDitandai, ccRefleksi } from '../api';
 import { susunPaketAI } from '../paketAI';
-import { buatSamaran, hitung, idBaris, namaUji, tulisHitungan } from '../paketHitung';
+import { bersihkan, buatSamaran, hitung, idBaris, namaUji, tulisHitungan, type Hitungan } from '../paketHitung';
+import { barisJawaban, cocokkanPeta, petaDariDraft, tulisPetaIsi } from '../petaModul';
+import { susunTarikanRapi } from '../tarikanRapi';
+import { buatXlsx as buatXlsxLembar } from '../xlsx';
 import PanduanBaca from './PanduanBaca';
 import RefleksiPanel from './RefleksiPanel';
 import Icon from './Icon';
@@ -771,6 +774,59 @@ export default function CommandCenter() {
     ]));
   }
 
+  /* Slug bentrok: tarikan per slug berisi beberapa modul, sedangkan `sessions`
+     sudah disaring ke judul yang dibuka. Tanpa saringan yang sama, hitungannya
+     mencampur dua modul. */
+  function saringModul() {
+    const bentrok = !!modules.find(m => m.module_slug === activeSlug && m.module_title === activeTitle)?.kemungkinan_bentrok;
+    const sesiIni = new Set(sessions.map(x => x.session_id));
+    return {
+      judulIni: (kolom: string) => (r: Record<string, any>) => !bentrok || (r[kolom] || null) === activeTitle,
+      mentahIni: (rows: Record<string, any>[]) => rows.filter(r => !bentrok || sesiIni.has(r.session_id)).map(r => ({ ...r, learner_id: idBaris(r) }) as Record<string, any>),
+    };
+  }
+  /* Isi modul dari draft-nya. Gagal dimuat atau sudah berbeda = null: unduhan
+     tetap jadi, cuma tanpa nama butir, teks soal, dan teknik penjelasan. */
+  async function ambilPeta(h: Hitungan, mentah: Record<string, any>[]) {
+    try {
+      const judul = new Map(h.layar.filter(l => /^slide-\d+$/.test(l.kunci)).map(l => [Number(l.kunci.slice(6)), String(l.label || '')]));
+      const { raw, uji } = bersihkan(mentah);
+      return cocokkanPeta(petaDariDraft(await loadDraft(activeSlug)), judul, barisJawaban(raw.filter(r => !uji.has(r.id) && h.sesiDipakai.has(r.sid))));
+    } catch { return null; }
+  }
+
+  /* Pasangan Paket untuk AI: angkanya dalam bentuk Excel, satu baris per
+     peserta plus kondisi tiap halaman, konten, dan soal (lihat tarikanRapi.ts).
+     Data mentah dan nilai WAJIB berhasil ditarik; Excel yang separuh kosong
+     akan terbaca seolah pesertanya tidak mengerjakan. */
+  async function unduhExcelRapi() {
+    if (demoMode || !sessions.length) return;
+    mulaiTugas('Menyusun Excel rapi', 'cc-excelrapi');
+    setError('');
+    try {
+      const [mentah, nl] = await Promise.all([ccRawRows(password, activeSlug), ccNilai(password, activeSlug)]);
+      const { judulIni, mentahIni } = saringModul();
+      let rows = mentahIni(mentah as Record<string, any>[]);
+      if (!rows.length) { setError('Belum ada data untuk modul ini.'); return; }
+      let nilai = (nl.nilai as Record<string, any>[]).filter(judulIni('modul'));
+      const samar = samarkan ? buatSamaran([...rows, ...nilai]) : null;
+      if (samar) { rows = rows.map(samar.baris); nilai = nilai.map(samar.baris); }
+      const h = hitung(rows), judul = activeTitle || sessions.find(x => x.module_title)?.module_title || activeSlug;
+      const { lembar } = susunTarikanRapi({ judul, mentah: rows, nilai, h, peta: await ambilPeta(h, rows), terpotong: terpotong || nl.terpotong, disamarkan: !!samar });
+      const url = URL.createObjectURL(await buatXlsxLembar(lembar));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = namaBerkas(judulAktif(), `Excel Rapi${samar ? ' (NIP disamarkan)' : ''}`, 'xlsx');
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      if (samar) download(namaBerkas(judulAktif(), 'JANGAN DIUNGGAH - Kunci NIP', 'csv'), toCsv(samar.kunci));
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   /* Satu berkas MD untuk ditempel/diunggah ke AI: petunjuk analisis, kamus
      data, dan semua tabel modul ini (lihat paketAI.ts). Bagian yang gagal
      ditarik dibiarkan kosong, bukan menggagalkan seluruh paket. */
@@ -807,14 +863,8 @@ export default function CommandCenter() {
         }
       }
       type Baris = Record<string, any>;
-      /* Slug bentrok: tarikan per slug berisi beberapa modul, sedangkan
-         `sessions` sudah disaring ke judul yang dibuka. Tanpa saringan yang
-         sama, hitungan jadinya mencampur dua modul. */
-      const bentrok = !!modules.find(m => m.module_slug === activeSlug && m.module_title === activeTitle)?.kemungkinan_bentrok;
-      const sesiIni = new Set(sessions.map(x => x.session_id));
-      const judulIni = (kolom: string) => (r: Baris) => !bentrok || (r[kolom] || null) === activeTitle;
-      let mentahRows: Baris[] = (mentah as Baris[]).filter(r => !bentrok || sesiIni.has(r.session_id))
-        .map(r => ({ ...r, learner_id: idBaris(r) }));
+      const { judulIni, mentahIni } = saringModul();
+      let mentahRows: Baris[] = mentahIni(mentah as Baris[]);
       let sesiRows: Baris[] = sessions.map(x => ({ ...x }));
       let slideRows: Baris[] = (rc.slide as Baris[]).filter(judulIni('judul_modul'));
       let videoRows: Baris[] = (rc.video as Baris[]).filter(judulIni('judul_modul'));
@@ -839,6 +889,7 @@ export default function CommandCenter() {
           [mentahRows, sesiRows, slideRows, videoRows, htmlRows, catatanRows, refleksiRows, nilaiRows].map(x => x.map(samar.baris));
       }
       const peserta = new Set(sessions.map(x => x.learner_id || x.session_id)).size;
+      const peta = h ? await ambilPeta(h, mentahRows) : null;
       const md = susunPaketAI({
         judul: activeTitle || sessions.find(x => x.module_title)?.module_title || activeSlug,
         slug: activeSlug,
@@ -856,6 +907,7 @@ export default function CommandCenter() {
         ]),
         mentahCsv: toCsv(mentahRows),
         hitungan: h ? tulisHitungan(samar ? hitung(mentahRows) : h, nilaiRows, htmlRows) : '',
+        petaIsi: peta ? tulisPetaIsi(peta) : '',
         disamarkan: !!samar,
         jumlahSesi: sessions.length,
         jumlahPeserta: peserta,
@@ -1593,10 +1645,14 @@ export default function CommandCenter() {
                     title="Satu berkas berisi petunjuk, hasil hitungan jadi, skrip penghitung, dan semua data modul ini. Unggah sebagai lampiran ke AI mana pun, tanpa perlu menulis perintah.">
               <Icon name="download" /> Paket untuk AI (.md)
             </button>
+            <button className="btn-primary btn-sm" onClick={unduhExcelRapi} disabled={busy || demoMode || !sessions.length}
+                    title={demoMode ? 'Tidak tersedia di Mode Contoh' : 'Angka lengkap modul ini: satu baris per peserta, plus kondisi tiap halaman, konten, dan soal. Unggah bersama Paket untuk AI.'}>
+              <Icon name="download" /> Excel rapi (.xlsx)
+            </button>
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13 }}
-                   title="NIP di Paket untuk AI diganti NIP samaran, nama tetap tampil. Berkas kuncinya ikut terunduh terpisah dan jangan diunggah ke AI.">
+                   title="NIP di Paket untuk AI dan Excel rapi diganti NIP samaran, nama tetap tampil. Berkas kuncinya ikut terunduh terpisah dan jangan diunggah ke AI.">
               <input type="checkbox" checked={samarkan} disabled={busy} onChange={e => setSamarkan(e.target.checked)} />
-              Samarkan NIP di Paket
+              Samarkan NIP
             </label>
             <button className="btn-sm" onClick={unduhRingkasan} disabled={!sessions.length}>
               <Icon name="download" /> CSV ringkasan per sesi

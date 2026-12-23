@@ -23,19 +23,19 @@ const nipJanggal = (id: string) => !/^\d{18}$/.test(id) || new Set(id).size <= 3
    Center menghitung peserta. Skripnya juga tidak tahan learner_id kosong. */
 export const idBaris = (r: Baris): string => String(r.learner_id || '').trim() || `TANPA-NIP-${r.session_id}`;
 
-const median = (a: number[]): number | null => {
+export const median = (a: number[]): number | null => {
   if (!a.length) return null;
   const s = [...a].sort((x, y) => x - y), t = s.length >> 1;
   return s.length % 2 ? s[t] : (s[t - 1] + s[t]) / 2;
 };
-const terbanyak = <T,>(a: T[]): T | undefined => {
+export const terbanyak = <T,>(a: T[]): T | undefined => {
   const n = new Map<T, number>();
   for (const x of a) if (x !== null && x !== undefined) n.set(x, (n.get(x) || 0) + 1);
   let hasil: T | undefined, maks = 0;
   for (const [k, v] of n) if (v > maks) { hasil = k; maks = v; }
   return hasil;
 };
-const kelompok = <T,>(a: T[], kunci: (x: T) => string): Map<string, T[]> => {
+export const kelompok = <T,>(a: T[], kunci: (x: T) => string): Map<string, T[]> => {
   const m = new Map<string, T[]>();
   for (const x of a) { const k = kunci(x); const g = m.get(k); if (g) g.push(x); else m.set(k, [x]); }
   return m;
@@ -43,7 +43,7 @@ const kelompok = <T,>(a: T[], kunci: (x: T) => string): Map<string, T[]> => {
 const unik = <T,>(a: T[]) => new Set(a).size;
 
 /* Urutan layar: sampul, slide menaik, kuis sesudah slide terakhir section-nya, ringkasan. */
-function urutLayar(kunci: string[], section: Map<string, string>): string[] {
+export function urutLayar(kunci: string[], section: Map<string, string>): string[] {
   const maks = new Map<string, number>();
   for (const k of kunci) {
     if (!k.startsWith('slide-')) continue;
@@ -63,8 +63,8 @@ function urutLayar(kunci: string[], section: Map<string, string>): string[] {
   });
 }
 
-export function hitung(mentah: Baris[]) {
-  // ---- kebersihan
+/** Baris kembar, preflight, dan sesi uji dibuang; akun uji dikembalikan terpisah. */
+export function bersihkan(mentah: Baris[]) {
   const lihat = new Set<string>();
   let kembar = 0;
   let raw = mentah.filter(r => {
@@ -83,6 +83,11 @@ export function hitung(mentah: Baris[]) {
 
   // ---- akun uji: dikenali dari nama, dibuang per NIP
   const uji = new Set(raw.filter(r => namaUji(r.nama)).map(r => r.id));
+  return { raw, uji, kembar, sesiUji };
+}
+
+export function hitung(mentah: Baris[]) {
+  const { raw, uji, kembar, sesiUji } = bersihkan(mentah);
   let d = raw.filter(r => !uji.has(r.id));
   const kandidat = [...new Map(d.filter(r => nipJanggal(r.id)).map(r => [r.id, r.nama || ''])).entries()]
     .map(([id, nama]) => ({ id, nama }));
@@ -311,13 +316,14 @@ export type Hitungan = ReturnType<typeof hitung>;
    berikutnya = tontonan ulang; lompatan & kecepatannya tidak dihitung.
    HARUS sejalan dengan _tonton_gabung() di server/api/activity_store.py. */
 export function gabungTontonan(sesi: Baris[][]) {
-  const g = { maks: 0, lompat: false, cepat: false, ulang: 0, titik: [] as string[] };
+  const g = { maks: 0, lompat: false, cepat: false, ulang: 0, titik: [] as string[], dur: 0, rate: 1, selesai: false };
   const detik = (s: string) => s.split(':').reduce((a, x) => a * 60 + Number(x), 0);
   let selesai = false;
   for (const s of sesi) {
     const maks = Math.max(0, ...s.map(p => Number(p.persen) || 0));
     const dur = Number(s.map(p => p.dur).filter(Boolean).pop()) || 0;
     const titik = s.map(p => (p.lompat || []) as string[]).reduce((a, b) => (b.length > a.length ? b : a), []);
+    g.dur = dur || g.dur;
     g.ulang += Math.max(0, ...s.map(p => Number(p.ulang) || 0));
     if (selesai) {
       const lewat = titik.reduce((a, t) => { const [x, y] = t.split('-').map(detik); return a + (y > x ? y - x : 0); }, 0);
@@ -326,14 +332,16 @@ export function gabungTontonan(sesi: Baris[][]) {
     }
     g.maks = Math.max(g.maks, maks);
     g.lompat = g.lompat || s.some(p => p.skip);
+    g.rate = Math.max(g.rate, ...s.map(p => Number(p.rate) || 1));
     g.cepat = g.cepat || s.some(p => p.rate != null);
     g.titik.push(...titik);
     selesai = maks >= 95 || s.some(p => p.selesai);
+    g.selesai = selesai;
   }
   return g;
 }
 
-function menitTerlompat(titik: string[]): Set<string> {
+export function menitTerlompat(titik: string[]): Set<string> {
   const detik = (s: string) => s.split(':').reduce((a, x) => a * 60 + Number(x), 0);
   const hasil = new Set<string>();
   for (const t of titik) {

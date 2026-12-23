@@ -3301,19 +3301,33 @@ function htmlbVideo(root, b, doc){
   /* Player yang baru dibuat script-nya penyusun sesudah halaman tampil. */
   try{ new win.MutationObserver(pindai).observe(root, { childList: true, subtree: true }); }catch(e){}
 }
+/* Perekam tag <video>, dipakai blok Media (atribut on... dari generator.py) dan
+   video di HTML bebas. Menonton = aktif, walau mouse-nya diam. */
+function videoBerkasMulai(v, id){
+  videoMarkStarted(id);
+  const st = videoState(id);
+  /* Jam pembanding lompatan dimulai saat diputar. Tanpa ini, menjeda lama lalu
+     menggeser maju terbaca sebagai ditonton wajar, dan menggeser sebelum
+     menekan putar tidak terbaca sama sekali. */
+  if(st._lastCurrentTime == null) st._lastCurrentTime = 0;
+  st._lastCheckAt = Date.now();
+  actNoteMediaActivity();
+}
+function videoBerkasMaju(v, id){
+  if(v.paused) return;
+  videoTrackTime(id, v.currentTime, v.duration, v.playbackRate);
+  if(Date.now() - (v._detak || 0) > 1500){ v._detak = Date.now(); actNoteMediaActivity(); }
+}
+function videoBerkasHenti(v, id, selesai){
+  videoTrackTime(id, v.currentTime, v.duration, v.playbackRate);
+  videoSendCheckpoint(id, selesai);
+}
 function htmlbVideoBerkas(v, id){
-  let detak = 0;
-  const catat = function(){ videoTrackTime(id, v.currentTime, v.duration, v.playbackRate); };
-  const mulai = function(){ videoMarkStarted(id); actNoteMediaActivity(); };
-  v.addEventListener('play', mulai);
-  v.addEventListener('timeupdate', function(){
-    if(v.paused) return;
-    catat();
-    if(Date.now() - detak > 1500){ detak = Date.now(); actNoteMediaActivity(); }
-  });
-  v.addEventListener('pause', function(){ catat(); videoSendCheckpoint(id, false); });
-  v.addEventListener('ended', function(){ catat(); videoSendCheckpoint(id, true); });
-  if(!v.paused) mulai();
+  v.addEventListener('play', function(){ videoBerkasMulai(v, id); });
+  v.addEventListener('timeupdate', function(){ videoBerkasMaju(v, id); });
+  v.addEventListener('pause', function(){ videoBerkasHenti(v, id, false); });
+  v.addEventListener('ended', function(){ videoBerkasHenti(v, id, true); });
+  if(!v.paused) videoBerkasMulai(v, id);
 }
 function htmlbVideoYt(fr, id, win){
   /* Dibuka langsung dari disk: YouTube menolak API-nya (lihat playYouTube). */
@@ -4783,6 +4797,9 @@ function actStart(){
     module_title: MODULE_TITLE,
     total_slide: TOTAL_SLIDES,
     total_video: TOTAL_VIDEO,
+    /* penanda: lompatan & kecepatan video unggahan ikut direkam (Excel rapi
+       memakainya untuk membedakan "tidak dilompati" dari "tidak direkam") */
+    video_unggah: 1,
     total_interaktif: TOTAL_INTERAKTIF,
     total_articulate: TOTAL_ARTICULATE,
     /* penanda: modul ini merekam menit aktif & klik objek Articulate (event articulate_aktif).
@@ -5004,6 +5021,7 @@ function actCloseSlide(){
 function actEnd(reason){
   if(!TRACK_READY || !actSessionId) return;
   actCloseSlide();
+  videoKirimSemua();   /* ditutup saat video masih jalan */
   polaKirim(true);
   actEvent('session_end', { total_ms: Date.now() - actSessionT0, reason: reason || 'unload' });
   actFlush(true);
@@ -5012,7 +5030,7 @@ function actEnd(reason){
 /* visibilitychange + pagehide lebih bisa diandalkan daripada beforeunload
    (terutama di HP, di mana tab sering dibunuh tanpa beforeunload). */
 document.addEventListener('visibilitychange', function(){
-  if(document.visibilityState === 'hidden'){ actCloseSlide(); polaKirim(true); actFlush(true); }
+  if(document.visibilityState === 'hidden'){ actCloseSlide(); videoKirimSemua(); polaKirim(true); actFlush(true); }
   else if(actSessionId){ actMarkSlide(); }
 });
 window.addEventListener('pagehide', function(){ actEnd('pagehide'); });
@@ -6429,7 +6447,7 @@ window._videoProgress = {};
 function videoState(blockId){
   return window._videoProgress[blockId] || (window._videoProgress[blockId] = {
     furthest:0, duration:0, lastSent:-1, started:false, slide:null,
-    maxRate:1, skipped:false, _lastCheckAt:null, _lastCurrentTime:null,
+    maxRate:1, skipped:false, _lastCheckAt:null, _lastCurrentTime:null, _jeda:false,
     /* lompat: [[dari, sampai], ...] detik, wilayah BARU yang dilompati di
        tontonan pertama. selesai: tontonan pertama sudah sampai ujung.
        ulang: berapa kali ditonton ULANG sesudah selesai (dihitung begitu
@@ -6550,8 +6568,11 @@ function videoSendCheckpoint(blockId, ended){
 /* Dipanggil dari goTo() SEBELUM slide yang lagi ditinggalkan diganti -
    video yang masih diputar pas peserta pindah (gak sempat dijeda/selesai
    sendiri) tetap kekirim progres terakhirnya, bukan hilang diam-diam. */
-function videoFlushAll(){
+function videoKirimSemua(){
   for(var blockId in window._videoProgress) videoSendCheckpoint(blockId, false);
+}
+function videoFlushAll(){
+  videoKirimSemua();
   // Video YouTube yang lagi PLAYING pas pindah slide gak sempat kena
   // clearInterval - itu baru kejadian di event onStateChange BERIKUTNYA
   // (pause/selesai), yang gak akan pernah datang karena iframe-nya
@@ -6651,6 +6672,13 @@ function videoOnYtStateChange(blockId, e){
   if(window._ytSamplers[blockId]){ clearInterval(window._ytSamplers[blockId]); delete window._ytSamplers[blockId]; }
   /* Angka, bukan YT.PlayerState: player di dalam HTML bebas bisa memakai YT
      milik bingkainya sendiri. 1 = diputar, 2 = dijeda, 0 = selesai. */
+  /* Selama dijeda video tidak maju, jadi waktu jeda tidak boleh ikut dianggap
+     waktu menonton: tanpa ini, jeda lama lalu geser maju lolos dari catatan
+     lompatan. Cuma sesudah jeda, bukan tiap kali diputar: YouTube juga melapor
+     "diputar" lagi sesudah tersendat, dan itu bukan jeda. */
+  const st = videoState(blockId);
+  if(st._jeda && st._lastCheckAt != null) st._lastCheckAt = Date.now();
+  if(e.data===1 || e.data===2) st._jeda = e.data===2;
   if(e.data===1){
     videoMarkStarted(blockId);
     actNoteMediaActivity();

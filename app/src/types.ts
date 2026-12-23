@@ -331,6 +331,10 @@ export interface QuizQuestion {
   opts: string[];
   correct: number;
   explain: string;
+  /* id Slide yang menjelaskan jawabannya. Diisi penyusun, opsional; dipakai
+     laporan Command Center, tidak tampil ke peserta. id, bukan nomor, karena
+     nomor halaman berubah waktu urutannya disusun ulang. */
+  dijelaskanDi?: string;
 }
 
 export interface ModuleData {

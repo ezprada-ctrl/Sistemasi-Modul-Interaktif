@@ -864,7 +864,7 @@ def render_media(b):
     # walau videonya disuntik lewat innerHTML (beda dari tag <script> yang
     # dibungkam browser kalau ditanam lewat innerHTML). Dipakai buat rekam
     # "seberapa jauh beneran ditonton", bukan cuma "pernah dibuka" - lihat
-    # videoTrackTime/videoSendCheckpoint di shell-template.html.
+    # videoBerkasMulai/Maju/Henti di shell-template.html.
     src = b.get('src', '')
     if not src:
         return ('<div class="card"><p style="color:var(--text-faint);font-size:12.5px;">'
@@ -881,10 +881,10 @@ def render_media(b):
     return (
         '<div class="card">'
         f'<video controls playsinline preload="metadata" src="{src}" data-block="{block_id}" '
-        f'onplay="videoMarkStarted(\'{block_id}\')" '
-        f'ontimeupdate="videoTrackTime(\'{block_id}\',this.currentTime,this.duration)" '
-        f'onpause="videoSendCheckpoint(\'{block_id}\',false)" '
-        f'onended="videoSendCheckpoint(\'{block_id}\',true)" '
+        f'onplay="videoBerkasMulai(this,\'{block_id}\')" '
+        f'ontimeupdate="videoBerkasMaju(this,\'{block_id}\')" '
+        f'onpause="videoBerkasHenti(this,\'{block_id}\',false)" '
+        f'onended="videoBerkasHenti(this,\'{block_id}\',true)" '
         f'style="{style}"></video>'
         f'{caption}</div>'
     )

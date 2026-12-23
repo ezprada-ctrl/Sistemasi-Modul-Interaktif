@@ -12,6 +12,7 @@ export default function QuizBuilder({ module, setModule }: Props) {
   const [activeSection, setActiveSection] = useState(module.sections[0]?.id || '');
 
   const questions = module.quizzes[activeSection] || [];
+  const halaman = [...module.slides].sort((a, b) => a.number - b.number);
 
   function setQuestions(qs: QuizQuestion[]) {
     setModule({ ...module, quizzes: { ...module.quizzes, [activeSection]: qs } });
@@ -247,6 +248,15 @@ export default function QuizBuilder({ module, setModule }: Props) {
             })}
             <textarea style={{ width: '100%', marginTop: 2 }} placeholder="Penjelasan jawaban"
               value={q.explain} onChange={e => updateQuestion(i, { explain: e.target.value })} />
+            <label style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginTop: 8, fontSize: 12.5, color: 'var(--text-dim)' }}
+                   title="Dipakai laporan Command Center untuk melihat apakah penjelasan di halaman itu membantu peserta. Tidak tampil ke peserta.">
+              Dijelaskan di halaman
+              <select style={{ flex: '1 1 220px', minWidth: 0 }} value={halaman.some(s => s.id === q.dijelaskanDi) ? q.dijelaskanDi : ''}
+                onChange={e => updateQuestion(i, { dijelaskanDi: e.target.value || undefined })}>
+                <option value="">Belum ditandai (opsional)</option>
+                {halaman.map(s => <option key={s.id} value={s.id}>{s.number}. {s.title}</option>)}
+              </select>
+            </label>
           </div>
         ))}
       </div>
