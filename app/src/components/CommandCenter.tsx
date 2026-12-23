@@ -293,8 +293,8 @@ function PeringatanSlug() {
           border: '1px solid var(--border-strong)', borderRadius: 'var(--radius-sm)', boxShadow: 'var(--shadow-lg)',
           fontSize: 12.5, fontWeight: 400, lineHeight: 1.5, textAlign: 'left', whiteSpace: 'normal',
         }}>
-          Kode modul ini dipakai lebih dari satu modul. Datanya sudah dipisah, kecuali CSV mentah dan catatan
-          Co-creation. Lain kali, pilih <b>Modul baru</b> saat export.
+          Ada slug yang dipakai beberapa modul berbeda (project didaur ulang). Ke depan: saat export pilih{' '}
+          <b>Modul baru</b>, atau gandakan project di menu <b>Draft</b>.
         </span>
       )}
     </span>
