@@ -1446,6 +1446,51 @@ def _detik_dilompati(lompat):
     return total
 
 
+def _tonton_catat(per_sesi, sid, p):
+    """Rangkum satu kiriman video_progress ke dalam sesinya. Semua isian
+    kumulatif per sesi, jadi yang terbesar/terpanjang yang menang."""
+    s = per_sesi.setdefault(sid, {'persen': 0, 'dur': None, 'rate': None, 'skip': False,
+                                  'lompat': [], 'selesai': False, 'ulang': 0})
+    s['persen'] = max(s['persen'], p.get('persen') or 0)
+    s['ulang'] = max(s['ulang'], p.get('ulang') or 0)
+    s['dur'] = p.get('dur') or s['dur']
+    if p.get('rate') and p['rate'] > (s['rate'] or 0):
+        s['rate'] = p['rate']
+    if len(p.get('lompat') or []) > len(s['lompat']):
+        s['lompat'] = list(p['lompat'])
+    s['skip'] = s['skip'] or bool(p.get('skip'))
+    s['selesai'] = s['selesai'] or bool(p.get('selesai')) or s['persen'] >= 95
+
+
+def _tonton_gabung(per_sesi):
+    """Gabungkan tontonan satu video dari beberapa sesi (urut waktu).
+
+    Modul mulai dari nol tiap dibuka, jadi dia cuma tahu tontonan ulang di
+    kunjungan yang sama. Video yang SUDAH selesai di sesi terdahulu lalu diputar
+    lagi di sesi berikutnya dikenali di sini, dengan syarat yang sama dengan
+    modul: yang benar-benar diputar >= 20% durasi. Lompatan & kecepatan di sesi
+    ulangan tidak dihitung - yang dinilai tontonan pertama.
+    HARUS sejalan dengan gabungTontonan() di app/src/paketHitung.ts."""
+    g = {'persen': 0, 'dur': None, 'rate': None, 'skip': False, 'lompat': [], 'selesai': False, 'ulang': 0}
+    for s in per_sesi.values():
+        g['dur'] = s['dur'] or g['dur']
+        g['ulang'] += s['ulang']
+        if g['selesai']:
+            diputar = s['persen'] / 100
+            if s['dur']:
+                diputar -= _detik_dilompati(s['lompat']) / s['dur']
+            if diputar >= 0.2:
+                g['ulang'] += 1
+            continue
+        g['persen'] = max(g['persen'], s['persen'])
+        if s['rate'] and s['rate'] > (g['rate'] or 0):
+            g['rate'] = s['rate']
+        g['skip'] = g['skip'] or s['skip']
+        g['lompat'] += s['lompat']
+        g['selesai'] = s['selesai']
+    return g
+
+
 def _skor_video(v):
     """Skor 0-100 satu video dari rangkuman tontonannya."""
     cakupan = (v['persen'] or 0) / 100
@@ -1508,17 +1553,7 @@ def nilai_aktivitas(rows):
             if k:
                 interaksi.add(k)
         elif t == 'video_progress' and p.get('block'):
-            v = video.setdefault(p['block'], {'persen': 0, 'dur': None, 'rate': None,
-                                              'lompat_sesi': {}, 'ulang_sesi': {}})
-            v['persen'] = max(v['persen'], p.get('persen') or 0)
-            if p.get('dur'):
-                v['dur'] = p['dur']
-            if p.get('rate') and p['rate'] > (v['rate'] or 0):
-                v['rate'] = p['rate']
-            if p.get('lompat') and len(p['lompat']) > len(v['lompat_sesi'].get(sid, [])):
-                v['lompat_sesi'][sid] = p['lompat']
-            if p.get('ulang'):
-                v['ulang_sesi'][sid] = max(v['ulang_sesi'].get(sid, 0), p['ulang'])
+            _tonton_catat(video.setdefault(p['block'], {}), sid, p)
         elif t == 'articulate_selesai' and p.get('blok'):
             art_selesai.add(p['blok'])
         elif t == 'articulate_aktif' and p.get('blok'):
@@ -1571,11 +1606,7 @@ def nilai_aktivitas(rows):
     if total_video:
         jumlah = 0
         for v in video.values():
-            jumlah += _skor_video({
-                'persen': v['persen'], 'dur': v['dur'], 'rate': v['rate'],
-                'lompat': [x for l in v['lompat_sesi'].values() for x in l],
-                'ulang': sum(v['ulang_sesi'].values()),
-            })
+            jumlah += _skor_video(_tonton_gabung(v))
         skor['video'] = min(100.0, jumlah / total_video)
     # -- Articulate: 90 x objek dicoba + 10 kalau selesai; tanpa daftar objek
     #    (Rise / gagal dibaca): selesai = 100, sempat aktif >= 1 menit = 40 --
@@ -2076,32 +2107,11 @@ def rincian_per_slide_dan_video(module_slug=None):
                     continue
                 v = video_acc.setdefault(dasar + (block,), {
                     'nama': nama or '', 'slide': p.get('slide'),
-                    'persen_terjauh': 0, 'kecepatan_maks': None, 'dilewat': False,
-                    'total_video_modul': None,
-                    'lompat': [], 'selesai': False, 'ulang': 0, 'dur': None,
+                    'total_video_modul': None, 'per_sesi': {},
                 })
-                persen = p.get('persen')
-                if persen is not None and persen > v['persen_terjauh']:
-                    v['persen_terjauh'] = persen
+                _tonton_catat(v['per_sesi'], sid, p)
                 if p.get('slide') is not None:
                     v['slide'] = p['slide']
-                if p.get('rate') and p['rate'] > (v['kecepatan_maks'] or 0):
-                    v['kecepatan_maks'] = p['rate']
-                if p.get('skip'):
-                    v['dilewat'] = True
-                # Isian sejak 2026-12-21 (modul lama tidak mengirimnya, jadi
-                # semuanya opsional). Nilainya kumulatif per sesi: daftar
-                # lompat terpanjang dan ulang terbesar yang menang. Antar-sesi
-                # ulang MENJUMLAH - tiap sesi menghitung tontonan ulangnya sendiri.
-                if p.get('lompat') and len(p['lompat']) > len(v.setdefault('_lompat_sesi', {}).get(sid, [])):
-                    v['_lompat_sesi'][sid] = list(p['lompat'])
-                if p.get('selesai'):
-                    v['selesai'] = True
-                if p.get('ulang'):
-                    u = v.setdefault('_ulang_sesi', {})
-                    u[sid] = max(u.get(sid, 0), p['ulang'])
-                if p.get('dur'):
-                    v['dur'] = p['dur']
                 if nama and not v['nama']:
                     v['nama'] = nama
             elif t in ('html_aktif', 'html_catat', 'html_selesai'):
@@ -2169,21 +2179,22 @@ def rincian_per_slide_dan_video(module_slug=None):
 
     video_rows = []
     for (nip, slug, judul, block), v in video_acc.items():
+        g = _tonton_gabung(v['per_sesi'])
         video_rows.append({
             'nip': nip, 'nama': v['nama'],
             'modul': slug, 'judul_modul': judul,
             'slide': v['slide'] if v['slide'] is not None else '',
             'blok': block,
-            'persen_terjauh': v['persen_terjauh'],
-            'dilewat': 'YA' if v['dilewat'] else '',
-            'kecepatan_maks': v['kecepatan_maks'] or '',
+            'persen_terjauh': g['persen'],
+            'dilewat': 'YA' if g['skip'] else '',
+            'kecepatan_maks': g['rate'] or '',
             'total_video_di_modul': (v['total_video_modul']
                                      if v['total_video_modul'] is not None else ''),
-            'durasi_video_menit': round(v['dur'] / 60, 1) if v['dur'] else '',
-            'tontonan_pertama_utuh': ('YA' if v['selesai'] and not v['dilewat']
-                                      else ('TIDAK' if v['selesai'] or v['persen_terjauh'] else '')),
-            'ditonton_ulang': sum((v.get('_ulang_sesi') or {}).values()) or '',
-            'titik_lompat': '; '.join(x for l in (v.get('_lompat_sesi') or {}).values() for x in l),
+            'durasi_video_menit': round(g['dur'] / 60, 1) if g['dur'] else '',
+            'tontonan_pertama_utuh': ('YA' if g['selesai'] and not g['skip']
+                                      else ('TIDAK' if g['selesai'] or g['persen'] else '')),
+            'ditonton_ulang': g['ulang'] or '',
+            'titik_lompat': '; '.join(g['lompat']),
         })
     video_rows.sort(key=_urutan_baca)
 

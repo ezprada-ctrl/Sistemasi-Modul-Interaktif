@@ -237,10 +237,18 @@ def run(a):
         out['baca_cepat_dari_kata'] = rr
 
     # ---- video
-    vp = ev(d, 'video_progress', ['block', 'persen', 'rate', 'skip', 'slide'])
+    vp = ev(d, 'video_progress', ['block', 'persen', 'rate', 'skip', 'slide', 'selesai'])
     blocks = []; pv = pd.DataFrame()
     if len(vp):
         vp['persen'] = vp.persen.astype(float)
+        # Yang dinilai tontonan PERTAMA: sesi sesudah video itu selesai = tontonan ulang.
+        buang = []
+        for _, g in vp.groupby(['learner_id', 'block']):
+            tuntas = False
+            for _, s in g.groupby('session_id', sort=False):
+                if tuntas: buang.extend(s.index)
+                tuntas = tuntas or bool((s.persen >= 95).any() or s.selesai.fillna(False).any())
+        vp = vp.drop(index=buang)
         pv = vp.groupby(['learner_id', 'block']).agg(
             slide=('slide', 'first'), maxp=('persen', 'max'),
             skip=('skip', lambda s: bool(s.fillna(False).any())), skip_ada=('skip', lambda s: s.notna().any()),

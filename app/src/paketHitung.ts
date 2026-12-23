@@ -161,16 +161,12 @@ export function hitung(mentah: Baris[]) {
   const penuhVideo = new Map<string, number>();
   const video = blokVideo.map(([blok, g]) => {
     const per = [...kelompok(g, r => r.id)].map(([id, x]) => {
-      const maks = Math.max(...x.map(r => Number(r.p.persen) || 0));
-      const lompat = x.some(r => r.p.skip), cepat = x.some(r => r.p.rate != null);
+      const g = gabungTontonan([...kelompok(x, r => r.sid).values()].map(s => s.map(r => r.p)));
+      const { maks, lompat, cepat } = g;
       if (maks >= 100) penuhVideo.set(id, (penuhVideo.get(id) || 0) + 1);
-      /* lompat & ulang kumulatif per sesi: ambil yang terpanjang/terbesar per
-         sesi, lalu jumlahkan antarsesi (sama dengan server). */
-      const sesi = [...kelompok(x, r => r.sid).values()];
       return {
         maks, lompat, cepat, bersih: maks >= 100 && !lompat && !cepat,
-        ulang: sesi.reduce((a, s) => a + Math.max(...s.map(r => Number(r.p.ulang) || 0)), 0),
-        titik: sesi.flatMap(s => s.map(r => (r.p.lompat || []) as string[]).reduce((a, b) => (b.length > a.length ? b : a), [])),
+        ulang: g.ulang, titik: g.titik,
       };
     });
     const slide = g[0].p.slide;
@@ -310,6 +306,33 @@ export type Hitungan = ReturnType<typeof hitung>;
 
 /* "1:20-3:05" -> menit-menit yang kena ("1:00-2:00", ...), supaya lompatan yang
    tumpang-tindih antarpeserta bisa dijumlah walau ujungnya tidak persis sama. */
+/* Tontonan satu video oleh satu peserta, digabung dari beberapa sesi (urut
+   waktu). Video yang sudah selesai lalu diputar lagi (>= 20% durasi) di sesi
+   berikutnya = tontonan ulang; lompatan & kecepatannya tidak dihitung.
+   HARUS sejalan dengan _tonton_gabung() di server/api/activity_store.py. */
+export function gabungTontonan(sesi: Baris[][]) {
+  const g = { maks: 0, lompat: false, cepat: false, ulang: 0, titik: [] as string[] };
+  const detik = (s: string) => s.split(':').reduce((a, x) => a * 60 + Number(x), 0);
+  let selesai = false;
+  for (const s of sesi) {
+    const maks = Math.max(0, ...s.map(p => Number(p.persen) || 0));
+    const dur = Number(s.map(p => p.dur).filter(Boolean).pop()) || 0;
+    const titik = s.map(p => (p.lompat || []) as string[]).reduce((a, b) => (b.length > a.length ? b : a), []);
+    g.ulang += Math.max(0, ...s.map(p => Number(p.ulang) || 0));
+    if (selesai) {
+      const lewat = titik.reduce((a, t) => { const [x, y] = t.split('-').map(detik); return a + (y > x ? y - x : 0); }, 0);
+      if (maks / 100 - (dur ? lewat / dur : 0) >= 0.2) g.ulang++;
+      continue;
+    }
+    g.maks = Math.max(g.maks, maks);
+    g.lompat = g.lompat || s.some(p => p.skip);
+    g.cepat = g.cepat || s.some(p => p.rate != null);
+    g.titik.push(...titik);
+    selesai = maks >= 95 || s.some(p => p.selesai);
+  }
+  return g;
+}
+
 function menitTerlompat(titik: string[]): Set<string> {
   const detik = (s: string) => s.split(':').reduce((a, x) => a * 60 + Number(x), 0);
   const hasil = new Set<string>();
