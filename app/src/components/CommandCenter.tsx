@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import type { ActivityModule, ActivitySession, ActivityLearner, CocreationModule, CocreationNote, SesiDitandai, RincianSlide, RincianVideo, RincianHtml, RefleksiKiriman, NilaiAktivitasRow } from '../api';
 import { buatXlsx } from '../xlsxSederhana';
 import { namaBerkas, judulGabungan } from '../namaBerkas';
@@ -263,6 +263,42 @@ function jarakWaktu(iso: string): string {
   if (hari < 30) return `${hari} hari lalu`;
   if (hari < 365) return `${Math.floor(hari / 30)} bulan lalu`;
   return `${Math.floor(hari / 365)} tahun lalu`;
+}
+
+/* Segitiga bentrok slug: keterangannya baru muncul saat disorot (atau disentuh
+   / difokus). position:fixed karena ikonnya duduk di dalam teks yang dipotong
+   (overflow hidden) - popup absolute bakal ikut terpotong. */
+function PeringatanSlug() {
+  const [di, setDi] = useState<{ x: number; y: number } | null>(null);
+  const buka = (e: { currentTarget: HTMLElement }) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    setDi({ x: Math.max(12, Math.min(r.left, window.innerWidth - 372)), y: r.bottom + 6 });
+  };
+  const tutup = () => setDi(null);
+  useEffect(() => {
+    if (!di) return;
+    window.addEventListener('scroll', tutup, true);
+    return () => window.removeEventListener('scroll', tutup, true);
+  }, [di]);
+  return (
+    // title kosong: mencegah tooltip bawaan baris induknya ikut muncul.
+    <span title="" tabIndex={0} aria-label="Peringatan: kode modul dipakai beberapa modul"
+      onMouseEnter={buka} onMouseLeave={tutup} onFocus={buka} onBlur={tutup}
+      style={{ marginLeft: 6, color: 'var(--danger)', cursor: 'help' }}>
+      ⚠
+      {di && (
+        <span role="tooltip" style={{
+          position: 'fixed', left: di.x, top: di.y, zIndex: 100, width: 360, maxWidth: 'calc(100vw - 24px)',
+          padding: '10px 12px', background: 'var(--surface)', color: 'var(--text)',
+          border: '1px solid var(--border-strong)', borderRadius: 'var(--radius-sm)', boxShadow: 'var(--shadow-lg)',
+          fontSize: 12.5, fontWeight: 400, lineHeight: 1.5, textAlign: 'left', whiteSpace: 'normal',
+        }}>
+          Kode modul ini dipakai lebih dari satu modul. Datanya sudah dipisah, kecuali CSV mentah dan catatan
+          Co-creation. Lain kali, pilih <b>Modul baru</b> saat export.
+        </span>
+      )}
+    </span>
+  );
 }
 
 /**
@@ -747,7 +783,7 @@ export default function CommandCenter() {
   /* Konten HTML bebas: satu baris per peserta x blok - waktu tampil dibanding
      waktu baca wajar, bagian yang digulir, pindah tab / ditinggal diam, elemen
      dicoba dari total (dibaca dari kode + DOM), isian peserta, laporan
-     TEMPA.catat/TEMPA.selesai dari HTML-nya sendiri. */
+     MODULA.catat/MODULA.selesai dari HTML-nya sendiri. */
   async function unduhPerHtml() {
     if (demoMode) { setError('Mode Contoh: rincian HTML bebas cuma ada di data sungguhan.'); return; }
     const d = await ambilRincian();
@@ -1106,7 +1142,7 @@ export default function CommandCenter() {
               <span style={{ flex: 1, minWidth: 0 }}>
                 <span style={{ display: 'block', fontWeight: aktif ? 700 : 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {namaEntri(m)}
-                  {m.kemungkinan_bentrok && <span style={{ marginLeft: 6, color: 'var(--danger)' }}>⚠</span>}
+                  {m.kemungkinan_bentrok && <PeringatanSlug />}
                 </span>
                 <span style={{ display: 'block', fontSize: 10.5, color: 'var(--text-faint)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {m.module_slug}
@@ -1156,7 +1192,7 @@ export default function CommandCenter() {
             <span style={{ minWidth: 0 }}>
               <span style={{ display: 'block', fontWeight: 700, fontSize: 13.5 }}>
                 {namaEntri(terpilih)}
-                {terpilih.kemungkinan_bentrok && <span style={{ marginLeft: 6, color: 'var(--danger)' }}>⚠</span>}
+                {terpilih.kemungkinan_bentrok && <PeringatanSlug />}
               </span>
               <span style={{ display: 'block', fontSize: 10.5, color: 'var(--text-faint)' }}>
                 {terpilih.module_slug} · {terpilih.sessions} sesi · {terpilih.learners} peserta · terakhir {jarakWaktu(terpilih.last_seen)}
@@ -1224,17 +1260,6 @@ export default function CommandCenter() {
           </div>
         )}
 
-        {/* Peringatan bentrok slug: satu slug isinya beberapa judul modul =
-            project didaur ulang, data dua modul nyampur. Masih bisa dipisah
-            lewat kolom "Modul" di tabel per sesi (tiap sesi bawa judulnya). */}
-        {modules.some(m => m.kemungkinan_bentrok) && (
-          <p className="hint" style={{ marginTop: -8, marginBottom: 16, color: 'var(--danger)' }}>
-            ⚠ Ada slug yang dipakai beberapa modul berbeda (project didaur ulang). Modul-modulnya <b>sudah dipisah</b>{' '}
-            jadi baris sendiri di daftar ini, jadi tiap modul bisa dibaca &amp; diselesaikan terpisah — yang masih
-            bercampur cuma <b>CSV mentah</b> dan <b>catatan Co-creation</b>, karena keduanya nempel per slug.
-            Ke depan: kalau aplikasi bertanya “Ini modul baru atau modul yang sama?” saat export, pilih <strong>Modul baru</strong>. Bisa juga gandakan project lewat tombol ⧉ di menu <strong>Draft</strong> (Preview &amp; Export). Dua-duanya memberi slug sendiri.
-          </p>
-        )}
         </>
         );
       })()}
