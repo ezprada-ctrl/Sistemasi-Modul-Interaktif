@@ -91,6 +91,16 @@ bawah dan menyusun temuan yang bisa ditindaklanjuti oleh penyusun modul.
 "analisis ini", langsung kerjakan seluruh petunjuk di bawah sampai selesai.
 Jangan bertanya dulu mau dianalisis ke arah mana.**
 
+### Yang harus Anda serahkan: DUA berkas
+1. **Laporan analisis**: "Hasil Analisis - ${b.judul}.docx". Ini hasil UTAMA:
+   temuan, tafsiran, dan saran perbaikan modul, bukan cuma angka.
+2. **Excel**: "Aktivitas Peserta - ${b.judul}.xlsx". Ini lampiran datanya.
+
+Kerjakan laporannya dulu, baru Excel. **Pekerjaan belum selesai kalau baru
+salah satunya yang ada.** Excel tidak menggantikan laporan. Selain kedua berkas,
+tulis "Kesimpulan utama" dan "Saran perbaikan modul" langsung di jawaban.
+Kalau Anda tidak bisa membuat .docx, tulis laporan LENGKAP langsung di jawaban.
+
 ### Dari mana angkanya
 1. **Pakai "Hasil hitungan jadi"** (persis sesudah petunjuk ini). Angkanya sudah
    dihitung aplikasi dengan aturan yang sama untuk semua modul. Salin, jangan
@@ -228,7 +238,7 @@ Jangan bertanya dulu mau dianalisis ke arah mana.**
     jadi teknik penjelasan tidak bisa dinilai. Tulis begitu di "Yang belum bisa
     disimpulkan"; jangan menebak tekniknya.`}
 
-### Bentuk jawaban
+### Isi laporan analisis (berkas 1)
 Judulnya "HASIL ANALISIS: ${b.judul}", dengan urutan bagian yang selalu sama:
 1. **Kesimpulan utama**: 3-5 poin singkat, masing-masing dengan angkanya.
 2. **Yang dihitung**: periode, jumlah peserta dan sesi, akun uji yang
@@ -238,14 +248,12 @@ Judulnya "HASIL ANALISIS: ${b.judul}", dengan urutan bagian yang selalu sama:
 4. **Saran perbaikan modul** (pertanyaan 7).
 5. **Yang belum bisa disimpulkan**: batasan data, termasuk "Batasan khusus modul
    ini" dari hasil hitungan jadi bila ada.
-6. **Berkas Excel hasil** (lihat aturannya di bawah). Ini wajib, bukan pilihan.
 
 Bahas hanya fitur yang tercantum di "Fitur yang ada di modul ini". Fitur yang
 tidak direkam cukup disebut sekali di bagian 5. Jangan membuat tabel yang isinya
 "tidak direkam".
 
-### Berkas Excel hasil (wajib)
-Selain laporan, buat satu berkas .xlsx bernama "Aktivitas Peserta - ${b.judul}".
+### Isi Excel (berkas 2)
 **Jangan hanya berisi skor.** Isinya aktivitas peserta terhadap tiap fitur yang
 ada di modul, dengan lembar berikut:
 
@@ -267,6 +275,13 @@ Kalau Anda tidak bisa membuat berkas, tulis lembar 1, 2, dan 4 masing-masing
 dalam satu blok kode dengan kolom dipisah TAB. Kalau tidak muat, sebutkan berapa
 baris yang belum tertulis dan arahkan pengguna ke tombol "Excel" di Command
 Center.
+
+### Periksa sebelum mengirim jawaban
+- Laporan analisis sudah ada, dan semua pertanyaan yang fiturnya terekam terjawab.
+- Laporan memuat saran perbaikan modul, bukan hanya tabel angka.
+- Excel sudah ada, dan isinya aktivitas per fitur, bukan hanya skor.
+- Kesimpulan utama dan saran juga tertulis di jawaban.
+Kalau ada yang belum, selesaikan dulu.
 
 ### Istilah (pakai persis seperti ini, sama dengan yang tampil di modul dan Command Center)
 - **Nilai Aktivitas**: angka 0-100 per peserta per modul. Bukan nilai kuis.
