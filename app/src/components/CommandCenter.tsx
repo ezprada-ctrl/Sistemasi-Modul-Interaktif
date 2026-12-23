@@ -6,7 +6,7 @@ import { loadDraft, ccCocreation, ccListModules, ccListSessions, ccListLearners,
 import { susunPaketAI } from '../paketAI';
 import { bersihkan, buatSamaran, hitung, idBaris, namaUji, tulisHitungan, type Hitungan } from '../paketHitung';
 import { barisJawaban, cocokkanPeta, petaDariDraft, tulisPetaIsi } from '../petaModul';
-import { susunTarikanRapi } from '../tarikanRapi';
+import { lembarKeCsv, susunTarikanRapi } from '../tarikanRapi';
 import { buatXlsx as buatXlsxLembar } from '../xlsx';
 import PanduanBaca from './PanduanBaca';
 import RefleksiPanel from './RefleksiPanel';
@@ -925,7 +925,10 @@ export default function CommandCenter() {
           [mentahRows, sesiRows, slideRows, videoRows, htmlRows, catatanRows, refleksiRows, nilaiRows].map(x => x.map(samar.baris));
       }
       const peserta = new Set(sessions.map(x => x.learner_id || x.session_id)).size;
-      const peta = h ? await ambilPeta(h, mentahRows) : null;
+      const hPakai = h && samar ? hitung(mentahRows) : h;
+      const peta = hPakai ? await ambilPeta(hPakai, mentahRows) : null;
+      const rapi = hPakai ? susunTarikanRapi({ judul: judulAktif(), mentah: mentahRows, nilai: nilaiRows, h: hPakai, peta, terpotong: terpotong || nl.terpotong, disamarkan: !!samar }).lembar : [];
+      const lembarCsv = (n: string) => { const l = rapi.find(x => x.name === n); return l ? lembarKeCsv(l) : ''; };
       const md = susunPaketAI({
         judul: activeTitle || sessions.find(x => x.module_title)?.module_title || activeSlug,
         slug: activeSlug,
@@ -942,7 +945,9 @@ export default function CommandCenter() {
           'rincian_komponen', 'bonus', 'pengurang', 'alasan_ditinjau',
         ]),
         mentahCsv: toCsv(mentahRows),
-        hitungan: h ? tulisHitungan(samar ? hitung(mentahRows) : h, nilaiRows, htmlRows) : '',
+        hitungan: hPakai ? tulisHitungan(hPakai, nilaiRows, htmlRows) : '',
+        fiturCsv: lembarCsv('Fitur Modul'),
+        aktivitasCsv: lembarCsv('Ringkasan'),
         petaIsi: peta ? tulisPetaIsi(peta) : '',
         disamarkan: !!samar,
         jumlahSesi: sessions.length,

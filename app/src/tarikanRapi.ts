@@ -5,6 +5,9 @@
    untuk AI supaya Excel dan MD tidak pernah berbeda. Judul kolom selalu di baris
    pertama, supaya AI membacanya langsung sebagai tabel.
 
+   Yang ditampilkan HANYA yang ada rekamannya: kolom dan lembar tanpa satu pun
+   isi dibuang, lalu disebut ringkas di Fitur Modul dan Arti Kolom.
+
    Tiga hal yang HARUS dibedakan: angka 0, "Belum ...", dan "Tidak direkam".
    Peserta tidak boleh terlihat malas karena modulnya belum merekam. */
 import { bersihkan, gabungTontonan, kelompok, median, menitTerlompat, terbanyak, urutLayar, type Hitungan } from './paketHitung';
@@ -13,9 +16,15 @@ import { waktuExcel, type JenisKolom, type XlsxSheet } from './xlsx';
 
 type Baris = Record<string, any>;
 type Sel = string | number;
-interface Kolom<T> { nama: string; arti: string; hitung: string; isi: (x: T) => Sel; jenis?: JenisKolom; lebar?: number; sejenis?: string; grup?: string }
+interface Kolom<T> { nama: string; arti: string; hitung: string; isi: (x: T) => Sel; jenis?: JenisKolom; lebar?: number; sejenis?: string; grup?: string;
+  /** Angka 0 di semua baris tetap ditampilkan (0-nya bermakna). */
+  nolPenting?: boolean }
 
 const BLM = 'Belum dikerjakan', BUKA = 'Belum dibuka', TDK = 'Tidak direkam', TANPA = 'Tidak diketahui';
+/* Isi yang bukan rekaman. Kolom yang seluruhnya begini tidak ditampilkan. */
+const KOSONG = new Set([BLM, BUKA, TDK, TANPA, '', '-', 'Belum selesai', 'Belum tuntas', 'Belum ada skor', 'Belum ada yang menjawab', 'Belum ditandai penyusun', 'Tidak ada', 'Tidak ada di modul ini',
+  'Tidak ada di halaman ini', 'Tidak ada laporan selesai', 'Tidak ada yang sama', 'Tidak dapat dihitung', 'Tidak diisi', 'Tidak ikut dihitung', 'Tidak menulis catatan', 'Tidak pernah ditegur',
+  'Halaman penjelas belum ditandai', 'Jumlah elemen tidak diketahui', 'Teks soal tidak tersedia', '0 dari 0']);
 const menit = (ms: number) => Math.round(ms / 6000) / 10;
 const satu = (x: number) => Math.round(x * 10) / 10;
 const potong = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
@@ -122,6 +131,18 @@ export function susunTarikanRapi(b: BahanRapi): HasilRapi {
   const art = kumpul(peta?.articulate, evArt, r => r.p.blok, () => 'Articulate');
   const evHtml = semua.filter(r => /^html_(aktif|catat|selesai)$/.test(r.jenis) && r.p.blok);
   const html = kumpul(peta?.html, evHtml, r => r.p.blok, () => 'HTML bebas');
+  /* Draft memuat lebih banyak daripada yang dilaporkan modulnya: kelebihannya
+     ditambahkan sesudah export, jadi peserta tidak pernah melihatnya. */
+  const pangkas = (a: [string, Isi][], total: number, terekam: Set<string>) => {
+    if (!total || a.length <= total) return;
+    for (let i = a.length - 1; i >= 0; i--) if (!terekam.has(a[i][0])) a.splice(i, 1);
+  };
+  pangkas(menu, maksCfg('total_interaktif'), new Set(klik.map(r => kunciMenu(r.p))));
+  pangkas(art, maksCfg('total_articulate'), new Set(evArt.map(r => r.p.blok)));
+  if (video.filter(([k]) => !/-v\d+$/.test(k)).length > maksCfg('total_video') && maksCfg('total_video')) {
+    const diputar = new Set(evVideo.map(r => r.p.block));
+    for (let i = video.length - 1; i >= 0; i--) if (!diputar.has(video[i][0]) && !/-v\d+$/.test(video[i][0])) video.splice(i, 1);
+  }
   // Butir tanpa nama (draft tidak tersedia) diberi nomor urut, bukan kode acak.
   [menu, video, art, html].forEach(a => a.forEach(([, x], i) => { if (!x.nama) x.nama = a === video || a === html ? (x.slide ? label.get(`slide-${x.slide}`) || '' : `nomor ${i + 1}`) : `butir ${i + 1} (nama tidak direkam)`; }));
   const sebut = (x: Isi) => `${x.jenis}${x.slide ? ` halaman ${x.slide}` : ''}: ${potong(x.nama, 90)}`;
@@ -220,8 +241,8 @@ export function susunTarikanRapi(b: BahanRapi): HasilRapi {
     P('Total menit aktif', 'Waktu layar: lama peserta aktif di modul.', 'Waktu diam dan pindah tab tidak dihitung. Diam baru berhenti dihitung sesudah 4 menit (di halaman materi ditambah waktu baca wajarnya).', o => menit(o.total), D),
     P('Jumlah sesi', 'Berapa kali modul dibuka.', 'Satu kali buka sampai tutup = satu sesi.', o => o.sesi.length),
     P('Terakhir aktif (WIB)', 'Catatan terakhir peserta.', 'Jam perangkat peserta, diubah ke WIB.', o => waktuExcel(o.akhir), W),
-    P('Rata-rata nilai kuis', 'Rata-rata nilai terbaik tiap kuis.', 'Kuis yang belum dikerjakan tidak dihitung nol.', rataKuis, D),
-    ...(secKuis.length ? [P(`Kuis lulus (dari ${secKuis.length})`, 'Kuis yang sudah lulus.', 'Nilai terbaik dan batas lulus saat itu.', o => [...o.kuis.values()].filter(x => x.lulus).length)] : []),
+    ...(secKuis.length ? [P('Rata-rata nilai kuis', 'Rata-rata nilai terbaik tiap kuis.', 'Kuis yang belum dikerjakan tidak dihitung nol.', rataKuis, D),
+      P(`Kuis lulus (dari ${secKuis.length})`, 'Kuis yang sudah lulus.', 'Nilai terbaik dan batas lulus saat itu.', o => [...o.kuis.values()].filter(x => x.lulus).length)] : []),
     ...(nKc ? [P(`Soal latihan dijawab (dari ${nKc})`, 'Soal latihan singkat yang dijawab, benar atau salah.', 'Jumlah soal berbeda.', o => o.kcJawab.size)] : []),
     ...(nMenu ? [P(`Menu interaktif dibuka (dari ${nMenu})`, 'Kartu lipat, tab, langkah alur, dan jendela penjelasan yang dibuka.', 'Butir berbeda. Tab dan langkah pertama tidak dihitung karena terbuka sendiri.', o => o.klik.size)] : []),
     ...(nVideo ? [P(`Video sampai akhir (dari ${nVideo})`, 'Video yang diputar sampai minimal 95%.', 'Termasuk yang dilompati. Lihat lembar Video.', o => [...o.vid.values()].filter(v => v.maks >= 95).length)] : []),
@@ -247,7 +268,7 @@ export function susunTarikanRapi(b: BahanRapi): HasilRapi {
     P('Tuntas', 'Ya kalau halaman terakhir modul sudah dibuka.', 'Dari catatan buka halaman.', o => (o.tuntas !== null ? 'Ya' : 'Belum')),
     P('Waktu tuntas (WIB)', 'Pertama kali sampai di halaman terakhir.', 'Saat kunjungan pertama ke halaman itu selesai.', o => (o.tuntas !== null ? waktuExcel(o.tuntas) : 'Belum tuntas'), W),
     P('Jam dari pertama buka sampai tuntas', 'Jarak waktu, termasuk saat tidak belajar.', 'Waktu tuntas dikurangi pertama buka.', o => (o.tuntas !== null ? satu((o.tuntas - o.awal) / 3600_000) : 'Belum tuntas'), D),
-    ...KOMPONEN.map(k => P(`${k} (skor 0-100)`, 'Skor bagian ini sebelum dikalikan bobot.', 'Rumus resmi server. "Tidak ikut dihitung" = bagian itu tidak ada atau tidak direkam.', o => o.skor.get(k) ?? 'Tidak ikut dihitung', { sejenis: '‹Bagian› (skor 0-100)', lebar: 15 })),
+    ...KOMPONEN.map(k => P(`${k} (skor 0-100)`, 'Skor bagian ini sebelum dikalikan bobot.', 'Rumus resmi server. "Tidak ikut dihitung" = bagian itu tidak ada atau tidak direkam.', o => o.skor.get(k) ?? 'Tidak ikut dihitung', { sejenis: '‹Bagian› (skor 0-100)', lebar: 15, nolPenting: true })),
     P('Nilai sebelum bonus dan pengurang', 'Gabungan skor semua bagian sesuai bobotnya.', 'Jumlah skor kali bobot dibagi jumlah bobot. Selisih kecil bisa muncul karena skor sudah dibulatkan.', o => { const b = [...String(o.n?.rincian_komponen || '').matchAll(/ (\d+(?:\.\d+)?) \(bobot (\d+(?:\.\d+)?)%\)/g)].map(m => [Number(m[1]), Number(m[2])]), n = jumlah(b, x => x[1]); return n ? satu(jumlah(b, x => x[0] * x[1]) / n) : tanpaNilai; }, D),
     P('Bonus catatan bersama', 'Tambahan karena menulis catatan bersama.', 'Diberikan sekali.', o => (o.n ? Number(o.n.bonus) || 0 : tanpaNilai)),
     P('Pengurang karena tetap lanjut', 'Potongan karena tetap lanjut sesudah diingatkan membaca cepat.', 'Paling banyak 15.', o => (o.n ? potongan(o, 'Memaksa') : tanpaNilai)),
@@ -455,9 +476,55 @@ export function susunTarikanRapi(b: BahanRapi): HasilRapi {
     S('Benar, dari yang membaca wajar', 'Yang benar di antara peserta yang membaca halaman penjelasnya dengan waktu wajar.', perluMin, s => menurutBaca(s, false), { lebar: 20 }), S('Benar, dari yang membaca terlalu cepat', 'Yang benar di antara peserta yang membaca halaman penjelasnya terlalu cepat.', perluMin, s => menurutBaca(s, true), { lebar: 20 }),
   ];
 
+  // ---------------------------------------------------------------- fitur
+  const butuhBaru = 'Modulnya di-export sebelum fitur ini direkam.';
+  const nOrang = orang.length;
+  type Fitur = { nama: string; jumlah: Sel; rekam: string; pakai: Sel; persen: Sel; ringkas: string };
+  const F = (nama: string, jumlahAda: Sel, terekam: boolean | string, pakai: (o: Orang) => boolean, ringkas: () => string): Fitur => {
+    const n = orang.filter(pakai).length;
+    return terekam === false ? { nama, jumlah: jumlahAda, rekam: 'Tidak direkam', pakai: TDK, persen: TDK, ringkas: butuhBaru }
+      : { nama, jumlah: jumlahAda, rekam: terekam === true ? 'Direkam' : terekam, pakai: n, persen: nOrang ? n / nOrang : 0, ringkas: n ? ringkas() : 'Belum ada peserta yang memakainya.' };
+  };
+  const rata = (f: (o: Orang) => number, semuaOrang: Orang[]) => String(satu(jumlah(semuaOrang, f) / Math.max(1, semuaOrang.length))).replace('.', ',');
+  const pemakai = (f: (o: Orang) => boolean) => orang.filter(f);
+  const videoButa = video.filter(([k, x]) => takTerekam({ k, x, macam: 'video' })).length, videoRekam = video.length - videoButa;
+  const refleksiAda = maksCfg('total_refleksi') || new Set([...tanya.keys()].map(k => k.split('~')[0])).size || [...(peta?.halaman.values() || [])].filter(x => x.teknik.includes('Refleksi')).length;
+  const refleksiRekam = orang.some(o => o.refl.length || 'total_refleksi' in o.cfg);
+  const buka = (o: Orang) => slideSemua.filter(k => o.ms.has(k)).length;
+  const fitur: Fitur[] = [
+    F('Halaman materi', totalSlide, true, o => buka(o) > 0, () => `Rata-rata ${rata(buka, orang)} dari ${totalSlide} halaman dibuka. ${orang.filter(o => o.tuntas !== null).length} dari ${nOrang} peserta sampai halaman terakhir.`),
+    ...(menu.length ? [F('Menu interaktif', nMenu, true, o => o.klik.size > 0, () => `Pemakainya membuka rata-rata ${rata(o => o.klik.size, pemakai(o => o.klik.size > 0))} dari ${nMenu} butir.`)] : []),
+    ...(video.length ? [F('Video', video.length, videoRekam === 0 ? false : videoButa ? `Sebagian: ${videoButa} video di HTML bebas tidak direkam` : true, o => o.vid.size > 0,
+      () => `Pemakainya memutar rata-rata ${rata(o => o.vid.size, pemakai(o => o.vid.size > 0))} dari ${videoRekam} video, dan ${rata(o => [...o.vid.values()].filter(v => v.maks >= 95).length, pemakai(o => o.vid.size > 0))} di antaranya sampai akhir.`)] : []),
+    ...(art.length ? [F('Konten Articulate', nArt, true, o => o.artikel.size > 0, () => `Pemakainya menyelesaikan rata-rata ${rata(o => [...o.artikel.values()].filter(a => a.selesai !== null).length, pemakai(o => o.artikel.size > 0))} dari ${nArt} konten.`)] : []),
+    ...(html.length ? [F('Konten HTML bebas', nHtml, orang.some(o => o.baru || o.htm.size), o => o.htm.size > 0, () => `Pemakainya membuka rata-rata ${rata(o => o.htm.size, pemakai(o => o.htm.size > 0))} dari ${nHtml} konten, rata-rata ${rata(o => jumlah([...o.htm.values()], q => q.ms) / 60000, pemakai(o => o.htm.size > 0))} menit tampil.`)] : []),
+    ...(secKuis.length ? [F('Kuis', secKuis.length, true, o => o.kuis.size > 0, () => `Pemakainya mengerjakan rata-rata ${rata(o => o.kuis.size, pemakai(o => o.kuis.size > 0))} dari ${secKuis.length} kuis, nilai terbaik rata-rata ${rata(o => Number(rataKuis(o)), pemakai(o => o.kuis.size > 0))}.`)] : []),
+    ...(nKc ? [F('Latihan singkat', nKc, true, o => o.kcJawab.size > 0, () => `Pemakainya menjawab rata-rata ${rata(o => o.kcJawab.size, pemakai(o => o.kcJawab.size > 0))} dari ${nKc} soal.`)] : []),
+    ...(refleksiAda ? [F('Refleksi', refleksiAda, refleksiRekam, o => o.refl.length > 0, () => `${orang.filter(o => o.refl.length).length} dari ${nOrang} peserta mengirim refleksi.`)] : []),
+    ...(orang.some(o => o.catatan.length) ? [F('Catatan bersama', '-', true, o => o.catatan.length > 0, () => `${jumlah(orang, o => o.catatan.length)} catatan ditulis.`)] : []),
+  ];
+  const FT = (n: string, a: string, c: string, isi: (x: Fitur) => Sel, lain: Partial<Kolom<Fitur>> = {}) => K<Fitur>(n, a, c, isi, lain);
+  const kolomFitur = [
+    FT('Fitur', 'Fitur yang ada di modul ini.', 'Dari rekaman dan draft. Fitur yang tidak ada di modul tidak ditulis.', x => x.nama, { lebar: 22 }), FT('Jumlah di modul', 'Banyaknya di modul ini.', 'Dari rekaman atau draft.', x => x.jumlah),
+    FT('Direkam', 'Apakah modulnya merekam fitur ini.', 'Tidak direkam bukan berarti peserta tidak memakainya.', x => x.rekam, { lebar: 24 }), FT('Peserta yang memakai', 'Pernah membuka, memutar, atau mengerjakan.', 'Peserta berbeda.', x => x.pakai),
+    FT('Persen peserta', 'Dari seluruh peserta.', `Dibagi ${nOrang} peserta.`, x => x.persen, { jenis: 'persen' }), FT('Aktivitas peserta', 'Ringkasan pemakaiannya.', 'Rata-rata dihitung dari peserta yang memakai.', x => x.ringkas, { lebar: 80 }),
+  ];
+
   // ---------------------------------------------------------------- rakit
   const arti: Sel[][] = [];
-  const buat = <T,>(name: string, kolom: Kolom<T>[], data: T[], bekukan: number): XlsxSheet => {
+  /** Kolom yang tidak direkam modulnya, per lembar yang tetap tampil. */
+  const takDirekam = new Map<string, Set<string>>();
+  /* `inti` kolom pertama selalu tampil. Kolom lain dibuang kalau tidak ada satu
+     baris pun yang berisi rekaman. null = lembarnya sendiri tidak ada isinya. */
+  const buat = <T,>(name: string, semuaKolom: Kolom<T>[], data: T[], bekukan: number, inti: number, nolTampil = false): XlsxSheet | null => {
+    const kolom = semuaKolom.filter((c, i) => {
+      if (i < inti) return true;
+      const v = data.map(c.isi);
+      if (v.some(x => (typeof x === 'number' ? Number.isFinite(x) && (x !== 0 || nolTampil || c.nolPenting) : !KOSONG.has(x)))) return true;
+      if (v.includes(TDK) && v.every(x => x === TDK || x === '-')) (takDirekam.get(name) || takDirekam.set(name, new Set()).get(name)!).add(c.sejenis || c.nama);
+      return false;
+    });
+    if (!data.length || kolom.length <= inti) { takDirekam.delete(name); return null; }
     const dipakai = new Map<string, number>(), sudah = new Set<string>();
     let selang = false;
     const warna = kolom.map((c, i) => { if (i && c.grup !== kolom[i - 1].grup) selang = !selang; return selang; });
@@ -468,13 +535,14 @@ export function susunTarikanRapi(b: BahanRapi): HasilRapi {
       widths: kolom.map(c => c.lebar ?? 12), jenis: kolom.map(c => c.jenis ?? 'bulat'), selang: warna };
   };
   const lembar = [
-    buat('Ringkasan', ringkasan, orang, 3), buat('Kunjungan & Nilai', kunjungan, orang, 3), buat('Halaman', halaman, orang, 3),
-    ...(menu.length ? [buat('Menu Interaktif', lbMenu, orang, 3)] : []), ...(video.length ? [buat('Video', lbVideo, orang, 3)] : []),
-    ...(art.length || html.length ? [buat('Articulate & HTML', lbArt, orang, 3)] : []), ...(secKuis.length || nKc ? [buat('Kuis & Latihan', lbKuis, orang, 3)] : []),
-    buat('Refleksi & Catatan', lbRefl, orang, 3), buat('Perlu Ditinjau', lbTinjau, orang.filter(o => tinjau(o) === 'Ya'), 3),
-    buat('Kondisi Modul', kondisiModul, urut.map((k, i) => ({ k, i })), 2),
-    ...(konten.length ? [buat('Kondisi Konten', kondisiKonten, konten, 3)] : []), ...(soal.length ? [buat('Kondisi Soal', kondisiSoal, soal, 4)] : []),
-  ];
+    buat('Ringkasan', ringkasan, orang, 3, 3, true), buat('Fitur Modul', kolomFitur, fitur, 1, 5, true),
+    buat('Kunjungan & Nilai', kunjungan, orang, 3, 4), buat('Halaman', halaman, orang, 3, 4),
+    buat('Menu Interaktif', lbMenu, orang, 3, 4), buat('Video', lbVideo, orang, 3, 4),
+    buat('Articulate & HTML', lbArt, orang, 3, 4), buat('Kuis & Latihan', lbKuis, orang, 3, 4),
+    buat('Refleksi & Catatan', lbRefl, orang, 3, 4), buat('Perlu Ditinjau', lbTinjau, orang.filter(o => tinjau(o) === 'Ya'), 3, 4),
+    buat('Kondisi Modul', kondisiModul, urut.map((k, i) => ({ k, i })), 2, 6),
+    buat('Kondisi Konten', kondisiKonten, konten.filter(c => !takTerekam(c)), 3, 5), buat('Kondisi Soal', kondisiSoal, soal, 4, 7),
+  ].filter(ada);
 
   const catatan: string[] = [...(peta?.peringatan || [])];
   if (!peta) catatan.push('Draft modul tidak ditemukan atau sudah bukan modul yang sama, jadi teknik penjelasan, nama butir, dan teks soal tidak tersedia.');
@@ -484,9 +552,11 @@ export function susunTarikanRapi(b: BahanRapi): HasilRapi {
   const buta = video.filter(([k]) => (tonton.get(k)?.length || 0) > 0 && !utuhTahu(k));
   if (buta.length) catatan.push(`Lompatan dan kecepatan putar tidak direkam (atau jenis videonya tidak diketahui) pada: ${buta.map(([, x]) => sebut(x)).join('; ')}. Jangan dibaca sebagai "tidak ada yang melompati".`);
   if (b.terpotong) catatan.push('PERINGATAN: data terpotong karena melewati batas tarikan. Angkanya tidak lengkap.');
+  if (takDirekam.size) catatan.push(`Tidak ditampilkan karena modul ini tidak merekamnya. ${[...takDirekam].map(([l, k]) => `${l}: ${[...k].join(', ')}`).join('. ')}.`);
   const baca: [string, string][] = [
     ['Tentang berkas ini', `Aktivitas peserta modul "${b.judul}". ${orang.length} peserta. Akun uji sudah dikeluarkan.`],
     ['Lembar per peserta', 'Ringkasan sampai Perlu Ditinjau: satu baris per peserta.'],
+    ['Yang ditampilkan', 'Hanya yang ada rekamannya. Kolom atau lembar yang tidak muncul berarti 0 atau belum dilakukan oleh semua peserta, atau tidak direkam. Lihat lembar Fitur Modul dan catatan di bawah.'],
     ['Lembar Kondisi', `Satu baris per halaman, konten, atau soal, dari ${N} peserta. Mulai dari sini untuk mengevaluasi modul.`],
     ['Angka 0', 'Terekam, dan jumlahnya memang nol.'], ['Belum dikerjakan, Belum dibuka, Belum selesai', 'Terekam, tetapi peserta belum melakukannya.'],
     ['Tidak direkam', 'Modulnya belum merekam bagian itu. Jangan dibaca sebagai peserta yang malas.'], ['Tidak diketahui', 'Butuh draft modul yang cocok.'],
@@ -494,4 +564,14 @@ export function susunTarikanRapi(b: BahanRapi): HasilRapi {
   ];
   lembar.push({ name: 'Arti Kolom', bekukan: 2, widths: [20, 46, 70, 70], rows: [['Lembar', 'Nama kolom', 'Artinya', 'Cara menghitung'], ...baca.map(([a, c]) => ['Semua lembar', a, c, '-']), ...arti] });
   return { lembar, soal, catatan };
+}
+
+/** Satu lembar sebagai CSV yang terbaca orang, untuk ditanam di Paket untuk AI. */
+export function lembarKeCsv(l: XlsxSheet): string {
+  const tulis = (v: Sel, i: number, kepala: boolean) => {
+    const j = kepala ? undefined : l.jenis?.[i];
+    const t = typeof v !== 'number' ? v : j === 'persen' ? `${Math.round(v * 100)}%` : j === 'waktu' ? new Date(Math.round((v - 25569) * 86400) * 1000).toISOString().slice(0, 16).replace('T', ' ') : String(v);
+    return `"${t.replace(/"/g, '""')}"`;
+  };
+  return l.rows.map((r, n) => r.map((v, i) => tulis(v, i, n === 0)).join(',')).join('\n');
 }

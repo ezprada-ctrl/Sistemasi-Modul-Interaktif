@@ -27,6 +27,8 @@ export interface BahanPaket {
   nilaiCsv: string;           // Nilai Aktivitas per peserta (ccNilai), termasuk rincian
   mentahCsv: string;
   hitungan: string;           // hasil hitungan jadi (tulisHitungan di paketHitung.ts), '' bila data mentah gagal ditarik
+  fiturCsv?: string;          // lembar Fitur Modul & Ringkasan dari Excel rapi (tarikanRapi.ts)
+  aktivitasCsv?: string;
   petaIsi?: string;           // isi & teknik tiap halaman dari draft (tulisPetaIsi); kosong bila draft tidak cocok
   disamarkan: boolean;        // NIP sudah diganti NIP samaran (nama tetap asli)
   jumlahSesi: number;
@@ -181,15 +183,6 @@ Jangan bertanya dulu mau dianalisis ke arah mana.**
     - **JANGAN menghitung ulang Nilai Aktivitas.** Angka di tabel F adalah angka
       resmi yang juga tampil di Command Center dan di layar peserta. Kalau
       menurut Anda ada yang janggal, tulis sebagai catatan, angkanya tetap.
-    - Di akhir jawaban, siapkan **tabel siap tempel ke Excel** dalam satu blok
-      kode, kolom dipisah TAB, satu baris judul lalu satu baris per peserta,
-      tepat lima kolom berurutan: Nama, NIP, Modul, Nilai Aktivitas, Perlu
-      Ditinjau. NIP ditulis utuh (jangan dibulatkan atau diberi notasi
-      ilmiah). Perlu Ditinjau berisi "YA" atau kosong. **Semua peserta harus
-      masuk**; kalau terlalu panjang untuk ditulis dan Anda bisa membuat berkas,
-      buat berkas .xlsx. Kalau tidak bisa, tulis sebagian, sebutkan berapa
-      baris yang belum tertulis, dan arahkan pengguna ke tombol "Excel Nilai
-      Aktivitas" di Command Center (akun uji masih ada di berkas itu).
 
 11. **Konten HTML bebas & atensi peserta** (lewati bila tabel G kosong). Dari
     tabel G: per blok, berapa peserta yang membukanya, median \`menit_tampil\`
@@ -245,7 +238,35 @@ Judulnya "HASIL ANALISIS: ${b.judul}", dengan urutan bagian yang selalu sama:
 4. **Saran perbaikan modul** (pertanyaan 7).
 5. **Yang belum bisa disimpulkan**: batasan data, termasuk "Batasan khusus modul
    ini" dari hasil hitungan jadi bila ada.
-6. **Tabel siap tempel ke Excel** dari pertanyaan 10.
+6. **Berkas Excel hasil** (lihat aturannya di bawah). Ini wajib, bukan pilihan.
+
+Bahas hanya fitur yang tercantum di "Fitur yang ada di modul ini". Fitur yang
+tidak direkam cukup disebut sekali di bagian 5. Jangan membuat tabel yang isinya
+"tidak direkam".
+
+### Berkas Excel hasil (wajib)
+Selain laporan, buat satu berkas .xlsx bernama "Aktivitas Peserta - ${b.judul}".
+**Jangan hanya berisi skor.** Isinya aktivitas peserta terhadap tiap fitur yang
+ada di modul, dengan lembar berikut:
+
+1. **Aktivitas Peserta**: satu baris per peserta. Salin seluruh kolom tabel
+   "Aktivitas tiap peserta" di bawah, apa adanya.
+2. **Fitur Modul**: satu baris per fitur. Salin tabel "Fitur yang ada di modul ini".
+3. **Rincian per fitur**: kalau berkas Excel dari MODULA ikut diunggah, salin lembar
+   rinciannya yang ada (misalnya Halaman, Menu Interaktif, Video, Articulate &
+   HTML, Kuis & Latihan, Refleksi & Catatan, Kondisi Modul, Kondisi Konten,
+   Kondisi Soal). Lembar yang tidak ada di sana memang tidak ada rekamannya:
+   jangan dibuat. Kalau berkas itu tidak diunggah, cukup lembar 1, 2, dan 4.
+4. **Nilai Aktivitas**: tepat lima kolom berurutan: Nama, NIP, Modul, Nilai
+   Aktivitas, Perlu Ditinjau ("YA" atau kosong).
+
+Aturannya: semua peserta masuk; NIP sebagai teks utuh; angka disalin, bukan
+dihitung ulang; jangan menambah kolom yang tidak ada di sumbernya; kolom yang
+seluruh isinya kosong atau "Tidak direkam" dibuang.
+Kalau Anda tidak bisa membuat berkas, tulis lembar 1, 2, dan 4 masing-masing
+dalam satu blok kode dengan kolom dipisah TAB. Kalau tidak muat, sebutkan berapa
+baris yang belum tertulis dan arahkan pengguna ke tombol "Excel" di Command
+Center.
 
 ### Istilah (pakai persis seperti ini, sama dengan yang tampil di modul dan Command Center)
 - **Nilai Aktivitas**: angka 0-100 per peserta per modul. Bukan nilai kuis.
@@ -265,6 +286,20 @@ Judulnya "HASIL ANALISIS: ${b.judul}", dengan urutan bagian yang selalu sama:
 
 ${b.hitungan || '_Tidak tersedia: data mentah gagal ditarik waktu berkas ini dibuat. Hitung dari tabel di bawah, dan sebutkan di awal jawaban bahwa akun uji mungkin masih ikut. Lebih baik lagi, minta pengguna mengunduh ulang berkas ini._'}
 
+${b.fiturCsv ? `
+### Fitur yang ada di modul ini
+
+Fitur yang tidak tertulis di sini memang tidak ada di modul.
+
+${blok(b.fiturCsv)}
+
+### Aktivitas tiap peserta
+
+Satu baris per peserta, hanya kolom yang ada rekamannya. "Belum dikerjakan" =
+terekam, tetapi peserta belum melakukannya. Waktu dalam WIB.
+
+${blok(b.aktivitasCsv || '')}
+` : ''}
 ---
 ${b.petaIsi ? `
 ## Peta isi modul
