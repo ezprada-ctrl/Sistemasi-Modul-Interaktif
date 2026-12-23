@@ -1864,7 +1864,7 @@ function HtmlBebasInfo({ raw }: { raw: string }) {
       {' '}Waktu tampil, bagian yang digulir, pindah tab, klik, dan isian direkam sebagai “Konten HTML interaktif”.
       {inv.video > 0 && <> Ada <b>{inv.video} video</b>: berapa jauh ditonton, dilompati, dan dipercepat ikut direkam, sama seperti blok Media.</>}
       {inv.bingkai && <> Ada script/kerangka halaman, jadi ditampilkan di bingkai tersendiri dan script-nya berjalan.</>}
-      <> Ingin skor dari kuis/game buatan sendiri ikut tercatat? Panggil <code>TEMPA.selesai(skor, maks)</code> saat selesai, atau <code>TEMPA.catat('nama', data)</code> untuk catatan lain.</>
+      <> Ingin skor dari kuis/game buatan sendiri ikut tercatat? Panggil <code>MODULA.selesai(skor, maks)</code> saat selesai, atau <code>MODULA.catat('nama', data)</code> untuk catatan lain.</>
     </div>
   );
 }

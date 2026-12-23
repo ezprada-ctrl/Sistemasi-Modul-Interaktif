@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Panduan analisis aktivitas modul TEMPA</title>
-<meta name="claude:search" content="Panduan singkat untuk tim tentang cara menganalisis aktivitas peserta modul TEMPA dengan AI. Berisi langkah mengunduh Paket untuk AI dari Command Center, kalimat pembuka yang bisa disalin untuk Claude, ChatGPT, atau Gemini, kapan perlu skill analisis, dan tombol unduh skill versi 1.2.">
+<title>Panduan analisis aktivitas modul MODULA</title>
+<meta name="claude:search" content="Panduan singkat untuk tim tentang cara menganalisis aktivitas peserta modul MODULA dengan AI. Berisi langkah mengunduh Paket untuk AI dari Command Center, kalimat pembuka yang bisa disalin untuk Claude, ChatGPT, atau Gemini, kapan perlu skill analisis, dan tombol unduh skill versi 1.2.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -63,7 +63,7 @@ th{color:var(--mut);font-weight:600}
 <section id="unduh-paket"><div class="wrap">
 <h2>1. Unduh Paket untuk AI dari Command Center</h2>
 <ol class="langkah">
-<li>Buka Command Center TEMPA dan masuk dengan kata sandi penyelenggara.</li>
+<li>Buka Command Center MODULA dan masuk dengan kata sandi penyelenggara.</li>
 <li>Pilih modul yang ingin dianalisis.</li>
 <li>Di tab <b>Sesi</b>, klik <b>Paket untuk AI (.md)</b>. Satu berkas berisi petunjuk analisis, hasil hitungan jadi, skrip penghitung, kamus data, dan semua tabel aktivitas. Centang <b>Samarkan NIP di Paket</b> (nama tetap tampil) bila berkasnya akan diunggah ke AI di luar kantor; berkas kuncinya terunduh terpisah dan jangan ikut diunggah.</li>
 <li>Kalau berkasnya menyebut "data mentah terlalu besar", unduh juga <b>CSV mentah (semua event)</b> dan unggah bersamaan.</li>
@@ -74,7 +74,7 @@ th{color:var(--mut);font-weight:600}
 <section id="kalimat"><div class="wrap">
 <h2>2. Kalimat pembuka (hanya bila AI-nya bertanya balik)</h2>
 <p>Unggah berkas Paket sebagai lampiran (jangan ditempel ke kotak chat), lalu kirim. Kalau AI-nya meminta pesan atau malah bertanya, pakai kalimat ini:</p>
-<div class="kotak"><pre id="prompt">Berkas terlampir adalah Paket untuk AI dari Command Center TEMPA. Kerjakan seluruh bagian "Petunjuk untuk AI" di dalamnya sampai selesai, tanpa bertanya dulu.</pre></div>
+<div class="kotak"><pre id="prompt">Berkas terlampir adalah Paket untuk AI dari Command Center MODULA. Kerjakan seluruh bagian "Petunjuk untuk AI" di dalamnya sampai selesai, tanpa bertanya dulu.</pre></div>
 <div class="baris"><button id="salin">Salin kalimat</button><span class="ket" id="salinKet" aria-live="polite"></span></div>
 </div></section>
 
@@ -134,7 +134,7 @@ th{color:var(--mut);font-weight:600}
       const f = b.dataset.f;
       try {
         await siap;
-        if (!dl) { uk.textContent = 'Unduhan tidak tersedia di tampilan ini. Buka halaman ini langsung di claude.ai, atau minta berkasnya ke pengelola TEMPA.'; return; }
+        if (!dl) { uk.textContent = 'Unduhan tidak tersedia di tampilan ini. Buka halaman ini langsung di claude.ai, atau minta berkasnya ke pengelola MODULA.'; return; }
         uk.textContent = 'Menyiapkan berkas...';
         const skill = await (await fetch('SKILL.md')).text();
         const skrip = await (await fetch('aktivitas_modul.py.txt')).text();
@@ -150,7 +150,7 @@ th{color:var(--mut);font-weight:600}
         }
         const data = await z.generateAsync({ type: 'blob' });
         if (dl) { await dl.save({ filename: f, data }); uk.textContent = 'Berkas ' + f + ' disimpan.'; }
-        else { uk.textContent = 'Unduhan tidak tersedia di tampilan ini. Buka halaman ini langsung di claude.ai, atau minta berkasnya ke pengelola TEMPA.'; }
+        else { uk.textContent = 'Unduhan tidak tersedia di tampilan ini. Buka halaman ini langsung di claude.ai, atau minta berkasnya ke pengelola MODULA.'; }
       } catch (e) { uk.textContent = 'Unduhan dibatalkan atau gagal. Coba lagi.'; }
     });
   }

@@ -1,6 +1,6 @@
 ---
 name: "analisis-aktivitas-modul"
-description: "Mengolah CSV aktivitas mentah modul interaktif (TEMPA / Template Modul Ikram), atau berkas Paket untuk AI (.md) dari Command Center, jadi laporan HASIL ANALISIS berformat tetap, termasuk peta halaman, pola video, dan Nilai Aktivitas. Pakai tiap kali CSV aktivitas modul atau Paket untuk AI diunggah."
+description: "Mengolah CSV aktivitas mentah modul interaktif (MODULA / Template Modul Ikram), atau berkas Paket untuk AI (.md) dari Command Center, jadi laporan HASIL ANALISIS berformat tetap, termasuk peta halaman, pola video, dan Nilai Aktivitas. Pakai tiap kali CSV aktivitas modul atau Paket untuk AI diunggah."
 ---
 
 # Analisis Aktivitas Modul Interaktif — v1.4
@@ -22,7 +22,7 @@ Bukan untuk: ekspor selain CSV aktivitas ini (dan Paket untuk AI yang memuatnya)
 - **Perlu Ditinjau**: tanda khusus penyelenggara (tidak tampil ke peserta) dari pola klik/ketikan yang terindikasi AI atau teguran modul. Indikasi, bukan bukti.
 - **Latihan singkat** = KC (knowledge check). **Catatan bersama** = catatan ko-kreasi (co-creation). Di laporan tulis "latihan singkat (KC)" dan "catatan bersama" saat pertama disebut.
 - **Tontonan pertama**, **ditonton ulang** (setelah tontonan pertama selesai, dihitung kalau minimal 20% durasi benar-benar diputar), **titik lompat** (rentang menit:detik yang dilompati di tontonan pertama, mis. "1:20-3:05").
-- **Konten HTML bebas** / **Konten HTML interaktif**: kode HTML yang ditempel penyusun (kuis, simulasi, permainan, formulir buatan sendiri). **Elemen dicoba** = tombol, isian, pilihan, tautan yang pernah disentuh peserta, dari total yang terbaca. **Skor dari HTML** = skor yang dilaporkan konten itu sendiri (`TEMPA.selesai`). **Menit tampil** = konten terlihat di layar, tab aktif, tidak diam > 4 menit. **Status baca**: Terlalu cepat (< separuh waktu baca wajar 238 kata/menit), Wajar, Lama (> 3x wajar).
+- **Konten HTML bebas** / **Konten HTML interaktif**: kode HTML yang ditempel penyusun (kuis, simulasi, permainan, formulir buatan sendiri). **Elemen dicoba** = tombol, isian, pilihan, tautan yang pernah disentuh peserta, dari total yang terbaca. **Skor dari HTML** = skor yang dilaporkan konten itu sendiri (`MODULA.selesai`). **Menit tampil** = konten terlihat di layar, tab aktif, tidak diam > 4 menit. **Status baca**: Terlalu cepat (< separuh waktu baca wajar 238 kata/menit), Wajar, Lama (> 3x wajar).
 - Kategori peta halaman: **Disukai, Dilewati, Membingungkan, Biasa** (definisi di bagian 2F).
 
 ## Definisi tetap (jangan diubah tanpa persetujuan pengguna)

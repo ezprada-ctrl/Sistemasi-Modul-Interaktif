@@ -1,8 +1,8 @@
-# Apa Saja yang Bisa "Dilihat" oleh Modul Interaktif TEMPA
+# Apa Saja yang Bisa "Dilihat" oleh Modul Interaktif MODULA
 
 *Ringkasan untuk pimpinan. Disusun 21 Desember 2026.*
 
-Setiap modul yang dibuat dengan aplikasi TEMPA punya perekam aktivitas di
+Setiap modul yang dibuat dengan aplikasi MODULA punya perekam aktivitas di
 dalamnya. Ibaratnya, modul ini bukan sekadar buku yang dibagikan. Modul ini
 seperti ruang kelas yang punya pengawas: ia tahu siapa yang masuk, berapa
 lama ia benar-benar belajar, bagian mana yang dibaca sungguh-sungguh dan mana
@@ -72,7 +72,7 @@ Penyusun bisa menempel kode HTML sendiri ke modul: kuis buatan sendiri,
 simulasi, permainan, formulir isian. Sekarang konten seperti itu ikut terekam
 utuh, sama seperti konten Articulate.
 
-- **Kodenya dibaca dulu saat modul dibuat.** TEMPA menghitung berapa tombol,
+- **Kodenya dibaca dulu saat modul dibuat.** MODULA menghitung berapa tombol,
   kotak isian, pilihan, dan tautan yang bisa dikerjakan peserta. Penyusun
   langsung melihat hasilnya di bawah kotak HTML, misalnya "Terbaca 5 elemen
   yang bisa dikerjakan peserta (2 tombol, 1 kotak isian, 2 pilihan)". Tombol
@@ -95,8 +95,8 @@ utuh, sama seperti konten Articulate.
     (misalnya "Alasanmu: Karena relevan dengan tugas saya"). Kata sandi tidak
     pernah direkam, dan tiap jawaban dibatasi 200 huruf;
   - **skor dan catatan yang dilaporkan HTML-nya sendiri.** Kalau penyusun
-    menambahkan satu baris `TEMPA.selesai(skor, maks)` di akhir kuisnya,
-    skor peserta (misalnya 2/3) ikut tercatat. `TEMPA.catat('nama', isi)`
+    menambahkan satu baris `MODULA.selesai(skor, maks)` di akhir kuisnya,
+    skor peserta (misalnya 2/3) ikut tercatat. `MODULA.catat('nama', isi)`
     mencatat hal lain, misalnya jawaban tiap soal.
 - **Pola klik yang mencurigakan** (bagian 8) juga diperiksa di dalam konten ini.
 - **HTML yang cuma berisi bacaan tetap dinilai**, dari lama dibaca dan
@@ -109,7 +109,7 @@ utuh, sama seperti konten Articulate.
   "Paket untuk AI", yang juga meminta AI membandingkan perhatian peserta di
   konten HTML dengan di halaman biasa.
 - **Modul lama** (dibuat sebelum 22 Desember 2026) belum merekam ini. Modulnya
-  perlu di-export ulang dari TEMPA dan diunggah lagi ke LMS.
+  perlu di-export ulang dari MODULA dan diunggah lagi ke LMS.
 
 ## 6. Kuis dan latihan
 
@@ -169,7 +169,7 @@ peserta belajar di modul**, bukan seberapa pintar (itu tugas kuis).
 
 - **Komponen yang tidak ada di modul tidak dihitung.** Misalnya modul tanpa
   video: bobot video dibagikan ke komponen lain sesuai porsinya, jadi peserta tidak rugi.
-- **Bobot bisa diubah per modul** oleh penyusun di TEMPA, dan penyusun bisa
+- **Bobot bisa diubah per modul** oleh penyusun di MODULA, dan penyusun bisa
   memilih apakah cara menghitungnya ditampilkan ke peserta.
 - **Bonus**: +5 kalau peserta ikut menulis catatan bersama.
 - **Pengurang**: −5 setiap kali memaksa lanjut padahal sudah diingatkan
@@ -194,13 +194,13 @@ karena bentuk itu paling mudah diolah AI. Berkas **"Paket untuk AI"** kini
 juga memuat Nilai Aktivitas dan meminta AI menyusun peta halaman (disukai,
 dilewati, membingungkan), pola video, daftar peserta Perlu Ditinjau, serta
 tabel lima kolom yang siap ditempel ke Excel. Angka utamanya sudah dihitung
-TEMPA di dalam berkas itu, skrip penghitungnya ikut ditanam, dan NIP bisa
+MODULA di dalam berkas itu, skrip penghitungnya ikut ditanam, dan NIP bisa
 disamarkan sebelum diunduh (nama tetap tampil).
 
 > **Penting:** modul yang dibuat sebelum pembaruan 21 Desember 2026 belum
 > mengirim data latihan, refleksi, waktu baca wajar, dan tontonan ulang video.
 > Nilai Aktivitas untuk modul seperti itu hanya dihitung dari data yang ada,
-> jadi baru benar-benar akurat setelah modulnya di-export ulang dari TEMPA dan
+> jadi baru benar-benar akurat setelah modulnya di-export ulang dari MODULA dan
 > diunggah lagi ke LMS.
 
 ## 10. Lain-lain

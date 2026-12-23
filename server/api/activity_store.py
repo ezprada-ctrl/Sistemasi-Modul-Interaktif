@@ -1399,7 +1399,7 @@ def _interaksi_key(payload):
 #   (hanya untuk penyelenggara, tidak pernah ditampilkan ke peserta).
 # ---------------------------------------------------------------------------
 
-# Bobot bawaan per jenis panel. Penyusun boleh menimpa per modul di TEMPA
+# Bobot bawaan per jenis panel. Penyusun boleh menimpa per modul di MODULA
 # (module.bobotAktivitas) - nilainya ikut terkirim di session_start.
 BOBOT_BAWAAN = {
     'halaman': 20,
@@ -1633,7 +1633,7 @@ def nilai_aktivitas(rows):
     #            Waktu tampil = terlihat di layar, tab aktif, tidak diam > 4 mnt.
     #            Syarat = separuh waktu baca wajar (238 kata/menit, patokan
     #            yang sama dengan slide), paling sedikit 5 detik.
-    #    COBA  = 1 kalau HTML-nya melapor selesai (TEMPA.selesai); kalau tidak,
+    #    COBA  = 1 kalau HTML-nya melapor selesai (MODULA.selesai); kalau tidak,
     #            porsi tombol/isian yang dicoba. Tidak ada untuk HTML tanpa elemen.
     #    Skor blok = 100 x BACA (tanpa elemen) atau 100 x (BACA + COBA) / 2.
     #    Penyebut elemen: hitungan DOM terbesar, cadangannya hitungan kode. --

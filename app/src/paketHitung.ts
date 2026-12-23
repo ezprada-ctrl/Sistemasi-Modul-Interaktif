@@ -449,7 +449,7 @@ ${tabel(['Komponen', 'Peserta', 'Median', 'Di bawah 60'], [...komp].map(([n, x])
   const batasan: string[] = [];
   if (!h.adaNilaiLengkap) batasan.push('Modul ini di-export sebelum 21 Des 2026: waktu baca wajar, jumlah latihan, jumlah refleksi, dan rincian tontonan ulang tidak terkirim. Nilai Aktivitas dihitung dari komponen yang terekam saja, dan "Membaca halaman" dianggap cukup bila slide dibuka minimal 1 detik.');
   if (h.articulate.blok && !h.adaTotalArticulate) batasan.push('Modul ini punya Articulate, tetapi versi modulnya belum mengirim jumlahnya, jadi Nilai Aktivitas TIDAK memuat komponen Konten Articulate.');
-  if (batasan.length) b.push('### 7. Batasan khusus modul ini (wajib disebut)\n\n' + batasan.map(x => `- ${x}`).join('\n') + '\n- Saran: export ulang modul dari TEMPA lalu unggah lagi ke LMS.');
+  if (batasan.length) b.push('### 7. Batasan khusus modul ini (wajib disebut)\n\n' + batasan.map(x => `- ${x}`).join('\n') + '\n- Saran: export ulang modul dari MODULA lalu unggah lagi ke LMS.');
   return b.join('\n\n');
 }
 

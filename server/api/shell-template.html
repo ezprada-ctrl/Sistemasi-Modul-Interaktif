@@ -2960,7 +2960,7 @@ function artMarkDone(blockId, status){
    4. Video/audio di dalam Storyline yang LAGI DIPUTAR dihitung aktif walau
       peserta gak nyentuh apa pun (sejak 2026-12-21, lihat tandaMedia di
       artDengarDok). Video yang dijeda lalu ditinggal tetap kena idle biasa.
-      Batasnya: cuma paket se-origin (yang dibungkus TEMPA) - sama dengan
+      Batasnya: cuma paket se-origin (yang dibungkus MODULA) - sama dengan
       semua penyadapan lain di sini. */
 const artTrack = {};   /* blockId -> {ms, t0, last, klik, objek:Set} selama slide ini terbuka */
 function artTrackOf(blockId){
@@ -3090,7 +3090,7 @@ function artDengarIframe(fr, blockId){
    - menit aktif (gerak/ketik/gulir, media yang diputar), idle 4 menit dipotong;
    - elemen yang dicoba (klik = tekan & lepas di elemen yang sama, atau Enter/Spasi);
    - isian peserta (teks, pilihan, centang) - nilai terakhir, password tidak pernah;
-   - laporan sendiri dari HTML-nya lewat TEMPA.catat(nama, data) & TEMPA.selesai(skor, maks).
+   - laporan sendiri dari HTML-nya lewat MODULA.catat(nama, data) & MODULA.selesai(skor, maks).
    HTMLB_INFO = hasil membaca kodenya di generator: {id: {total, rincian, mode}}.
    Penyebut yang dipakai = hitungan ulang dari DOM yang sedang tampil (menangkap
    elemen buatan script), cadangannya angka dari kode. */
@@ -3425,7 +3425,7 @@ window.tempaHtml = function(jenis, b, args){
     actEvent('html_selesai', { blok: b, skor: args[0] == null || !isFinite(sk) ? null : sk, maks: args[1] == null || !isFinite(mk) ? null : mk });
   }
 };
-window.TEMPA = {
+window.MODULA = window.TEMPA = {
   catat: function(n, d){ window.tempaHtml('catat', htmlbTerakhir, [n, d]); },
   selesai: function(s, m){ window.tempaHtml('selesai', htmlbTerakhir, [s, m]); },
   skor: function(s, m){ window.tempaHtml('selesai', htmlbTerakhir, [s, m]); }

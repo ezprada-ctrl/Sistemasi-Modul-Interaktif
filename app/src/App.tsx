@@ -404,7 +404,7 @@ function App() {
 
   return (
     <div style={{ maxWidth: 1440, margin: '0 auto', padding: '14px 28px 40px' }}>
-      {/* Merek TEMPA kini ikut di baris project (lihat <Merek />), bukan baris judul sendiri.
+      {/* Merek MODULA kini ikut di baris project (lihat <Merek />), bukan baris judul sendiri.
           Dulu judul + dua baris keterangan memakan ~130px layar sebelum isi mulai, dan
           sengaja dibiarkan hanyut waktu digulir supaya kepala yang dipatok tetap ramping.
           Sekarang merek cukup satu kelompok kecil di baris yang SUDAH dipatok, jadi
@@ -795,7 +795,7 @@ function Merek() {
           strokeLinejoin="round"
         />
       </svg>
-      <span style={{ fontSize: 17, fontWeight: 700, letterSpacing: '0.14em', color: 'var(--text)' }}>TEMPA</span>
+      <span style={{ fontSize: 17, fontWeight: 700, letterSpacing: '0.14em', color: 'var(--text)' }}>MODULA</span>
     </div>
   );
 }
@@ -820,7 +820,7 @@ function AutosaveIndicator({ status }: { status: 'idle' | 'saving' | 'saved' | '
 function Kaki() {
   return (
     <footer style={{ marginTop: 48, paddingTop: 16, borderTop: '1px solid var(--border)', fontSize: 12, color: 'var(--text-faint)' }}>
-      <b style={{ letterSpacing: '0.12em', color: 'var(--text-dim)' }}>TEMPA</b> · Ekosistem Modul Interaktif<br />
+      <b style={{ letterSpacing: '0.12em', color: 'var(--text-dim)' }}>MODULA</b> · Ekosistem Modul Interaktif<br />
       Muhamad Ikram · Pengembang Teknologi Pembelajaran
     </footer>
   );

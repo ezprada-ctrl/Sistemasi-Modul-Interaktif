@@ -478,7 +478,7 @@ export function susunTarikanRapi(b: BahanRapi): HasilRapi {
 
   const catatan: string[] = [...(peta?.peringatan || [])];
   if (!peta) catatan.push('Draft modul tidak ditemukan atau sudah bukan modul yang sama, jadi teknik penjelasan, nama butir, dan teks soal tidak tersedia.');
-  else catatan.push('Nama butir, teks soal, dan teknik penjelasan diambil dari draft modul di TEMPA. Kalau draft diubah sesudah modul di-export, sebagian bisa berbeda dari yang dilihat peserta.');
+  else catatan.push('Nama butir, teks soal, dan teknik penjelasan diambil dari draft modul di MODULA. Kalau draft diubah sesudah modul di-export, sebagian bisa berbeda dari yang dilihat peserta.');
   if (orang.length > N) catatan.push(`${orang.length - N} peserta hanya mengerjakan versi modul sebelum versi final. Mereka ada di lembar per peserta, tetapi tidak dihitung di lembar Kondisi.`);
   if (!h.adaNilaiLengkap) catatan.push('Modul ini di-export sebelum 21 Des 2026, jadi waktu baca wajar dan membaca terlalu cepat tidak direkam.');
   const buta = video.filter(([k]) => (tonton.get(k)?.length || 0) > 0 && !utuhTahu(k));

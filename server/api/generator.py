@@ -560,7 +560,7 @@ def render_badge_ref(b):
 #    jalan (kuis/game buatan sendiri mati). srcdoc se-origin dengan modul, jadi
 #    shell bisa mendengar dokumennya langsung (pola yang sama dengan Articulate).
 #    Jembatan window.TEMPA disisipkan paling depan supaya HTML buatan penyusun
-#    bisa melapor sendiri: TEMPA.catat(nama, data), TEMPA.selesai(skor, maks).
+#    bisa melapor sendiri: MODULA.catat(nama, data), MODULA.selesai(skor, maks).
 _RE_HTMLB_DOKUMEN = re.compile(r'<\s*(script|html|body|head|style|!doctype)\b', re.I)
 # Elemen yang dianggap "bisa dikerjakan peserta". HARUS sejalan dengan
 # HTMLB_SEL & htmlbKunci() di shell-template.html (penyebut vs pembilang).
@@ -684,7 +684,7 @@ def htmlb_mode(raw):
 def _htmlb_jembatan(block_id):
     bid = json.dumps(block_id)
     return ('<script>(function(){var b=' + bid + ';function k(j,a){try{parent.tempaHtml&&parent.tempaHtml(j,b,a)}catch(e){}}'
-            'window.TEMPA={catat:function(n,d){k("catat",[n,d])},selesai:function(s,m){k("selesai",[s,m])},'
+            'window.MODULA=window.TEMPA={catat:function(n,d){k("catat",[n,d])},selesai:function(s,m){k("selesai",[s,m])},'
             'skor:function(s,m){k("selesai",[s,m])}};})();</script>')
 
 
