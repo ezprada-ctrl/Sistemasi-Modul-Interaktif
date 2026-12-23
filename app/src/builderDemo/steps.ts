@@ -122,7 +122,7 @@ async function tutupDialogPaket(D: DemoCtx) {
 export const BUILDER_DEMO_STEPS: DemoStep[] = [
   {
     id: 'alur',
-    label: 'Alur enam tab',
+    label: 'Alur lima tab',
     caption: 'Menyusun modul jalannya berurut: ambil bahan, tata, percantik, uji, lalu ekspor.',
     run: async (D, cap) => {
       /* Langkah PERTAMA putaran, jadi di sinilah sisa putaran sebelumnya
@@ -132,6 +132,7 @@ export const BUILDER_DEMO_STEPS: DemoStep[] = [
          belakang dialog itu gagal di hampir tiap langkahnya. Ditutup tanpa
          animasi: ini kerapian, bukan bagian pertunjukan. */
       qDemo('paket-tutup')?.click();
+      qDemo('impor-tutup')?.click();
 
       await D.say(cap, 0);
       const tabs = Array.from(document.querySelectorAll<HTMLElement>('[data-demo^="tab-"]'));
@@ -145,9 +146,14 @@ export const BUILDER_DEMO_STEPS: DemoStep[] = [
     label: 'Import PPTX',
     caption: 'Bahan tidak diketik ulang: satu file PPTX diurai jadi slide siap tata, lengkap dengan gambarnya.',
     run: async (D, cap) => {
-      if (!await bukaTab(D, 'bank')) return false;
+      if (!await bukaTab(D, 'canvas')) return false;
+      const pemicu = await D.tunggu(() => qDemo('impor-pptx'), 4000);
+      if (!pemicu) return false;
+      await D.click(pemicu);
       await D.say(cap);
       await D.sleep(900);
+      const tutup = qDemo('impor-tutup');
+      if (tutup) await D.click(tutup);
     },
   },
   {

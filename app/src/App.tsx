@@ -3,7 +3,6 @@ import type { ReactNode } from 'react';
 import type { ModuleData, DraftSlide } from './types';
 import { emptyModule, normalizeModule, buildProjectSlugPrefix, moduleFromJson, reslug } from './types';
 import { listDrafts, loadDraft, saveDraft, draftExists } from './api';
-import SlideBank from './components/SlideBank';
 import Canvas from './components/Canvas';
 import CoverForm from './components/CoverForm';
 import QuizBuilder from './components/QuizBuilder';
@@ -15,10 +14,9 @@ import { BuilderDemo } from './builderDemo/engine';
 import { BUILDER_DEMO_STEPS } from './builderDemo/steps';
 import { sampleProject } from './builderDemo/sampleProject';
 
-type Tab = 'bank' | 'canvas' | 'cover' | 'quiz' | 'preview' | 'command';
+type Tab = 'canvas' | 'cover' | 'quiz' | 'preview' | 'command';
 
 const TABS: { id: Tab; label: string; hint: string }[] = [
-  { id: 'bank', label: 'Import PPTX', hint: 'Ekstrak slide dari file PPTX' },
   { id: 'canvas', label: 'Susun Modul', hint: 'Tata slide & isi blok konten' },
   { id: 'cover', label: 'Tema', hint: 'Judul, tema, gambar sampul' },
   { id: 'quiz', label: 'Kuis', hint: 'Soal per section' },
@@ -30,8 +28,7 @@ const LAST_SLUG_KEY = 'modul-builder-last-slug';
 const THEME_KEY = 'modul-builder-theme';
 // Tab yang terakhir dibuka. Draft & tema sudah bertahan menyeberangi muat
 // ulang, tapi tab-nya enggak — jadi tiap Ctrl+Shift+R (atau peramban yang
-// tertutup sendiri) melempar orang balik ke "Import PPTX", tab yang justru
-// paling jarang dipakai setelah slide-nya masuk.
+// tertutup sendiri) melempar orang balik ke tab pertama.
 const TAB_KEY = 'modul-builder-last-tab';
 
 const HISTORY_CAP = 50;
@@ -124,7 +121,7 @@ function App() {
       // sama sekali — layar kosong tanpa pesan apa pun.
       if (tersimpan && TABS.some(t => t.id === tersimpan)) return tersimpan as Tab;
     } catch { /* localStorage diblokir (mode privat) — mulai dari tab pertama */ }
-    return 'bank';
+    return 'canvas';
   });
   const { module, setModule, undo, redo, resetHistory, canUndo, canRedo } = useModuleHistory(emptyModule());
   const [bank, setBank] = useState<DraftSlide[]>([]);
@@ -297,30 +294,6 @@ function App() {
     setShowNewProjectModal(false);
   }
 
-  // Leaving "Import PPTX" with unreviewed draft slides still sitting in `bank`
-  // asks for confirmation first — the extracted deck (every image as base64)
-  // lives purely in this tab's memory and is never saved to the draft, so
-  // walking away silently would otherwise nuke it with no warning. Slides the
-  // user already clicked "+ Tambah ke Canvas" for are safe regardless (that
-  // already copied them into `module.slides`); this only ever discards what
-  // was never added.
-  const [pendingTab, setPendingTab] = useState<Tab | null>(null);
-  function handleTabClick(id: Tab) {
-    if (tab === 'bank' && id !== 'bank' && bank.length > 0) {
-      setPendingTab(id);
-      return;
-    }
-    setTab(id);
-  }
-  function confirmLeaveImport() {
-    setBank([]);
-    if (pendingTab) setTab(pendingTab);
-    setPendingTab(null);
-  }
-  function cancelLeaveImport() {
-    setPendingTab(null);
-  }
-
   // Tinggi kepala aplikasi yang dipatok, diumumkan ke seluruh halaman sebagai
   // --h-chrome. Apa pun yang ikut dipatok di bawahnya harus berhenti DI BAWAH
   // kepala ini, bukan di kolongnya - persis pelajaran dari panel preview yang
@@ -490,7 +463,7 @@ function App() {
           return (
             <button
               key={t.id}
-              onClick={() => handleTabClick(t.id)}
+              onClick={() => setTab(t.id)}
               title={t.hint}
               data-demo={`tab-${t.id}`}
               style={{
@@ -531,16 +504,7 @@ function App() {
         />
       )}
 
-      {pendingTab && (
-        <LeaveImportWarningModal
-          unaddedCount={bank.filter(s => !module.slides.some(sl => sl.sourceSlideNo === s.slideNo)).length}
-          onConfirm={confirmLeaveImport}
-          onCancel={cancelLeaveImport}
-        />
-      )}
-
-      {tab === 'bank' && <SlideBank bank={bank} setBank={setBank} module={module} setModule={setModule} />}
-      {tab === 'canvas' && <Canvas module={module} setModule={setModule} />}
+      {tab === 'canvas' && <Canvas module={module} setModule={setModule} bank={bank} setBank={setBank} />}
       {tab === 'cover' && <CoverForm module={module} setModule={setModule} />}
       {tab === 'quiz' && <QuizBuilder module={module} setModule={setModule} />}
       {tab === 'preview' && <PreviewExport module={module} setModule={setModule} onImportJson={handleImportJson} siap={hydrated} />}
@@ -815,30 +779,6 @@ function NewProjectModal({ onCreate, onSkip, onOpenExisting, onImportJson }: {
             </div>
           </>
         )}
-      </div>
-    </div>
-  );
-}
-
-function LeaveImportWarningModal({ unaddedCount, onConfirm, onCancel }: {
-  unaddedCount: number; onConfirm: () => void; onCancel: () => void;
-}) {
-  return (
-    <div style={{
-      position: 'fixed', inset: 0, background: 'rgba(10,10,12,0.5)', backdropFilter: 'blur(2px)',
-      display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 20,
-    }}>
-      <div className="panel" style={{ width: 380, padding: 24, boxShadow: 'var(--shadow-lg)' }}>
-        <h3 style={{ marginTop: 0, marginBottom: 6 }}>Tinggalkan Import PPTX?</h3>
-        <p className="hint" style={{ marginTop: 0, marginBottom: 18 }}>
-          Slide yang tidak Anda pilih akan otomatis dihapus oleh sistem dari menu Import PPTX
-          {unaddedCount > 0 ? ` (${unaddedCount} slide belum ditambahkan ke Canvas)` : ''}. Slide yang sudah
-          diklik "+ Tambah ke Canvas" aman, tidak ikut terhapus.
-        </p>
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-          <button className="btn-ghost btn-sm" onClick={onCancel}>Batal</button>
-          <button className="btn-primary" onClick={onConfirm}>Lanjut</button>
-        </div>
       </div>
     </div>
   );

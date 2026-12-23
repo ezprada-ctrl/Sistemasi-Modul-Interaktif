@@ -6,17 +6,21 @@ import {
   SortableContext, verticalListSortingStrategy, useSortable, arrayMove,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import type { ModuleData, Slide, Section } from '../types';
+import type { DraftSlide, ModuleData, Slide, Section } from '../types';
 import { uid, renumberModule } from '../types';
 import BlockEditor from './BlockEditor';
 import SlidePreview from './SlidePreview';
 import Icon from './Icon';
 import EmptyState from './EmptyState';
+import ImporPptx from './ImporPptx';
 import { uploadMediaToStorage } from '../api';
 
 interface Props {
   module: ModuleData;
   setModule: (m: ModuleData) => void;
+  // Hasil ekstrak PPTX. Dipegang App supaya tidak hilang waktu pindah tab.
+  bank: DraftSlide[];
+  setBank: (b: DraftSlide[]) => void;
 }
 
 // Slide yang editornya lagi kebuka. Disimpan biar muat ulang (Ctrl+Shift+R,
@@ -24,7 +28,16 @@ interface Props {
 // yang tergulung habis di atas.
 const SLIDE_TERBUKA_KEY = 'modul-builder-slide-terbuka';
 
-export default function Canvas({ module, setModule }: Props) {
+export default function Canvas({ module, setModule, bank, setBank }: Props) {
+  const [imporKe, setImporKe] = useState<string | null>(null);
+  // Slide yang barusan diimpor, ditandai sebentar supaya kelihatan mana yang baru.
+  const [baru, setBaru] = useState<string[]>([]);
+  useEffect(() => {
+    if (!baru.length) return;
+    requestAnimationFrame(() => requestAnimationFrame(() => gulirKeBaris(baru[0])));
+    const t = setTimeout(() => setBaru([]), 6000);
+    return () => clearTimeout(t);
+  }, [baru]); // eslint-disable-line react-hooks/exhaustive-deps
   const [openSlideId, setOpenSlideId] = useState<string | null>(null);
   // Pemulihan cuma boleh sekali. Tanpa penanda ini, tiap kali daftar slide
   // berubah (tambah/hapus/geser slide) editornya bakal loncat balik ke slide
@@ -231,8 +244,11 @@ export default function Canvas({ module, setModule }: Props) {
 
           {slidesFor(sec.id).length === 0 && (
             <EmptyState icon="file" judul="Bagian ini belum punya slide"
-              aksi={<button className="btn-primary btn-sm" onClick={() => addBlankSlide(sec.id)}>+ Slide kosong</button>}>
-              Mulai dengan slide kosong lalu isi blok-bloknya, atau ambil slide dari tab Import PPTX.
+              aksi={<>
+                <button className="btn-primary btn-sm" onClick={() => addBlankSlide(sec.id)}>+ Slide kosong</button>
+                <button className="btn-sm" data-demo="impor-pptx" onClick={() => setImporKe(sec.id)}>Impor dari PPTX</button>
+              </>}>
+              Mulai dengan slide kosong lalu susun sendiri, atau impor kalau sudah punya bahan presentasi.
             </EmptyState>
           )}
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd(sec.id)}>
@@ -242,6 +258,7 @@ export default function Canvas({ module, setModule }: Props) {
                   <SlideRow
                     key={slide.id}
                     slide={slide}
+                    baru={baru.includes(slide.id)}
                     module={module}
                     open={openSlideId === slide.id}
                     onToggle={() => setOpenSlideId(openSlideId === slide.id ? null : slide.id)}
@@ -254,7 +271,10 @@ export default function Canvas({ module, setModule }: Props) {
             </SortableContext>
           </DndContext>
           {slidesFor(sec.id).length > 0 && (
-            <button className="btn-sm" style={{ marginTop: 10 }} onClick={() => addBlankSlide(sec.id)}>+ Slide kosong</button>
+            <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
+              <button className="btn-sm" onClick={() => addBlankSlide(sec.id)}>+ Slide kosong</button>
+              <button className="btn-sm" data-demo="impor-pptx" onClick={() => setImporKe(sec.id)}>Impor dari PPTX</button>
+            </div>
           )}
 
           <BundlePanel
@@ -269,6 +289,8 @@ export default function Canvas({ module, setModule }: Props) {
         </div>
       ))}
       <button className="btn-primary" onClick={addSection}>+ Tambah section</button>
+      <ImporPptx bank={bank} setBank={setBank} module={module} setModule={setModule}
+        sectionId={imporKe} onClose={() => setImporKe(null)} onDitambahkan={setBaru} />
     </div>
   );
 }
@@ -446,8 +468,8 @@ function SlideAudioField({ slide, onUpdate }: { slide: Slide; onUpdate: (p: Part
   );
 }
 
-function SlideRow({ slide, module, open, onToggle, onUpdate, onRemove, onPilihSlideDariPreview }: {
-  slide: Slide; module: ModuleData; open: boolean; onToggle: () => void;
+function SlideRow({ slide, baru, module, open, onToggle, onUpdate, onRemove, onPilihSlideDariPreview }: {
+  slide: Slide; baru?: boolean; module: ModuleData; open: boolean; onToggle: () => void;
   onUpdate: (p: Partial<Slide>) => void; onRemove: () => void;
   onPilihSlideDariPreview?: (nomorSlide: number) => void;
 }) {
@@ -520,7 +542,7 @@ function SlideRow({ slide, module, open, onToggle, onUpdate, onRemove, onPilihSl
   // id-nya dipakai buat menggulir balik ke editor yang dipulihkan setelah muat
   // ulang — lihat SLIDE_TERBUKA_KEY di Canvas().
   return (
-    <div id={`slide-row-${slide.id}`} ref={setNodeRef} style={{ ...style, border: `1px solid ${open ? 'var(--border-strong)' : 'var(--border)'}`, borderRadius: 'var(--radius-sm)', background: 'var(--surface)', boxShadow: open ? 'var(--shadow-sm)' : 'none' }}>
+    <div id={`slide-row-${slide.id}`} ref={setNodeRef} style={{ ...style, border: `1px solid ${baru ? 'var(--success)' : open ? 'var(--border-strong)' : 'var(--border)'}`, borderRadius: 'var(--radius-sm)', background: baru ? 'var(--success-soft)' : 'var(--surface)', boxShadow: open ? 'var(--shadow-sm)' : 'none' }}>
       {/* Kepala baris dipatok ke atas layar SELAMA editornya kebuka. Isi satu
           slide bisa belasan blok — begitu digulir ke bawah, kepala barisnya
           hilang dan gak ada lagi yang memberi tahu ini slide & section mana,
