@@ -801,7 +801,7 @@ export default function CommandCenter() {
      akan terbaca seolah pesertanya tidak mengerjakan. */
   async function unduhExcelRapi() {
     if (demoMode || !sessions.length) return;
-    mulaiTugas('Menyusun Excel rapi', 'cc-excelrapi');
+    mulaiTugas('Menyusun Excel', 'cc-excelrapi');
     setError('');
     try {
       const [mentah, nl] = await Promise.all([ccRawRows(password, activeSlug), ccNilai(password, activeSlug)]);
@@ -816,7 +816,7 @@ export default function CommandCenter() {
       const url = URL.createObjectURL(await buatXlsxLembar(lembar));
       const a = document.createElement('a');
       a.href = url;
-      a.download = namaBerkas(judulAktif(), `Excel Rapi${samar ? ' (NIP disamarkan)' : ''}`, 'xlsx');
+      a.download = namaBerkas(judulAktif(), `Excel${samar ? ' (NIP disamarkan)' : ''}`, 'xlsx');
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       if (samar) download(namaBerkas(judulAktif(), 'JANGAN DIUNGGAH - Kunci NIP', 'csv'), toCsv(samar.kunci));
@@ -1647,10 +1647,10 @@ export default function CommandCenter() {
             </button>
             <button className="btn-primary btn-sm" onClick={unduhExcelRapi} disabled={busy || demoMode || !sessions.length}
                     title={demoMode ? 'Tidak tersedia di Mode Contoh' : 'Angka lengkap modul ini: satu baris per peserta, plus kondisi tiap halaman, konten, dan soal. Unggah bersama Paket untuk AI.'}>
-              <Icon name="download" /> Excel rapi (.xlsx)
+              <Icon name="download" /> Excel (.xlsx)
             </button>
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13 }}
-                   title="NIP di Paket untuk AI dan Excel rapi diganti NIP samaran, nama tetap tampil. Berkas kuncinya ikut terunduh terpisah dan jangan diunggah ke AI.">
+                   title="NIP di Paket untuk AI dan Excel diganti NIP samaran, nama tetap tampil. Berkas kuncinya ikut terunduh terpisah dan jangan diunggah ke AI.">
               <input type="checkbox" checked={samarkan} disabled={busy} onChange={e => setSamarkan(e.target.checked)} />
               Samarkan NIP
             </label>

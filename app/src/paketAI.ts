@@ -210,7 +210,7 @@ Jangan bertanya dulu mau dianalisis ke arah mana.**
     halaman menjelaskan materinya dengan apa yang dilakukan peserta di sana.
     Sajikan tabel: Halaman | Teknik | Dipakai (N dari M) | Waktu aktif
     dibanding wajar | Soal terkait benar (N dari M) | Bacaan | Yang perlu dicek.
-    Kalau berkas "Excel rapi" ikut diunggah, ambil angkanya dari lembar
+    Kalau berkas Excel ikut diunggah, ambil angkanya dari lembar
     Kondisi Modul, Kondisi Konten, dan Kondisi Soal; lembar Arti Kolom
     menjelaskan tiap kolom. Cara membacanya:
     - Banyak yang memakai atau menonton utuh DAN soal terkaitnya banyak benar =
