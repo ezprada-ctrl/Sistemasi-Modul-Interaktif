@@ -1224,6 +1224,9 @@ html.pv-restoring *,html.pv-restoring *::before,html.pv-restoring *::after{
 /* ---- Blok Articulate 360 ---- */
 .art-card{padding:14px;}
 .art-frame{position:relative;width:100%;border-radius:12px;overflow:hidden;background:#000;}
+/* Embed berukuran mati di HTML bebas: sejalan dengan HTMLB_CSS_EMBED di generator. */
+:where(.htmlb) :where(iframe,video){max-width:100%;}
+:where(iframe[data-tempa-rasio]){height:auto;aspect-ratio:var(--tempa-rasio);}
 .art-iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;}
 .art-iframe.art-fixed{inset:auto;left:0;top:0;transform-origin:0 0;max-width:none;}
 .art-frame:fullscreen{padding-bottom:0!important;height:100%!important;border-radius:0;}
@@ -3377,7 +3380,9 @@ function htmlbBindSlide(item){
   viewport.querySelectorAll('.htmlb[data-htmlb]').forEach(function(wrap){
     const b = wrap.getAttribute('data-htmlb');
     htmlbSlide[b] = slideNum;
-    const fr = wrap.querySelector(':scope > iframe');
+    /* Kelasnya yang menentukan, bukan ada-tidaknya iframe: cuplikan yang isinya
+       cuma kode embed YouTube juga punya iframe langsung di bawah pembungkus. */
+    const fr = wrap.classList.contains('htmlb-bingkai') ? wrap.querySelector(':scope > iframe') : null;
     if(!fr){ htmlbDengar(wrap, b, null); return; }
     const pasang = function(){
       try{

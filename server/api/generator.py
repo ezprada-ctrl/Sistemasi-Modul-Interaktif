@@ -694,9 +694,10 @@ def _htmlb_jembatan(block_id):
 _RE_SCRIPT_UTUH = re.compile(r'(<!--.*?-->|<script\b.*?</script\s*>|<style\b.*?</style\s*>)', re.I | re.S)
 _RE_IFRAME_TAG = re.compile(r'<iframe\b[^>]*>', re.I)
 _RE_EMBED_VIDEO = re.compile(r'\bsrc\s*=\s*["\']?(?:https?:)?//(?:[\w-]+\.)*(?:youtube\.com|youtube-nocookie\.com|youtu\.be|vimeo\.com|dailymotion\.com)/', re.I)
+# Khusus HTML lengkap (di dalam bingkai); untuk cuplikan aturannya di CSS shell.
 # :where() = kekhususan nol: mengalahkan atribut width/height, tapi selalu
 # kalah dari CSS yang ditulis penyusun sendiri.
-HTMLB_CSS_EMBED = ('<style>:where(.htmlb,body) :where(iframe,video){max-width:100%}'
+HTMLB_CSS_EMBED = ('<style>:where(iframe,video){max-width:100%}'
                    ':where(iframe[data-tempa-rasio]){height:auto;aspect-ratio:var(--tempa-rasio)}</style>')
 
 
@@ -726,8 +727,7 @@ def render_html(b):
         # HTML lengkap memuat API-nya sendiri di dalam bingkai (lihat ytSiap di shell).
         if htmlb_video(raw)[0]:
             GEN_FLAGS['has_youtube'] = True
-        css = HTMLB_CSS_EMBED if re.search(r'<(iframe|video)', raw, re.I) else ''
-        return f'<div class="htmlb" data-htmlb="{html_lib.escape(bid, quote=True)}">{css}{raw}</div>'
+        return f'<div class="htmlb" data-htmlb="{html_lib.escape(bid, quote=True)}">{raw}</div>'
     jembatan = _htmlb_jembatan(bid) + HTMLB_CSS_EMBED
     m = re.search(r'<head[^>]*>', raw, re.I) or re.search(r'<html[^>]*>', raw, re.I)
     doc = (raw[:m.end()] + jembatan + raw[m.end():]) if m else (jembatan + raw)
