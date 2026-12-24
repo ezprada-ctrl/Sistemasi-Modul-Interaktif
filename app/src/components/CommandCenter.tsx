@@ -13,7 +13,6 @@ import RefleksiPanel from './RefleksiPanel';
 import Icon from './Icon';
 import BarProgres from './BarProgres';
 import { RingkasanBar, perluTindakLanjut, WADAH_TABEL, TH_ATAS, TH_NAMA, SEL_NAMA, NamaPeserta, PeringatanRincian, VideoRincian, BadgePola } from './ccTabel';
-import { DEMO_MODULES, DEMO_SESSIONS, DEMO_LEARNERS, DEMO_COCREATION } from '../demoActivityData';
 
 
 // Sudut pandang KEDUA atas data yang sama persis: Peserta -> Slide -> catatan.
@@ -316,10 +315,6 @@ function PeringatanSlug() {
 export default function CommandCenter() {
   const [password, setPassword] = useState('');
   const [unlocked, setUnlocked] = useState(false);
-  // true kalau lagi nampilin data KARANGAN (demoActivityData.ts), bukan
-  // rekaman peserta sungguhan - dipakai buat coba tampilan/latih baca tabel
-  // tanpa password & tanpa modul yang beneran udah dipakai peserta.
-  const [demoMode, setDemoMode] = useState(false);
   const [modules, setModules] = useState<ActivityModule[]>([]);
   const [sessions, setSessions] = useState<ActivitySession[]>([]);
   /* Sesi yang ditandai "bukan peserta". Ditandai, BUKAN dihapus: baris
@@ -413,20 +408,6 @@ export default function CommandCenter() {
     }
   }
 
-  // Buka Command Center dengan data KARANGAN, tanpa password/jaringan sama
-  // sekali - bukan cuma password kosong, ini gak pernah manggil ccPost.
-  // Dipakai buat coba tampilan/latih tim baca tabel sebelum ada data
-  // peserta asli, atau tunjukkin fitur ke orang lain tanpa bagi password.
-  function enterDemo() {
-    setError('');
-    setDemoMode(true);
-    setUnlocked(true);
-    setModules(DEMO_MODULES);
-    setTerpotong(false);
-    setView('modul');
-    setActiveSlug('');
-  }
-
   async function openModule(m: ActivityModule) {
     const slug = m.module_slug;
     setActiveSlug(slug);
@@ -434,18 +415,14 @@ export default function CommandCenter() {
     setPickerOpen(false);
     setModulTab('sesi');
     setCocreation([]);
-    // Sumbernya (backend / data contoh) kirim SEMUA sesi milik slug ini. Kalau
+    // Backend kirim SEMUA sesi milik slug ini. Kalau
     // slug-nya bentrok, yang ditampilkan cuma sesi milik judul yang dipilih -
     // tiap sesi bawa module_title-nya sendiri, jadi pemisahannya pasti, bukan
     // tebakan. Penyaringannya cuma buat slug bentrok: di slug normal, sesi lama
     // yang module_title-nya kosong gak boleh ikut kebuang.
-    // Satu fungsi dipakai dua-duanya biar Mode Contoh gak diam-diam menempuh
-    // jalur lain dari data asli - kalau beda, yang dilatih orang bukan tampilan
-    // yang bakal dia hadapi.
     const milikEntri = (items: ActivitySession[]) => m.kemungkinan_bentrok
       ? items.filter(x => (x.module_title || null) === m.module_title)
       : items;
-    if (demoMode) { setSessions(milikEntri(DEMO_SESSIONS)); setTerpotong(false); return; }
     mulaiTugas('Memuat sesi peserta modul ini', 'cc-sesi');
     setError('');
     try {
@@ -488,7 +465,6 @@ export default function CommandCenter() {
   }
 
   async function muatDitandai() {
-    if (demoMode) return;
     try { setDitandai(await ccDitandai(password)); } catch { /* panel opsional, jangan bikin halaman gagal */ }
   }
 
@@ -496,7 +472,6 @@ export default function CommandCenter() {
      kalau enggak, tabel di layar masih menampilkan sesi yang barusan dibuang
      dan orang gak yakin tombolnya berhasil atau tidak. */
   async function tandaiSesiUji(s: ActivitySession) {
-    if (demoMode) { setError('Mode Contoh: penandaan tidak dikirim ke server.'); return; }
     const nama = s.learner_name || s.learner_id || 'sesi ini';
     if (!window.confirm(
       `Tandai sesi ${nama} sebagai DATA UJI?
@@ -519,7 +494,6 @@ export default function CommandCenter() {
   }
 
   async function batalkanTandaUji(sessionId: string) {
-    if (demoMode) return;
     mulaiTugas('Membatalkan tanda data uji', 'cc-tandai'); setError('');
     try {
       await ccBatalkanTanda(password, [sessionId]);
@@ -532,7 +506,6 @@ export default function CommandCenter() {
   async function bukaCocreation() {
     setModulTab('cocreation');
     if (cocreation.length) return;
-    if (demoMode) { setCocreation(DEMO_COCREATION); return; }
     mulaiTugas('Memuat catatan Co-creation', 'cc-coc');
     setError('');
     try {
@@ -549,7 +522,6 @@ export default function CommandCenter() {
   async function bukaCocreationSemua() {
     setView('cocreation');
     if (cocreationAll.length) return;
-    if (demoMode) { setCocreationAll(DEMO_COCREATION); return; }
     mulaiTugas('Memuat catatan Co-creation semua modul', 'cc-coc-semua');
     setError('');
     try {
@@ -565,7 +537,6 @@ export default function CommandCenter() {
 
   async function openPeserta() {
     setView('peserta');
-    if (demoMode) { setLearners(DEMO_LEARNERS); setTerpotong(false); return; }
     mulaiTugas('Memuat daftar peserta', 'cc-peserta');
     setError('');
     try {
@@ -728,7 +699,6 @@ export default function CommandCenter() {
   }
 
   async function unduhPerSlide() {
-    if (demoMode) { setError('Mode Contoh: rincian per slide cuma ada di data sungguhan.'); return; }
     const d = await ambilRincian();
     if (!d) return;
     if (!d.slide.length) { setError('Belum ada rekaman slide yang bisa dirinci.'); return; }
@@ -762,7 +732,6 @@ export default function CommandCenter() {
      Aktivitas (tinggal dikali 40%), Perlu Ditinjau. Rinciannya ada di tabel
      layar, bukan di berkas ini. */
   async function unduhNilai() {
-    if (demoMode) { setError('Mode Contoh: Nilai Aktivitas cuma ada di data sungguhan.'); return; }
     const d = await ambilNilai();
     if (!d) return;
     if (!d.length) { setError('Belum ada peserta ber-NIP yang bisa dinilai.'); return; }
@@ -785,7 +754,6 @@ export default function CommandCenter() {
      dicoba dari total (dibaca dari kode + DOM), isian peserta, laporan
      MODULA.catat/MODULA.selesai dari HTML-nya sendiri. */
   async function unduhPerHtml() {
-    if (demoMode) { setError('Mode Contoh: rincian HTML bebas cuma ada di data sungguhan.'); return; }
     const d = await ambilRincian();
     if (!d) return;
     if (!d.html.length) { setError('Belum ada aktivitas di konten HTML bebas. Modul perlu di-export ulang setelah pembaruan 22 Des 2026.'); return; }
@@ -799,7 +767,6 @@ export default function CommandCenter() {
   }
 
   async function unduhPerVideo() {
-    if (demoMode) { setError('Mode Contoh: rincian per video cuma ada di data sungguhan.'); return; }
     const d = await ambilRincian();
     if (!d) return;
     if (!d.video.length) { setError('Belum ada video yang pernah diputar peserta.'); return; }
@@ -836,7 +803,7 @@ export default function CommandCenter() {
      Data mentah dan nilai WAJIB berhasil ditarik; Excel yang separuh kosong
      akan terbaca seolah pesertanya tidak mengerjakan. */
   async function unduhExcelRapi() {
-    if (demoMode || !sessions.length) return;
+    if (!sessions.length) return;
     mulaiTugas('Menyusun Excel', 'cc-excelrapi');
     setError('');
     try {
@@ -878,9 +845,7 @@ export default function CommandCenter() {
         try { return await f(); } catch { return cadangan; }
         finally { setTugas(t => t && t.total ? { ...t, langkah: (t.langkah || 0) + 1 } : t); }
       };
-      const [rc, coc, refl, mentah, nl] = demoMode
-        ? [{ slide: [], video: [], html: [], terpotong: false }, { items: [], terpotong: false }, { items: [], terpotong: false }, [], { nilai: [], terpotong: false }]
-        : await Promise.all([
+      const [rc, coc, refl, mentah, nl] = await Promise.all([
             aman(() => ccRincian(password, activeSlug), { slide: [] as RincianSlide[], video: [] as RincianVideo[], html: [] as RincianHtml[], terpotong: false }),
             aman(() => ccCocreation(password, activeSlug), { items: [] as CocreationModule[], terpotong: false }),
             aman(() => ccRefleksi(password, activeSlug), { items: [] as RefleksiKiriman[], terpotong: false }),
@@ -966,7 +931,6 @@ export default function CommandCenter() {
   }
 
   async function unduhMentah() {
-    if (demoMode) return;
     mulaiTugas('Mengambil CSV mentah', 'cc-mentah');
     setError('');
     try {
@@ -981,7 +945,7 @@ export default function CommandCenter() {
   }
 
   function kunciLagi() {
-    setUnlocked(false); setDemoMode(false); setPassword('');
+    setUnlocked(false); setPassword('');
     setSessions([]); setLearners([]); setModules([]); setActiveSlug(''); setActiveTitle(null);
   }
 
@@ -1005,14 +969,6 @@ export default function CommandCenter() {
           {busy ? 'Membuka…' : 'Buka'}
         </button>
         {busy && barTugas}
-        {/* Nol password, nol jaringan - murni data karangan (demoActivityData.ts)
-            biar bisa coba tampilan/latih baca tabel atau tunjukkin fitur ke
-            orang lain tanpa perlu bagi password beneran. */}
-        <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
-          <button className="btn-ghost btn-sm" onClick={enterDemo} style={{ width: '100%' }}>
-            <Icon name="eye" /> Lihat contoh tampilan (data karangan, tanpa password)
-          </button>
-        </div>
       </div>
     );
   }
@@ -1029,19 +985,6 @@ export default function CommandCenter() {
       <p className="hint" style={{ marginTop: 0, marginBottom: 16 }}>
         Rekaman aktivitas dari modul yang “Rekam aktivitas peserta”-nya dicentang.
       </p>
-
-      {/* Ditandai keras di paling atas - data di bawah ini KARANGAN, bukan
-          rekaman peserta sungguhan. Warnanya sengaja beda dari banner
-          "terpotong" (itu soal data ASLI yang kurang lengkap, ini soal data
-          yang emang bukan asli sama sekali). */}
-      {demoMode && (
-        <p style={{ color: 'var(--text)', fontSize: 12.5, fontWeight: 600, border: '1px solid var(--border-strong)',
-                    background: 'var(--surface-2)', borderRadius: 'var(--radius-sm)', padding: '9px 12px', margin: '0 0 14px',
-                    display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <Icon name="eye" /> Mode Contoh — semua nama, NIP, dan angka di bawah ini <b>karangan</b> buat latihan baca tabel, bukan peserta sungguhan.
-          <button className="btn-ghost btn-sm" onClick={kunciLagi} style={{ marginLeft: 'auto' }}>Keluar dari Contoh</button>
-        </p>
-      )}
 
       {error && <p style={{ color: 'var(--danger)', fontSize: 12.5 }}>{error}</p>}
 
@@ -1292,23 +1235,23 @@ export default function CommandCenter() {
                 per-modul: dua-duanya LINTAS MODUL, dan justru itu gunanya -
                 "peserta A di modul X tiap slidenya berapa lama" baru kejawab
                 kalau modulnya bisa dibandingkan dalam satu berkas. */}
-            <button className="btn-sm" onClick={unduhPerSlide} disabled={busy || demoMode}
+            <button className="btn-sm" onClick={unduhPerSlide} disabled={busy}
                     title="Satu baris per peserta × modul × slide: berapa kali dibuka, total & rata-rata menit">
               <Icon name="download" /> CSV rincian per slide
             </button>
-            <button className="btn-sm" onClick={unduhPerVideo} disabled={busy || demoMode}
+            <button className="btn-sm" onClick={unduhPerVideo} disabled={busy}
                     title="Satu baris per peserta × video: persen terjauh ditonton, dilewat, dipercepat">
               <Icon name="download" /> CSV rincian per video
             </button>
-            <button className="btn-sm" onClick={unduhPerHtml} disabled={busy || demoMode}
+            <button className="btn-sm" onClick={unduhPerHtml} disabled={busy}
                     title="Satu baris per peserta × blok HTML bebas: waktu tampil vs waktu baca wajar, bagian digulir, pindah tab, elemen dicoba, isian, skor">
               <Icon name="download" /> CSV rincian HTML bebas
             </button>
-            <button className="btn-sm" onClick={unduhNilai} disabled={busy || demoMode}
+            <button className="btn-sm" onClick={unduhNilai} disabled={busy}
                     title="Lima kolom siap Excel: Nama, NIP, Modul, Nilai Aktivitas (0–100), Perlu Ditinjau">
               <Icon name="download" /> Excel Nilai Aktivitas
             </button>
-            <button className="btn-sm" disabled={busy || demoMode}
+            <button className="btn-sm" disabled={busy}
                     onClick={async () => { if (!lihatNilai) await ambilNilai(); setLihatNilai(v => !v); }}>
               {lihatNilai ? 'Tutup Nilai Aktivitas' : 'Lihat Nilai Aktivitas'}
             </button>
@@ -1648,7 +1591,7 @@ export default function CommandCenter() {
           </div>
 
           {modulTab === 'refleksi' && (
-            <RefleksiPanel password={password} slug={activeSlug} judul={activeTitle || (modules.find(m => m.module_slug === activeSlug)?.judul_modul || []).join(' - ') || activeSlug} demo={demoMode} />
+            <RefleksiPanel password={password} slug={activeSlug} judul={activeTitle || (modules.find(m => m.module_slug === activeSlug)?.judul_modul || []).join(' - ') || activeSlug} />
           )}
 
           {modulTab === 'sesi' && (<>
@@ -1675,8 +1618,8 @@ export default function CommandCenter() {
                     title="Satu berkas berisi petunjuk, hasil hitungan jadi, skrip penghitung, dan semua data modul ini. Unggah sebagai lampiran ke AI mana pun, tanpa perlu menulis perintah.">
               <Icon name="download" /> Paket untuk AI (.md)
             </button>
-            <button className="btn-primary btn-sm" onClick={unduhExcelRapi} disabled={busy || demoMode || !sessions.length}
-                    title={demoMode ? 'Tidak tersedia di Mode Contoh' : 'Angka lengkap modul ini: satu baris per peserta, plus kondisi tiap halaman, konten, dan soal. Unggah bersama Paket untuk AI.'}>
+            <button className="btn-primary btn-sm" onClick={unduhExcelRapi} disabled={busy || !sessions.length}
+                    title="Angka lengkap modul ini: satu baris per peserta, plus kondisi tiap halaman, konten, dan soal. Unggah bersama Paket untuk AI.">
               <Icon name="download" /> Excel (.xlsx)
             </button>
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13 }}
@@ -1687,58 +1630,54 @@ export default function CommandCenter() {
             <button className="btn-sm" onClick={unduhRingkasan} disabled={!sessions.length}>
               <Icon name="download" /> CSV ringkasan per sesi
             </button>
-            <button className="btn-sm" onClick={unduhMentah} disabled={busy || demoMode}
-                    title={demoMode
-                      ? 'Gak tersedia di Mode Contoh - data mentah cuma ada di Supabase asli'
-                      : slugDipecah
+            <button className="btn-sm" onClick={unduhMentah} disabled={busy}
+                    title={slugDipecah
                         ? 'Data mentah tersimpan per slug, jadi isinya SEMUA modul yang berbagi slug ini - bukan cuma yang lagi dibuka. Pisahkan lewat kolom module_title di CSV-nya.'
                         : undefined}>
               <Icon name="download" /> CSV mentah (semua event){slugDipecah && ' ⚠'}
             </button>
           </div>
 
-          {!demoMode && (
-            <div style={{ margin: '10px 0 4px' }}>
-              <button className="btn-sm"
-                      onClick={() => { const b = !panelUji; setPanelUji(b); if (b) muatDitandai(); }}>
-                {panelUji ? '▾' : '▸'} Data uji{ditandai.length ? ` (${ditandai.length})` : ''}
-              </button>
-              {panelUji && (
-                <div style={{ marginTop: 8, padding: '10px 12px', border: '1px solid var(--border)',
-                              borderRadius: 8, background: 'var(--surface-2)' }}>
-                  <p className="hint" style={{ marginTop: 0 }}>
-                    Sesi di sini dibuang dari <b>semua rekap dan hitungan peserta</b>. Baris
-                    aktivitasnya tidak dihapus — tetap ada di CSV mentah — jadi penandaan yang
-                    salah bisa dibatalkan tanpa kehilangan apa pun. Sesi yang tersentuh Dev Mode
-                    disaring otomatis dan tidak muncul di daftar ini.
-                  </p>
-                  {ditandai.length === 0 ? (
-                    <p className="hint" style={{ marginBottom: 0 }}>Belum ada sesi yang ditandai.</p>
-                  ) : (
-                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5 }}>
-                      <tbody>
-                        {ditandai.map(d => (
-                          <tr key={d.session_id} style={{ borderTop: '1px solid var(--border)' }}>
-                            <td style={{ padding: '6px 8px' }}>
-                              <NamaPeserta nama={d.learner_name} nip={d.learner_id} />
-                            </td>
-                            <td style={{ padding: '6px 8px', color: 'var(--text-dim)' }}>{d.module_slug}</td>
-                            <td style={{ padding: '6px 8px', color: 'var(--text-faint)' }}>{d.alasan || '—'}</td>
-                            <td style={{ padding: '6px 8px', textAlign: 'right' }}>
-                              <button className="btn-sm" disabled={busy}
-                                      onClick={() => batalkanTandaUji(d.session_id)}>
-                                batalkan
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
+          <div style={{ margin: '10px 0 4px' }}>
+            <button className="btn-sm"
+                    onClick={() => { const b = !panelUji; setPanelUji(b); if (b) muatDitandai(); }}>
+              {panelUji ? '▾' : '▸'} Data uji{ditandai.length ? ` (${ditandai.length})` : ''}
+            </button>
+            {panelUji && (
+              <div style={{ marginTop: 8, padding: '10px 12px', border: '1px solid var(--border)',
+                            borderRadius: 8, background: 'var(--surface-2)' }}>
+                <p className="hint" style={{ marginTop: 0 }}>
+                  Sesi di sini dibuang dari <b>semua rekap dan hitungan peserta</b>. Baris
+                  aktivitasnya tidak dihapus — tetap ada di CSV mentah — jadi penandaan yang
+                  salah bisa dibatalkan tanpa kehilangan apa pun. Sesi yang tersentuh Dev Mode
+                  disaring otomatis dan tidak muncul di daftar ini.
+                </p>
+                {ditandai.length === 0 ? (
+                  <p className="hint" style={{ marginBottom: 0 }}>Belum ada sesi yang ditandai.</p>
+                ) : (
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5 }}>
+                    <tbody>
+                      {ditandai.map(d => (
+                        <tr key={d.session_id} style={{ borderTop: '1px solid var(--border)' }}>
+                          <td style={{ padding: '6px 8px' }}>
+                            <NamaPeserta nama={d.learner_name} nip={d.learner_id} />
+                          </td>
+                          <td style={{ padding: '6px 8px', color: 'var(--text-dim)' }}>{d.module_slug}</td>
+                          <td style={{ padding: '6px 8px', color: 'var(--text-faint)' }}>{d.alasan || '—'}</td>
+                          <td style={{ padding: '6px 8px', textAlign: 'right' }}>
+                            <button className="btn-sm" disabled={busy}
+                                    onClick={() => batalkanTandaUji(d.session_id)}>
+                              batalkan
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+            )}
+          </div>
 
           {busy && barTugas}
 
@@ -1768,7 +1707,7 @@ export default function CommandCenter() {
             if (sumberBervariasi) kolom.splice(bentrok ? 2 : 1, 0, 'Sumber');
             /* Ditaruh paling kanan: ini aksi kerapian data, bukan angka
                belajar - jangan sampai mendorong kolom yang beneran dibaca. */
-            if (!demoMode) kolom.push('');
+            kolom.push('');
             return (
             <div style={WADAH_TABEL}>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5, whiteSpace: 'nowrap' }}>
@@ -1941,15 +1880,13 @@ export default function CommandCenter() {
                           modul yang sama sekali tidak punya blok interaktif pun
                           tampak punya 3 interaksi. Kalau nanti ada kolom baru,
                           tambahkan SEBELUM blok ini. */}
-                      {!demoMode && (
-                        <td style={{ padding: '8px 11px', textAlign: 'right' }}>
-                          <button className="btn-sm" disabled={busy}
-                                  onClick={() => tandaiSesiUji(s)}
-                                  title="Tandai sesi ini sebagai data uji penyusun. Hilang dari semua rekap, tapi barisnya TIDAK dihapus dan bisa dibatalkan.">
-                            tandai uji
-                          </button>
-                        </td>
-                      )}
+                      <td style={{ padding: '8px 11px', textAlign: 'right' }}>
+                        <button className="btn-sm" disabled={busy}
+                                onClick={() => tandaiSesiUji(s)}
+                                title="Tandai sesi ini sebagai data uji penyusun. Hilang dari semua rekap, tapi barisnya TIDAK dihapus dan bisa dibatalkan.">
+                          tandai uji
+                        </button>
+                      </td>
                     </tr>
                     {vOpen && s.video_detail.length > 0 && (
                       <tr style={{ borderTop: '1px dashed var(--border)', background: 'var(--surface-2)' }}>

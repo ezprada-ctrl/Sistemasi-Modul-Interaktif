@@ -49,14 +49,13 @@ const TETAP = [
   { left: 170, minWidth: 190, maxWidth: 190, boxShadow: '2px 0 0 var(--border)' },
 ] as const;
 
-export default function RefleksiPanel({ password, slug, judul, demo }: { password: string; slug: string; judul: string; demo: boolean }) {
+export default function RefleksiPanel({ password, slug, judul }: { password: string; slug: string; judul: string }) {
   const [items, setItems] = useState<RefleksiKiriman[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [terpotong, setTerpotong] = useState(false);
 
   useEffect(() => {
-    if (demo) { setItems([]); return; }
     let batal = false;
     setBusy(true); setError('');
     ccRefleksi(password, slug)
@@ -64,7 +63,7 @@ export default function RefleksiPanel({ password, slug, judul, demo }: { passwor
       .catch(e => { if (!batal) setError(e.message); })
       .finally(() => { if (!batal) setBusy(false); });
     return () => { batal = true; };
-  }, [password, slug, demo]);
+  }, [password, slug]);
 
   const poin = kolomPoin(items);
   const banyakSlide = new Set(poin.map(p => p.slide)).size > 1;
@@ -121,7 +120,6 @@ export default function RefleksiPanel({ password, slug, judul, demo }: { passwor
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   }
 
-  if (demo) return <p className="hint">Mode Contoh: data refleksi tidak tersedia.</p>;
   if (busy) return <BarProgres label="Memuat jawaban refleksi…" kunci="cc-refleksi" />;
   if (error) return <p className="hint" style={{ color: 'var(--danger)' }}>{error}</p>;
   if (!items.length) return <p className="hint">Belum ada peserta yang mengirim refleksi di modul ini.</p>;
