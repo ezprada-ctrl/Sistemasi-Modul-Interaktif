@@ -1,21 +1,17 @@
 import type { CSSProperties, ReactNode } from 'react';
 import type { PeringatanDetail, PolaTidakLazim, VideoDetail } from '../api';
+import { Jelas } from './PopupPenjelasan';
 
-/* Potongan tampilan tabel Command Center yang dipakai DUA tempat: tabel
-   aslinya (CommandCenter.tsx) dan replika data karangan di panduan cara baca
-   (PanduanBaca.tsx). Sengaja satu sumber - kalau replikanya punya salinan
-   gaya sendiri, lambat laun panduan menunjukkan tabel yang sudah tidak ada. */
+/* Potongan tampilan tabel Command Center (CommandCenter.tsx). */
 
 // Ringkasan di atas tabel. Alasannya: tabelnya 13 kolom dengan bobot visual
 // sama rata, jadi gak ada apa pun yang menuntun mata ke angka yang paling
 // menentukan tindak lanjut. Ini tempat mendarat sebelum masuk ke rinciannya.
 // Sengaja cuma 4 angka - kalau lebih, dia berubah jadi tabel kedua dan
 // masalahnya balik lagi.
-// `bungkus` cuma dipakai panduan: tiap kotak dijadikan bagian yang bisa
-// diklik. Tabel aslinya tidak mengisinya.
-export function RingkasanBar({ butir, bungkus }: {
-  butir: { label: string; nilai: string; catatan?: string; awas?: boolean }[];
-  bungkus?: (label: string, isi: ReactNode) => ReactNode;
+// `k` = kunci penjelasannya di ccPenjelasan.ts.
+export function RingkasanBar({ butir }: {
+  butir: { k: string; label: string; nilai: string; catatan?: string; awas?: boolean }[];
 }) {
   return (
     <div style={{
@@ -23,10 +19,10 @@ export function RingkasanBar({ butir, bungkus }: {
       background: 'var(--border)', border: '1px solid var(--border)',
       borderRadius: 'var(--radius-sm)', overflow: 'hidden',
     }}>
-      {butir.map(b => {
-        const isi = <>
+      {butir.map(b => (
+        <div key={b.label} style={{ flex: '1 1 130px', background: 'var(--surface)', padding: '10px 13px' }}>
           <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--text-faint)' }}>
-            {b.label}
+            <Jelas k={b.k}>{b.label}</Jelas>
           </div>
           <div style={{
             fontSize: 19, fontWeight: 700, fontVariantNumeric: 'tabular-nums', marginTop: 2,
@@ -37,13 +33,8 @@ export function RingkasanBar({ butir, bungkus }: {
           {b.catatan && (
             <div style={{ fontSize: 10.5, color: 'var(--text-faint)', marginTop: 1 }}>{b.catatan}</div>
           )}
-        </>;
-        return (
-          <div key={b.label} style={{ flex: '1 1 130px', background: 'var(--surface)', padding: bungkus ? 0 : '10px 13px' }}>
-            {bungkus ? bungkus(b.label, <div style={{ padding: '10px 13px' }}>{isi}</div>) : isi}
-          </div>
-        );
-      })}
+        </div>
+      ))}
     </div>
   );
 }
@@ -152,18 +143,17 @@ export function NamaPeserta({ nama, nip, peringatan }: { nama: string | null; ni
 
 // Penanda "pola interaksi tidak lazim" di samping nama. Cuma muncul kalau
 // server sudah menandai (skor cukup) - sinyal lemah yang berdiri sendiri gak
-// ditampilkan, biar gak jadi tuduhan. Alasan lengkap ada di tooltip.
+// ditampilkan, biar gak jadi tuduhan. Alasan lengkap ada di popup.
 export function BadgePola({ pola }: { pola?: PolaTidakLazim | null }) {
   if (!pola?.ditandai) return null;
-  const sesi = pola.sesi_dinilai ? `\n\n${pola.sesi_ditandai} dari ${pola.sesi_dinilai} sesi menunjukkan pola ini.` : '';
-  const judul = 'Pola interaksi tidak lazim — kemungkinan dikerjakan program/AI. Perlu dicek.\n\n'
-    + pola.alasan.map(a => '• ' + a).join('\n') + sesi;
+  const sesi = pola.sesi_dinilai ? `\n${pola.sesi_ditandai} dari ${pola.sesi_dinilai} sesi menunjukkan pola ini.` : '';
+  const rinci = pola.alasan.map(a => '• ' + a).join('\n') + sesi;
   return (
-    <span title={judul} aria-label="Pola interaksi tidak lazim, perlu dicek"
+    <Jelas k="robot" rinci={rinci} polos label="Pola interaksi tidak lazim, perlu dicek"
           style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.03em', padding: '1px 6px', borderRadius: 999,
-                   border: '1px solid var(--danger)', color: 'var(--danger)', cursor: 'help', whiteSpace: 'nowrap' }}>
+                   border: '1px solid var(--danger)', color: 'var(--danger)', whiteSpace: 'nowrap' }}>
       🤖 cek
-    </span>
+    </Jelas>
   );
 }
 
@@ -221,15 +211,10 @@ export function VideoRincian({ detail }: { detail: VideoDetail[] }) {
               dilompatin itu tandanya lebih serius (bukan ditonton sama
               sekali, bukan cuma ditonton buru-buru). */}
           {d.skip ? (
-            <span title="Ada bagian yang belum pernah dilihat, langsung dilompatin - bukan ditonton"
-                  style={{ color: 'var(--danger)', fontWeight: 600, whiteSpace: 'nowrap' }}>
-              ⏭ dilewat
-            </span>
+            <Jelas k="lompat" style={{ color: 'var(--danger)', fontWeight: 600, whiteSpace: 'nowrap' }}>⏭ dilewat</Jelas>
           ) : (d.rate ?? 0) > 1.01 ? (
-            <span title={`Ditonton sampai ${d.rate}× kecepatan normal pas pertama kali dilihat`}
-                  style={{ color: 'var(--text-faint)', whiteSpace: 'nowrap' }}>
-              ⚡ dipercepat
-            </span>
+            <Jelas k="cepat" rinci={`Video ini ditonton sampai ${d.rate}× kecepatan normal saat pertama kali dilihat.`}
+                   style={{ color: 'var(--text-faint)', whiteSpace: 'nowrap' }}>⚡ dipercepat</Jelas>
           ) : null}
         </div>
       ))}

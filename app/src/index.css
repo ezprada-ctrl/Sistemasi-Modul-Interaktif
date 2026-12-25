@@ -731,3 +731,47 @@ input[type="file"]::file-selector-button {
 @media (prefers-reduced-motion: reduce) {
   .bar-progres-isi { animation: none; transition: none; }
 }
+
+/* ---- Penjelasan Command Center (lihat PopupPenjelasan.tsx & PanduanBaca.tsx) ---- */
+.cc-jelas {
+  cursor: help; text-decoration: underline dotted var(--text-faint); text-underline-offset: 3px;
+}
+.cc-jelas.polos { text-decoration: none; }
+.cc-jelas:focus-visible { outline: 2px solid var(--edit); outline-offset: 2px; border-radius: 3px; }
+.cc-tombol-jelas { display: inline-flex; align-items: center; }
+/* Tombol mati tidak mengirim gerakan kursor; dilewatkan ke bungkusnya supaya
+   penjelasannya tetap bisa dibaca. */
+.cc-tombol-jelas > button:disabled { pointer-events: none; }
+.cc-info {
+  display: none; border: 0; padding: 0 6px; background: none; color: var(--text-faint);
+  min-width: 32px; min-height: 32px;
+}
+@media (hover: none), (pointer: coarse) { .cc-info { display: inline-block; } }
+.cc-popup {
+  position: fixed; left: 0; top: 0; z-index: 300; width: 360px; max-width: calc(100vw - 24px);
+  padding: 10px 12px; background: var(--surface); color: var(--text);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-sm); box-shadow: var(--shadow-lg);
+  font-size: 12.5px; line-height: 1.5; pointer-events: none; overflow-wrap: anywhere;
+}
+.cc-popup p { margin: 0; }
+.cc-popup p + p { margin-top: 7px; padding-top: 7px; border-top: 1px solid var(--border); }
+.cc-popup b { display: block; }
+.cc-popup .rinci { white-space: pre-line; color: var(--text-dim); }
+
+.cc-panduan-tab { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 6px; }
+.cc-panduan-daftar { margin: 0; font-size: 13px; line-height: 1.55; }
+.cc-panduan-daftar > div {
+  display: grid; grid-template-columns: 190px 1fr; gap: 4px 16px; padding: 9px 0; border-top: 1px solid var(--border);
+}
+.cc-panduan-daftar > div:first-child { border-top: 0; }
+.cc-panduan-daftar dt { font-weight: 600; }
+.cc-panduan-daftar dd { margin: 0; }
+.cc-panduan-daftar .kapan { color: var(--text-dim); }
+.cc-panduan-daftar label, .cc-panduan-kenapa label { display: block; font-size: 11px; color: var(--text-faint); margin-bottom: 6px; }
+.cc-panduan-daftar textarea, .cc-panduan-kenapa textarea { display: block; width: 100%; margin-top: 2px; }
+.cc-panduan-kenapa { margin-top: 12px; font-size: 13px; }
+.cc-panduan-kenapa summary { cursor: pointer; font-weight: 600; }
+.cc-panduan-kenapa > details { border-top: 1px solid var(--border); padding: 8px 0; margin-top: 8px; }
+.cc-panduan-kenapa > details + details { margin-top: 0; }
+.cc-panduan-kenapa p { margin: 6px 0 0; line-height: 1.55; }
+@media (max-width: 640px) { .cc-panduan-daftar > div { grid-template-columns: 1fr; } }

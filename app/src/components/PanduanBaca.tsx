@@ -1,146 +1,33 @@
 import { useEffect, useState } from 'react';
 import type { CSSProperties } from 'react';
-import type { PanduanCC, PanduanKolom, PanduanKeputusan } from '../api';import { panduanLoad, panduanVerify, panduanSave } from '../api';
-import PanduanTabel from './PanduanTabel';
+import { panduanLoad, panduanVerify, panduanSave } from '../api';
+import { KELOMPOK, KENAPA, KOSONG, bacaSuntingan, pasangSuntingan, susunSimpanan, teksKenapa, teksTitik, useSuntingan } from '../ccPenjelasan';
+import type { Suntingan } from '../ccPenjelasan';
 import Icon from './Icon';
 
-/* Panduan cara baca tabel Command Center.
-   Tampilan bacanya = replika tabel berisi data karangan yang bisa diklik
-   (PanduanTabel.tsx); isi di bawah ini yang dipakai sebagai penjelasannya.
-   Sengaja di LACI TERPISAH, bukan di dalam tabel asli: tabelnya sudah 12-14 kolom, dan
-   tooltip per sel cuma menjawab "ini angka apa" - bukan "kenapa dihitung
-   begini" dan "kapan harus curiga". Dua pertanyaan terakhir itu yang bikin
-   pembaca salah menyimpulkan (mis. Ditinggal dibaca sebagai "gak niat").
-   Isinya WAJIB ikut berubah kalau cara hitung di activity_store.py atau
-   shell-template.html berubah - kalau tidak, panduan ini jadi sumber salah
-   baca yang paling meyakinkan. Isi di bawah ini cuma BAWAAN: begitu Ikram
-   menyunting lewat tombol Edit, versi yang tersimpan di server yang dipakai. */
-
-const KOLOM: PanduanKolom[] = [
-  {
-    nama: 'Peserta',
-    arti: 'Nama dan NIP. Satu orang = satu NIP, bukan satu nama.',
-    kenapa: 'Nama ketikan manual gampang berantakan ("Budi Santoso" / "budi santoso" / "Budi S."). NIP dinormalkan ke angka saja lalu dipakai sebagai kunci penggabung lintas modul.',
-    curiga: 'Tanda ⚠ di samping nama = satu NIP muncul dengan beberapa nama. Biasanya NIP salah ketik atau dipakai berdua.',
-  },
-  {
-    nama: 'Modul',
-    arti: '(Tab Per Peserta) Berapa modul yang pernah dibuka peserta ini, dan judulnya.',
-    kenapa: 'Dua judul pertama saja yang tampil; sisanya dibuka lewat "+n lagi" supaya satu peserta dengan 8 modul tidak membuat barisnya setinggi layar.',
-  },
-  {
-    nama: 'Mulai',
-    arti: '(Tab Per Modul) Kapan sesi ini dibuka. Tanpa detik - tabel ini dibaca setelah pelatihan selesai.',
-  },
-  {
-    nama: 'Sesi',
-    arti: '(Tab Per Peserta) Berapa kali peserta membuka modul, dijumlah dari semua modulnya. Tiap buka ulang = sesi baru.',
-  },
-  {
-    nama: 'Tatap Layar',
-    arti: 'Menit modul benar-benar ada di depan mata peserta. Ini durasi utama yang dibaca.',
-    kenapa: 'Durasi total menyesatkan: tab yang dibiarkan terbuka saat makan siang membuat peserta terlihat paling rajin. Waktu berhenti dihitung saat tab disembunyikan/diminimize, dan saat tidak ada gerakan (mouse, ketik, gulir, sentuh) melewati ambang diam.',
-  },
-  {
-    nama: 'Ditinggal',
-    arti: 'Selisih durasi total dikurangi Tatap Layar: berapa lama modul terbuka tanpa ditatap.',
-    kenapa: 'Ambang diam per slide = waktu baca minimum slide itu + 4 menit. Angka 4 menit dari riset ambang idle (toleransi sebelum orang dicurigai meninggalkan perangkat); waktu baca ditambahkan supaya pembaca yang diam khusyuk di slide panjang tidak ikut dianggap pergi.',
-    curiga: '⚠ muncul kalau lebih dari 10 menit. Tanda "—" BUKAN nol: artinya tab ditutup paksa sehingga selisihnya tidak bisa dihitung. Tanda * (tab Per Peserta) = sebagian sesinya tidak ikut terhitung, jadi angkanya kemungkinan lebih kecil dari kenyataan.',
-  },
-  {
-    nama: 'Slide',
-    arti: 'Angka besar "31/40" = slide BERBEDA yang pernah dibuka dari total slide modul. Angka kecil di bawahnya = jumlah kunjungan, termasuk balik lagi ke slide yang sama.',
-    kenapa: 'Angka kunjungan saja tidak bisa dibandingkan - penyusun jarang ingat modulnya berapa slide. Pecahan langsung menjawab "ada yang kelewat atau tidak".',
-    curiga: 'Pecahan kurang dari penuh = ada slide yang tidak pernah dibuka. Kunjungan jauh di atas total = banyak bolak-balik (bingung, atau mencari jawaban kuis).',
-  },
-  {
-    nama: 'Interaksi',
-    arti: 'Berapa kali peserta membuka isi tersembunyi: accordion, tab, tahap diagram alur, tombol modal.',
-    kenapa: 'Accordion dihitung saat DIBUKA saja, bukan tiap buka-tutup - yang mau diukur "seberapa banyak yang digali", bukan "berapa kali mengeklik". Tombol Selanjutnya/Sebelumnya tidak dihitung.',
-    curiga: 'Modul tanpa blok interaktif memang wajar 0.',
-  },
-  {
-    nama: 'Kuis',
-    arti: 'Berapa kali peserta GAGAL submit kuis. Bukan skor.',
-    kenapa: 'Skor gabungan lintas percobaan menghasilkan angka yang tidak pernah terjadi (gagal 2/5 lalu lulus 5/5 terbaca "7/10"). Dihitung dari submit yang gagal, bukan dari klik tombol Ulangi, supaya peserta yang gagal lalu menyerah tetap tercatat.',
-  },
-  {
-    nama: 'Nilai per Modul',
-    arti: '(Tab Per Peserta) Nilai kuis terakhir tiap modul beserta status lulus. Arahkan kursor untuk rincian per section.',
-    kenapa: 'Modul yang semua kuisnya mode gerbang ditandai ✓, bukan 100 - yang lolos gerbang pasti 100, jadi angkanya akan terbaca sebagai nilai ujian padahal cuma tanda "sudah lewat".',
-  },
-  {
-    nama: 'Knowledge Check',
-    arti: 'Jawaban benar / total dijawab pada cek paham di tengah materi.',
-    kenapa: 'Dipisah dari kolom Kuis karena tidak mengunci apa pun - gunanya mengukur pemahaman, bukan kelulusan.',
-  },
-  {
-    nama: 'Video',
-    arti: 'Video yang diklik play / total video, plus rata-rata seberapa jauh ditonton. Klik untuk rincian per video.',
-    curiga: '⚠ kalau rata-rata di bawah 20% (dibuka lalu ditinggal). Rincian juga menandai bagian yang dilompati atau ditonton dipercepat.',
-  },
-  {
-    nama: 'Articulate',
-    arti: 'Paket Storyline 3 / Articulate 360 yang dilaporkan SELESAI oleh paketnya sendiri / total paket. Di bawahnya: menit aktif (hanya saat ada klik/gerak di dalam paketnya) dan x/y klik objek (x = klik pada objek yang bisa diklik, klik ulang ikut dihitung, Next/Back tidak; y = total objeknya). ⚠ = kurang dari separuh objek pernah dibuka; arahkan kursor untuk penjelasannya.',
-    kenapa: 'Status selesai diambil dari laporan paket itu, bukan ditebak dari lamanya dibuka.',
-  },
-  {
-    nama: 'Catatan',
-    arti: 'Jumlah catatan Co-creation yang masih tersimpan. Yang sudah dihapus peserta tidak dihitung.',
-  },
-  {
-    nama: 'Peringatan',
-    arti: 'Berapa kali peserta ketahuan mengeklik-lewat slide terlalu cepat sebelum masuk kuis, dan berapa yang tetap dipilih "lanjut".',
-    kenapa: 'Terlalu cepat = kurang dari 50% waktu baca minimum slide, dengan kecepatan baca 238 kata/menit (Brysbaert, 2019) - bukan 300 yang sering dikutip. Peringatan cuma muncul sekali per section.',
-    curiga: 'Peringatan yang diabaikan = sinyal paling kuat bahwa materi tidak dibaca.',
-  },
-];
-
-const KEPUTUSAN: PanduanKeputusan[] = [
-  {
-    judul: 'Kenapa ada kotak "Perlu ditindaklanjuti"',
-    isi: 'Tabelnya belasan kolom dengan bobot sama, jadi tidak ada yang menuntun mata. Seorang peserta masuk hitungan kalau punya MINIMAL SATU sinyal yang bisa ditindaklanjuti di kelas: mengabaikan peringatan baca-cepat, Ditinggal > 10 menit, gagal kuis, video rata-rata < 20%, atau ada video yang dilompati/dipercepat. Ambangnya sama persis dengan tanda ⚠ di baris, supaya ringkasan dan tabel tidak pernah bercerita beda.',
-  },
-  {
-    judul: 'Per Modul vs Per Peserta',
-    isi: 'Datanya sama, cara bacanya beda. Per Modul: satu baris = satu SESI (orang yang membuka modul dua kali muncul dua baris). Per Peserta: satu baris = satu ORANG, dijumlah lintas semua modul - karena satu pelatihan sering dipecah jadi beberapa SCORM.',
-  },
-  {
-    judul: 'Arti "—" dan 0',
-    isi: 'Aturannya satu untuk seluruh tabel: "—" = TIDAK TAHU atau TIDAK BERLAKU, angka 0 = PASTI NOL. Contoh: Ditinggal "—" berarti tab ditutup paksa sehingga tidak bisa dihitung (bisa saja sebenarnya lama) - jangan dibaca "tidak pernah ditinggal". Video/Articulate "—" berarti modulnya tidak punya video/paket. Knowledge Check "—" berarti belum ada jawaban tercatat. Sebaliknya Kuis 0, Catatan 0, Peringatan 0 berarti dihitung dan hasilnya memang nol; angka 0 ditulis abu-abu supaya sel yang tidak bermasalah tidak menarik mata.',
-  },
-  {
-    judul: 'Batas cara ukur yang perlu diingat',
-    isi: 'Tatap Layar mendeteksi tab tersembunyi dan ketiadaan gerakan, BUKAN kehadiran fisik. Peserta yang menatap layar sambil melamun tetap terhitung menatap. Angka ini bukti perilaku di layar, bukan bukti pemahaman - itu tugas kolom Kuis dan Knowledge Check.',
-  },
-  {
-    judul: 'Sesi uji',
-    isi: 'Sesi yang ditandai "uji" (percobaan penyusun) dan cek rekam dari Dev Mode dikeluarkan dari semua rekap, supaya tidak menjadi peserta palsu berdurasi nol.',
-  },
-];
-
-const BAWAAN: PanduanCC = { keputusan: KEPUTUSAN, kolom: KOLOM };
-const salin = (p: PanduanCC): PanduanCC => JSON.parse(JSON.stringify(p));
+/* Panduan "Cara baca tabel": satu baris per titik, dikelompokkan sesuai tab.
+   Teksnya dari ccPenjelasan.ts, sumber yang sama dengan popup di tabel; hasil
+   suntingan lewat tombol Edit berlaku untuk keduanya sekaligus. */
 
 const KARTU: CSSProperties = { border: '1px solid var(--border)', borderRadius: 'var(--radius-sm)', padding: '8px 10px 10px', marginBottom: 10 };
 
 export default function PanduanBaca() {
   const [buka, setBuka] = useState(false);
-  const [isi, setIsi] = useState<PanduanCC>(BAWAAN);
+  const isi = useSuntingan();
+  const [kelompok, setKelompok] = useState(1);   // Per Modul: tabel yang pertama dibuka
   // 'baca' -> 'sandi' (minta password) -> 'sunting'. Password DICEK di
   // backend; di sini cuma disimpan sementara buat dikirim ulang saat Simpan.
   const [tahap, setTahap] = useState<'baca' | 'sandi' | 'sunting'>('baca');
   const [sandi, setSandi] = useState('');
-  const [draf, setDraf] = useState<PanduanCC>(BAWAAN);
+  const [draf, setDraf] = useState<Suntingan>(KOSONG);
   const [pesan, setPesan] = useState('');
   const [sibuk, setSibuk] = useState(false);
 
   useEffect(() => {
-    if (!buka) return;
-    // Gagal memuat = tetap tampil isi bawaan; panduan tidak boleh hilang
-    // cuma karena server lambat.
-    panduanLoad().then(p => { if (p) setIsi(p); }).catch(() => {});
-  }, [buka]);
+    // Dimuat sejak awal, bukan waktu panduan dibuka: popup di tabel juga
+    // memakainya. Gagal memuat = tetap tampil isi bawaan.
+    panduanLoad().then(p => pasangSuntingan(bacaSuntingan(p))).catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (!buka || tahap === 'sunting') return;   // Esc tidak boleh membuang suntingan
@@ -156,7 +43,7 @@ export default function PanduanBaca() {
     setSibuk(true); setPesan('');
     try {
       await panduanVerify(sandi);
-      setDraf(salin(isi));
+      setDraf(isi);
       setTahap('sunting');
     } catch (e) { setPesan((e as Error).message); }
     setSibuk(false);
@@ -164,13 +51,12 @@ export default function PanduanBaca() {
 
   async function simpan() {
     setSibuk(true); setPesan('');
-    const bersih: PanduanCC = {
-      keputusan: draf.keputusan.filter(k => k.judul.trim() || k.isi.trim()),
-      kolom: draf.kolom.filter(k => k.nama.trim() || k.arti.trim()),
-    };
     try {
-      await panduanSave(sandi, bersih);
-      setIsi(bersih); setTahap('baca'); setSandi('');
+      // Dibaca ulang tepat sebelum menyimpan. Kalau gagal, penyimpanan batal:
+      // lebih baik diulang daripada menghapus panduan lama yang ada di server.
+      const baru = susunSimpanan(draf, await panduanLoad());
+      await panduanSave(sandi, baru);
+      pasangSuntingan(bacaSuntingan(baru)); setTahap('baca'); setSandi('');
     } catch (e) { setPesan((e as Error).message); }
     setSibuk(false);
   }
@@ -178,16 +64,16 @@ export default function PanduanBaca() {
   return (
     <>
       <button className="btn-ghost btn-sm" onClick={() => setBuka(true)} data-demo="cc-panduan"
-              title="Arti tiap kolom, kenapa dihitung begitu, dan kapan harus curiga">
+              title="Arti tiap kolom, tanda, dan tombol di halaman ini">
         <Icon name="book" /> Cara baca tabel
       </button>
       {buka && (
         <div onClick={() => { if (tahap !== 'sunting') tutup(); }} style={{
-          position: 'fixed', inset: 0, zIndex: 200, background: 'rgba(0,0,0,.35)',
+          position: 'fixed', inset: 0, maxWidth: '100vw', maxHeight: '100dvh', zIndex: 200, background: 'rgba(0,0,0,.35)',
           display: 'flex', justifyContent: 'flex-end',
         }}>
           <aside onClick={e => e.stopPropagation()} role="dialog" aria-label="Cara baca tabel" style={{
-            width: 'min(1180px, 100%)', height: '100%', overflowY: 'auto', background: 'var(--surface)',
+            width: 'min(900px, 100%)', height: '100%', overflowY: 'auto', background: 'var(--surface)',
             borderLeft: '1px solid var(--border)', boxShadow: 'var(--shadow-lg)', padding: '20px 22px 40px',
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
@@ -220,52 +106,56 @@ export default function PanduanBaca() {
             )}
             {pesan && <p style={{ color: 'var(--danger)', fontSize: 12.5, margin: '8px 0' }}>{pesan}</p>}
 
-            {tahap === 'sunting' ? (
-              <>
-                <PanduanTabel isi={draf} bawaan={BAWAAN} onUbah={setDraf} />
-                <div style={{ marginTop: 18, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
-                  <button className="btn-ghost btn-sm" onClick={() => setDraf(salin(BAWAAN))}
-                          title="Form diisi ulang dengan isi bawaan aplikasi. Belum tersimpan sampai Simpan ditekan.">
-                    <Icon name="reset" /> Kembalikan ke isi bawaan
-                  </button>
-                </div>
-              </>
-            ) : (
-              <>
-                <PanduanTabel isi={isi} bawaan={BAWAAN} />
-
-                {/* Daftar lengkap tetap ada buat yang mau membaca urut atau
-                    mencari kata (Ctrl+F) - tapi dilipat, karena pintu masuk
-                    utamanya sekarang tabel di atas. */}
-                <details style={{ marginTop: 22 }}>
-                  <summary style={{ cursor: 'pointer', fontWeight: 600, fontSize: 13 }}>Semua penjelasan sebagai daftar</summary>
-                <h4 style={{ margin: '18px 0 8px' }}>Keputusan cara baca</h4>
-                {isi.keputusan.map((k, i) => (
-                  <details key={i} style={{ borderTop: '1px solid var(--border)', padding: '8px 0' }}>
-                    <summary style={{ cursor: 'pointer', fontWeight: 600, fontSize: 13.5 }}>{k.judul}</summary>
-                    <p style={{ fontSize: 13, lineHeight: 1.55, margin: '6px 0 2px', whiteSpace: 'pre-line' }}>{k.isi}</p>
-                  </details>
-                ))}
-
-                <h4 style={{ margin: '22px 0 8px' }}>Kolom demi kolom</h4>
-                {isi.kolom.map((k, i) => (
-                  <div key={i} style={{ borderTop: '1px solid var(--border)', padding: '10px 0' }}>
-                    <div style={{ fontWeight: 700, fontSize: 13.5 }}>{k.nama}</div>
-                    <p style={{ fontSize: 13, lineHeight: 1.55, margin: '3px 0 0', whiteSpace: 'pre-line' }}>{k.arti}</p>
-                    {k.kenapa && (
-                      <p style={{ fontSize: 12.5, lineHeight: 1.55, margin: '5px 0 0', color: 'var(--text-faint)', whiteSpace: 'pre-line' }}>
-                        <b>Kenapa begini:</b> {k.kenapa}
-                      </p>
-                    )}
-                    {k.curiga && (
-                      <p style={{ fontSize: 12.5, lineHeight: 1.55, margin: '5px 0 0', color: 'var(--danger)', whiteSpace: 'pre-line' }}>
-                        <b>Kapan curiga:</b> {k.curiga}
-                      </p>
-                    )}
+            <div className="cc-panduan-tab">
+              {KELOMPOK.map((g, i) => (
+                <button key={g.judul} className={i === kelompok ? 'btn-primary btn-sm' : 'btn-sm'}
+                        aria-pressed={i === kelompok} onClick={() => setKelompok(i)}>{g.judul}</button>
+              ))}
+            </div>
+            <dl className="cc-panduan-daftar">
+              {KELOMPOK[kelompok].butir.map(({ kunci }) => {
+                const x = teksTitik(kunci, tahap === 'sunting' ? draf : isi)!;
+                const ubah = (b: { apa?: string; kapan?: string }) =>
+                  setDraf(d => ({ ...d, titik: { ...d.titik, [kunci]: { apa: x.apa, kapan: x.kapan, ...b } } }));
+                return (
+                  <div key={kunci}>
+                    <dt>{x.nama}</dt>
+                    {tahap === 'sunting' ? (
+                      <dd>
+                        <label>Ini apa
+                          <textarea rows={2} value={x.apa} onChange={e => ubah({ apa: e.target.value })} />
+                        </label>
+                        <label>Kapan perlu diperhatikan
+                          <textarea rows={2} value={x.kapan} onChange={e => ubah({ kapan: e.target.value })} />
+                        </label>
+                      </dd>
+                    ) : <dd>{x.apa} <span className="kapan">{x.kapan}</span></dd>}
                   </div>
-                ))}
+                );
+              })}
+            </dl>
+            {/* key: masuk mode sunting membuka lipatannya tanpa mengunci kliknya. */}
+            <details className="cc-panduan-kenapa" key={tahap === 'sunting' ? 'sunting' : 'baca'} open={tahap === 'sunting' || undefined}>
+              <summary>Kenapa dihitung begitu</summary>
+              {KENAPA.map(k => tahap === 'sunting' ? (
+                <label key={k.kunci} style={{ marginTop: 10 }}>{k.judul}
+                  <textarea rows={3} value={teksKenapa(k, draf)}
+                            onChange={e => { const v = e.target.value; setDraf(d => ({ ...d, kenapa: { ...d.kenapa, [k.kunci]: v } })); }} />
+                </label>
+              ) : (
+                <details key={k.kunci}>
+                  <summary>{k.judul}</summary>
+                  <p>{teksKenapa(k, isi)}</p>
                 </details>
-              </>
+              ))}
+            </details>
+            {tahap === 'sunting' && (
+              <div style={{ marginTop: 18, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
+                <button className="btn-ghost btn-sm" onClick={() => setDraf(KOSONG)}
+                        title="Semua teks kembali ke isi bawaan aplikasi. Belum tersimpan sampai Simpan ditekan.">
+                  <Icon name="reset" /> Kembalikan ke isi bawaan
+                </button>
+              </div>
             )}
           </aside>
         </div>

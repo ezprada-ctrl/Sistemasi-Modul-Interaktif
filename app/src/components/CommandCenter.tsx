@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useState } from 'react';
 import type { ActivityModule, ActivitySession, ActivityLearner, CocreationModule, CocreationNote, SesiDitandai, RincianSlide, RincianVideo, RincianHtml, RefleksiKiriman, NilaiAktivitasRow } from '../api';
 import { buatXlsx } from '../xlsxSederhana';
 import { namaBerkas, judulGabungan } from '../namaBerkas';
@@ -10,10 +10,35 @@ import { lembarKeCsv, susunTarikanRapi } from '../tarikanRapi';
 import { buatXlsx as buatXlsxLembar } from '../xlsx';
 import PanduanBaca from './PanduanBaca';
 import RefleksiPanel from './RefleksiPanel';
+import PopupPenjelasan, { InfoSentuh, Jelas, TombolJelas } from './PopupPenjelasan';
+import { buatSekali } from '../ccPenjelasan';
 import Icon from './Icon';
 import BarProgres from './BarProgres';
 import { RingkasanBar, perluTindakLanjut, WADAH_TABEL, TH_ATAS, TH_NAMA, SEL_NAMA, NamaPeserta, PeringatanRincian, VideoRincian, BadgePola } from './ccTabel';
 
+// Judul kolom -> kunci penjelasannya di ccPenjelasan.ts.
+const JELAS_KOLOM: Record<string, string> = {
+  'Peserta': 'peserta', 'Modul': 'modul-m', 'Sumber': 'sumber', 'Mulai': 'mulai', 'Tatap Layar': 'tatap',
+  'Ditinggal': 'ditinggal', 'Slide': 'slide', 'Interaksi': 'interaksi', 'Kuis': 'kuis', 'Knowledge Check': 'kc',
+  'Video': 'video', 'Articulate': 'art', 'Catatan': 'catatan-m', 'Peringatan': 'peringatan',
+};
+// Per Peserta: kolom yang sama artinya ditambah keterangan bahwa angkanya
+// dijumlah dari semua modul.
+const JELAS_KOLOM_PESERTA: Record<string, string> = {
+  ...Object.fromEntries(['Tatap Layar', 'Ditinggal', 'Slide', 'Interaksi', 'Kuis', 'Knowledge Check', 'Video', 'Articulate', 'Peringatan']
+    .map(h => [h, `${JELAS_KOLOM[h]} kolom-sama`])),
+  'Peserta': 'peserta', 'Modul': 'modul-p', 'Nilai per Modul': 'nilai-modul', 'Sesi': 'sesi', 'Catatan': 'catatan-p',
+};
+const JELAS_KOLOM_NILAI: Record<string, string> = {
+  'Nama': 'na-orang', 'NIP': 'na-orang', 'Modul': 'na-orang', 'Nilai Aktivitas': 'na-nilai',
+  'Perlu Ditinjau': 'na-tinjau', 'Rincian': 'na-rincian',
+};
+
+// "—" dan 0 samar. `tab` diisi dari buatSekali() (lihat ccPenjelasan.ts).
+const Strip = ({ tab, rinci }: { tab: boolean; rinci?: string }) =>
+  <Jelas k="strip" tab={tab} rinci={rinci} style={{ color: 'var(--text-faint)' }}>—</Jelas>;
+const Nol = ({ tab }: { tab: boolean }) =>
+  <Jelas k="nol" tab={tab} polos style={{ color: 'var(--text-faint)' }}>0</Jelas>;
 
 // Sudut pandang KEDUA atas data yang sama persis: Peserta -> Slide -> catatan.
 //
@@ -97,9 +122,9 @@ function CocreationPesertaView({ m, tampilkanJudulModul }: { m: CocreationModule
       {tampilkanJudulModul && (
         <div style={{ marginBottom: 10, paddingBottom: 8, borderBottom: '2px solid var(--border-strong)' }}>
           <b style={{ fontSize: 15 }}>{m.judul_modul}</b>{' '}
-          <span style={{ fontSize: 11.5, color: 'var(--text-dim)' }}>
+          <Jelas k="c-angka" style={{ fontSize: 11.5, color: 'var(--text-dim)' }}>
             {m.jumlah_catatan} catatan · {m.jumlah_peserta} peserta
-          </span>
+          </Jelas>
         </div>
       )}
       {daftar.map(p => (
@@ -147,23 +172,23 @@ function CocreationPesertaView({ m, tampilkanJudulModul }: { m: CocreationModule
 // dan sub-tab di dalam satu modul - jadi susunannya gak pernah beda antara
 // keduanya.
 function CocreationModulView({ m, tampilkanJudulModul }: { m: CocreationModule; tampilkanJudulModul: boolean }) {
+  const sekali = buatSekali();
   return (
     <div style={{ marginBottom: tampilkanJudulModul ? 26 : 0 }}>
       {tampilkanJudulModul && (
         <div style={{ marginBottom: 10, paddingBottom: 8, borderBottom: '2px solid var(--border-strong)' }}>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
             <b style={{ fontSize: 15 }}>{m.judul_modul}</b>
-            <span style={{ fontSize: 11.5, color: 'var(--text-dim)', fontVariantNumeric: 'tabular-nums' }}>
+            <Jelas k="c-angka" tab={sekali('c-angka')} style={{ fontSize: 11.5, color: 'var(--text-dim)', fontVariantNumeric: 'tabular-nums' }}>
               {m.jumlah_catatan} catatan · {m.jumlah_peserta} peserta
-            </span>
+            </Jelas>
             {m.kemungkinan_bentrok && (
-              <span title="Satu slug dipakai beberapa judul modul - datanya kemungkinan bercampur"
-                    style={{ fontSize: 11, color: 'var(--danger)' }}>⚠ slug bentrok</span>
+              <Jelas k="c-bentrok" style={{ fontSize: 11, color: 'var(--danger)' }}>⚠ slug bentrok</Jelas>
             )}
           </div>
           {m.slide_terramai && m.slide_terramai.jumlah_catatan > 1 && (
             <div style={{ fontSize: 11.5, color: 'var(--text-faint)', marginTop: 3 }}>
-              Paling banyak dicatat: <b style={{ color: 'var(--text-dim)' }}>{m.slide_terramai.judul}</b>
+              <Jelas k="c-ramai">Paling banyak dicatat</Jelas>: <b style={{ color: 'var(--text-dim)' }}>{m.slide_terramai.judul}</b>
               {' '}({m.slide_terramai.jumlah_catatan} catatan)
             </div>
           )}
@@ -177,18 +202,18 @@ function CocreationModulView({ m, tampilkanJudulModul }: { m: CocreationModule; 
               <span style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--text-faint)' }}>
                 {sec.judul_section || '(tanpa bagian)'}
               </span>
-              <span style={{ fontSize: 11, color: 'var(--text-faint)', fontVariantNumeric: 'tabular-nums' }}>
+              <Jelas k="c-angka" tab={sekali('c-angka')} style={{ fontSize: 11, color: 'var(--text-faint)', fontVariantNumeric: 'tabular-nums' }}>
                 {sec.jumlah_catatan} catatan · {sec.jumlah_peserta} peserta
-              </span>
+              </Jelas>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {sec.slides.map(sl => (
                 <div key={String(sl.slide)} style={{ border: '1px solid var(--border)', borderRadius: 'var(--radius-sm)', overflow: 'hidden' }}>
                   <div style={{ padding: '8px 12px', background: 'var(--surface-2)', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'baseline', gap: 9, flexWrap: 'wrap' }}>
                     <b style={{ fontSize: 13 }}>{sl.judul}</b>
-                    <span style={{ fontSize: 11, color: 'var(--text-dim)', fontVariantNumeric: 'tabular-nums' }}>
+                    <Jelas k="c-angka" tab={sekali('c-angka')} style={{ fontSize: 11, color: 'var(--text-dim)', fontVariantNumeric: 'tabular-nums' }}>
                       {sl.jumlah_catatan} catatan · {sl.jumlah_peserta} peserta
-                    </span>
+                    </Jelas>
                   </div>
                   {sl.catatan.map((c, i) => (
                     <div key={i} style={{ padding: '9px 12px', borderTop: i ? '1px solid var(--border)' : 'none' }}>
@@ -219,7 +244,7 @@ function CocreationModulView({ m, tampilkanJudulModul }: { m: CocreationModule; 
    objek bisa-diklik di paketnya. x boleh > y; ⚠ kalau objek yang PERNAH dibuka kurang
    dari separuh y - angka "berbeda"-nya sengaja gak ditampilkan (bikin baca gak instan),
    cukup jadi tanda + penjelasan saat disorot kursor. null = modul lama, belum merekam. */
-function ArticulateAktif({ menit, klik, unik, total }: { menit: number | null; klik: number | null; unik: number | null; total: number | null }) {
+function ArticulateAktif({ tab, menit, klik, unik, total }: { tab: boolean; menit: number | null; klik: number | null; unik: number | null; total: number | null }) {
   if (menit == null) return null;
   const m = menit > 0 && menit < 1 ? '<1' : String(Math.round(menit));
   const x = klik ?? 0, z = unik ?? 0;
@@ -234,12 +259,12 @@ function ArticulateAktif({ menit, klik, unik, total }: { menit: number | null; k
   return (
     <div style={{ fontSize: 10.5, lineHeight: 1.2, color: 'var(--text-faint)', marginTop: 1, whiteSpace: 'nowrap' }}>
       {/* dua baris pendek, bukan satu baris panjang: kolomnya gak melebar dan tabel tetap muat di layar laptop */}
-      <div title="Menit aktif = waktu ada klik/gerak di dalam paket Articulate (berhenti kalau ditinggal)">{m} m aktif</div>
+      <div><Jelas k="m-aktif" tab={tab}>{m} m aktif</Jelas></div>
       {/* paket tanpa satu pun objek bisa-diklik (materi linear, cuma Next/Back): angka klik gak bermakna */}
       {total !== 0 && (
-        <div title="Klik pada objek yang bisa diklik di dalam Articulate (tombol, pembuka layer, dll.; Next/Back tidak dihitung). Klik ulang ikut dihitung, jadi angka kiri bisa melebihi total objek di kanan.">
-          {total ? `${x}/${total}` : x} klik objek
-          {curiga && <span title={alasan} style={{ marginLeft: 4, color: 'var(--danger)', cursor: 'help' }}>⚠</span>}
+        <div>
+          <Jelas k="klik-objek" tab={tab}>{total ? `${x}/${total}` : x} klik objek</Jelas>
+          {curiga && <Jelas k="a-art" rinci={alasan} polos style={{ marginLeft: 4, color: 'var(--danger)' }}>⚠</Jelas>}
         </div>
       )}
     </div>
@@ -264,38 +289,12 @@ function jarakWaktu(iso: string): string {
   return `${Math.floor(hari / 365)} tahun lalu`;
 }
 
-/* Segitiga bentrok slug: keterangannya baru muncul saat disorot (atau disentuh
-   / difokus). position:fixed karena ikonnya duduk di dalam teks yang dipotong
-   (overflow hidden) - popup absolute bakal ikut terpotong. */
-function PeringatanSlug() {
-  const [di, setDi] = useState<{ x: number; y: number } | null>(null);
-  const buka = (e: { currentTarget: HTMLElement }) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    setDi({ x: Math.max(12, Math.min(r.left, window.innerWidth - 372)), y: r.bottom + 6 });
-  };
-  const tutup = () => setDi(null);
-  useEffect(() => {
-    if (!di) return;
-    window.addEventListener('scroll', tutup, true);
-    return () => window.removeEventListener('scroll', tutup, true);
-  }, [di]);
+// Segitiga bentrok slug. Kliknya dihentikan di sini: di layar sentuh, menyentuh
+// ⚠ harus menampilkan penjelasan, bukan membuka modulnya.
+function PeringatanSlug({ rinci }: { rinci?: string }) {
   return (
-    // title kosong: mencegah tooltip bawaan baris induknya ikut muncul.
-    <span title="" tabIndex={0} aria-label="Peringatan: kode modul dipakai beberapa modul"
-      onMouseEnter={buka} onMouseLeave={tutup} onFocus={buka} onBlur={tutup}
-      style={{ marginLeft: 6, color: 'var(--danger)', cursor: 'help' }}>
-      ⚠
-      {di && (
-        <span role="tooltip" style={{
-          position: 'fixed', left: di.x, top: di.y, zIndex: 100, width: 360, maxWidth: 'calc(100vw - 24px)',
-          padding: '10px 12px', background: 'var(--surface)', color: 'var(--text)',
-          border: '1px solid var(--border-strong)', borderRadius: 'var(--radius-sm)', boxShadow: 'var(--shadow-lg)',
-          fontSize: 12.5, fontWeight: 400, lineHeight: 1.5, textAlign: 'left', whiteSpace: 'normal',
-        }}>
-          Ada slug yang dipakai beberapa modul berbeda (project didaur ulang). Ke depan: saat export pilih{' '}
-          <b>Modul baru</b>, atau gandakan project di menu <b>Draft</b>.
-        </span>
-      )}
+    <span onClick={e => e.stopPropagation()} style={{ marginLeft: 6, color: 'var(--danger)', flex: 'none' }}>
+      <Jelas k="segitiga" rinci={rinci} polos label="Peringatan: kode modul dipakai beberapa modul">⚠</Jelas>
     </span>
   );
 }
@@ -445,21 +444,23 @@ export default function CommandCenter() {
   function CocSakelar({ items, namaFile }: { items: CocreationModule[]; namaFile: string }) {
     return (
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 12 }}>
-        <button className={cocSusun === 'peserta' ? 'btn-primary btn-sm' : 'btn-sm'}
-                onClick={() => setCocSusun('peserta')}
-                title="Tiap peserta beserta slide mana saja yang dia catati">
-          Per Peserta
-        </button>
-        <button className={cocSusun === 'slide' ? 'btn-primary btn-sm' : 'btn-sm'}
-                onClick={() => setCocSusun('slide')}
-                title="Tiap slide beserta catatan dari semua peserta, urut alur materi">
-          Per Slide
-        </button>
-        <button className="btn-sm" style={{ marginLeft: 'auto' }}
-                onClick={() => unduhCatatan(items, namaFile)}
-                title="Satu baris per catatan: NIP, nama, modul, section, slide, isi, waktu">
-          <Icon name="download" /> CSV catatan
-        </button>
+        <TombolJelas k="c-peserta" nama="Per Peserta">
+          <button className={cocSusun === 'peserta' ? 'btn-primary btn-sm' : 'btn-sm'}
+                  onClick={() => setCocSusun('peserta')}>
+            Per Peserta
+          </button>
+        </TombolJelas>
+        <TombolJelas k="c-slide" nama="Per Slide">
+          <button className={cocSusun === 'slide' ? 'btn-primary btn-sm' : 'btn-sm'}
+                  onClick={() => setCocSusun('slide')}>
+            Per Slide
+          </button>
+        </TombolJelas>
+        <TombolJelas k="c-csv" nama="CSV catatan" style={{ marginLeft: 'auto' }}>
+          <button className="btn-sm" onClick={() => unduhCatatan(items, namaFile)}>
+            <Icon name="download" /> CSV catatan
+          </button>
+        </TombolJelas>
       </div>
     );
   }
@@ -982,6 +983,7 @@ export default function CommandCenter() {
         </button>
         <PanduanBaca />
       </div>
+      <PopupPenjelasan />
       <p className="hint" style={{ marginTop: 0, marginBottom: 16 }}>
         Rekaman aktivitas dari modul yang “Rekam aktivitas peserta”-nya dicentang.
       </p>
@@ -1069,28 +1071,33 @@ export default function CommandCenter() {
             : (m.judul_modul.length ? m.judul_modul.join(' / ') : m.module_slug));
         const terpilih = modules.find(m => m.module_slug === activeSlug && m.module_title === activeTitle);
 
+        /* Barisnya <div> yang bisa diklik di mana saja; yang jadi <button> (buat
+           keyboard) cuma namanya. ⚠ dan angkanya di luar tombol itu, karena
+           penanda penjelasan di dalam tombol tidak bisa disentuh sendiri. */
+        const sekali = buatSekali();
         const barisModul = (m: ActivityModule) => {
           const aktif = activeSlug === m.module_slug && activeTitle === m.module_title;
           return (
-            <button
+            <div
               key={kunci(m)}
               onClick={() => openModule(m)}
-              title={m.kemungkinan_bentrok
-                ? `⚠ Slug ini kepakai ${m.judul_modul.length} modul berbeda (${m.judul_modul.join(' / ')}). `
-                  + `Baris ini cuma bagian "${m.module_title || 'tanpa judul terekam'}"-nya.`
-                : `${m.sessions} sesi · ${m.learners} peserta`}
               style={{
-                display: 'flex', alignItems: 'center', gap: 10, width: '100%', textAlign: 'left',
-                padding: '8px 11px', border: 0, borderTop: '1px solid var(--border)', borderRadius: 0,
+                display: 'flex', alignItems: 'center', gap: 10,
+                padding: '8px 11px', borderTop: '1px solid var(--border)',
                 background: aktif ? 'var(--surface-2)' : 'transparent',
                 boxShadow: aktif ? 'inset 3px 0 0 var(--text)' : 'none',
-                cursor: 'pointer', font: 'inherit', fontSize: 12.5,
+                cursor: 'pointer', fontSize: 12.5,
               }}
             >
               <span style={{ flex: 1, minWidth: 0 }}>
-                <span style={{ display: 'block', fontWeight: aktif ? 700 : 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {namaEntri(m)}
-                  {m.kemungkinan_bentrok && <PeringatanSlug />}
+                <span style={{ display: 'flex' }}>
+                  <button style={{ display: 'block', minWidth: 0, minHeight: 0, padding: 0, border: 0, borderRadius: 0, background: 'none', color: 'inherit',
+                                   font: 'inherit', textAlign: 'left', fontWeight: aktif ? 700 : 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {namaEntri(m)}
+                  </button>
+                  {m.kemungkinan_bentrok && (
+                    <PeringatanSlug rinci={`Dipakai ${m.judul_modul.length} modul: ${m.judul_modul.join(' / ')}. Baris ini hanya bagian “${m.module_title || 'tanpa judul terekam'}”.`} />
+                  )}
                 </span>
                 <span style={{ display: 'block', fontSize: 10.5, color: 'var(--text-faint)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {m.module_slug}
@@ -1099,16 +1106,13 @@ export default function CommandCenter() {
               </span>
               {/* Angka dipepetkan di kolom kanan dengan lebar tetap supaya bisa
                   dibandingkan sekilas antar baris, bukan dicari-cari. */}
-              <span style={{ fontSize: 11, color: 'var(--text-dim)', fontVariantNumeric: 'tabular-nums', textAlign: 'right', width: 62, flex: 'none' }}>
-                {m.sessions} sesi
-              </span>
-              <span style={{ fontSize: 11, color: 'var(--text-dim)', fontVariantNumeric: 'tabular-nums', textAlign: 'right', width: 72, flex: 'none' }}>
-                {m.learners} peserta
-              </span>
-              <span style={{ fontSize: 11, color: 'var(--text-faint)', textAlign: 'right', width: 84, flex: 'none' }}>
-                {jarakWaktu(m.last_seen)}
-              </span>
-            </button>
+              <Jelas k="baris-modul" tab={sekali('baris-modul')} polos
+                     style={{ display: 'flex', gap: 10, flex: 'none', cursor: 'pointer', textAlign: 'right', fontSize: 11, color: 'var(--text-dim)', fontVariantNumeric: 'tabular-nums' }}>
+                <span style={{ width: 62 }}>{m.sessions} sesi</span>
+                <span style={{ width: 72 }}>{m.learners} peserta</span>
+                <span style={{ width: 84, color: 'var(--text-faint)' }}>{jarakWaktu(m.last_seen)}</span>
+              </Jelas>
+            </div>
           );
         };
 
@@ -1116,14 +1120,14 @@ export default function CommandCenter() {
         <>
         {modules.length > 0 && (
           <RingkasanBar butir={[
-            { label: 'Modul terekam', nilai: String(modules.length),
+            { k: 'modul-terekam', label: 'Modul terekam', nilai: String(modules.length),
               catatan: modules.some(m => m.kemungkinan_bentrok) ? 'slug bentrok sudah dipecah' : undefined },
-            { label: 'Aktif 7 hari terakhir', nilai: String(aktifSekarang), catatan: 'ada sesi baru' },
-            { label: 'Total sesi', nilai: String(modules.reduce((a, m) => a + m.sessions, 0)) },
+            { k: 'aktif7', label: 'Aktif 7 hari terakhir', nilai: String(aktifSekarang), catatan: 'ada sesi baru' },
+            { k: 'total-sesi', label: 'Total sesi', nilai: String(modules.reduce((a, m) => a + m.sessions, 0)) },
             // Yang dihitung SLUG-nya, bukan barisnya: satu slug bentrok sudah
             // dipecah jadi beberapa baris di daftar, dan menghitung barisnya
             // bikin angka ini kelihatan berkali lipat dari masalah yang ada.
-            { label: 'Slug bentrok', nilai: String(new Set(modules.filter(m => m.kemungkinan_bentrok).map(m => m.module_slug)).size),
+            { k: 'slug', label: 'Slug bentrok', nilai: String(new Set(modules.filter(m => m.kemungkinan_bentrok).map(m => m.module_slug)).size),
               catatan: 'satu slug, beberapa modul', awas: modules.some(m => m.kemungkinan_bentrok) },
           ]} />
         )}
@@ -1166,6 +1170,7 @@ export default function CommandCenter() {
                 <option value="ramai">Paling banyak sesi</option>
                 <option value="nama">Judul A–Z</option>
               </select>
+              <InfoSentuh k="baris-modul" nama="angka di baris modul" />
               {activeSlug && (
                 <button className="btn-ghost btn-sm" onClick={() => setPickerOpen(false)}>Tutup daftar</button>
               )}
@@ -1220,41 +1225,49 @@ export default function CommandCenter() {
             const menit = Math.round(learners.reduce((a, l) => a + l.durasi_tatap_layar_menit, 0) / learners.length);
             return (
               <RingkasanBar butir={[
-                { label: 'Peserta', nilai: String(learners.length), catatan: `${learners.reduce((a, l) => a + l.jumlah_sesi, 0)} sesi` },
-                { label: 'Materi tuntas', nilai: `${tuntas}/${learners.length}`, catatan: 'semua slide dibuka' },
-                { label: 'Perlu ditindaklanjuti', nilai: String(perlu), catatan: 'abai peringatan · ditinggal · gagal kuis · video', awas: perlu > 0 },
-                { label: 'Rata-rata tatap layar', nilai: `${menit} m`, catatan: 'per peserta' },
+                { k: 'k-peserta', label: 'Peserta', nilai: String(learners.length), catatan: `${learners.reduce((a, l) => a + l.jumlah_sesi, 0)} sesi` },
+                { k: 'p-tuntas', label: 'Materi tuntas', nilai: `${tuntas}/${learners.length}`, catatan: 'semua slide dibuka' },
+                { k: 'k-perlu', label: 'Perlu ditindaklanjuti', nilai: String(perlu), catatan: 'abai peringatan · ditinggal · gagal kuis · video · 🤖 cek', awas: perlu > 0 },
+                { k: 'k-tatap', label: 'Rata-rata tatap layar', nilai: `${menit} m`, catatan: 'per peserta' },
               ]} />
             );
           })()}
           <div style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
-            <button className="btn-sm" onClick={unduhPeserta} disabled={!learners.length}>
-              <Icon name="download" /> CSV rekap per peserta
-            </button>
+            <TombolJelas k="u-peserta" nama="CSV rekap per peserta">
+              <button className="btn-sm" onClick={unduhPeserta} disabled={!learners.length}>
+                <Icon name="download" /> CSV rekap per peserta
+              </button>
+            </TombolJelas>
             {/* Ditaruh berdampingan dengan rekap per peserta, bukan di tab
                 per-modul: dua-duanya LINTAS MODUL, dan justru itu gunanya -
                 "peserta A di modul X tiap slidenya berapa lama" baru kejawab
                 kalau modulnya bisa dibandingkan dalam satu berkas. */}
-            <button className="btn-sm" onClick={unduhPerSlide} disabled={busy}
-                    title="Satu baris per peserta × modul × slide: berapa kali dibuka, total & rata-rata menit">
-              <Icon name="download" /> CSV rincian per slide
-            </button>
-            <button className="btn-sm" onClick={unduhPerVideo} disabled={busy}
-                    title="Satu baris per peserta × video: persen terjauh ditonton, dilewat, dipercepat">
-              <Icon name="download" /> CSV rincian per video
-            </button>
-            <button className="btn-sm" onClick={unduhPerHtml} disabled={busy}
-                    title="Satu baris per peserta × blok HTML bebas: waktu tampil vs waktu baca wajar, bagian digulir, pindah tab, elemen dicoba, isian, skor">
-              <Icon name="download" /> CSV rincian HTML bebas
-            </button>
-            <button className="btn-sm" onClick={unduhNilai} disabled={busy}
-                    title="Lima kolom siap Excel: Nama, NIP, Modul, Nilai Aktivitas (0–100), Perlu Ditinjau">
-              <Icon name="download" /> Excel Nilai Aktivitas
-            </button>
-            <button className="btn-sm" disabled={busy}
-                    onClick={async () => { if (!lihatNilai) await ambilNilai(); setLihatNilai(v => !v); }}>
-              {lihatNilai ? 'Tutup Nilai Aktivitas' : 'Lihat Nilai Aktivitas'}
-            </button>
+            <TombolJelas k="u-slide" nama="CSV rincian per slide">
+              <button className="btn-sm" onClick={unduhPerSlide} disabled={busy}>
+                <Icon name="download" /> CSV rincian per slide
+              </button>
+            </TombolJelas>
+            <TombolJelas k="u-video" nama="CSV rincian per video">
+              <button className="btn-sm" onClick={unduhPerVideo} disabled={busy}>
+                <Icon name="download" /> CSV rincian per video
+              </button>
+            </TombolJelas>
+            <TombolJelas k="u-html" nama="CSV rincian HTML bebas">
+              <button className="btn-sm" onClick={unduhPerHtml} disabled={busy}>
+                <Icon name="download" /> CSV rincian HTML bebas
+              </button>
+            </TombolJelas>
+            <TombolJelas k="u-nilai" nama="Excel Nilai Aktivitas">
+              <button className="btn-sm" onClick={unduhNilai} disabled={busy}>
+                <Icon name="download" /> Excel Nilai Aktivitas
+              </button>
+            </TombolJelas>
+            <TombolJelas k="na-tombol" nama="Lihat Nilai Aktivitas">
+              <button className="btn-sm" disabled={busy}
+                      onClick={async () => { if (!lihatNilai) await ambilNilai(); setLihatNilai(v => !v); }}>
+                {lihatNilai ? 'Tutup Nilai Aktivitas' : 'Lihat Nilai Aktivitas'}
+              </button>
+            </TombolJelas>
           </div>
 
           {lihatNilai && nilai && (
@@ -1264,7 +1277,7 @@ export default function CommandCenter() {
                   <thead>
                     <tr style={{ background: 'var(--surface-2)' }}>
                       {['Nama', 'NIP', 'Modul', 'Nilai Aktivitas', 'Perlu Ditinjau', 'Rincian'].map((h, i) => (
-                        <th key={h} style={{ ...TH_ATAS, ...(i === 0 ? TH_NAMA : {}) }}>{h}</th>
+                        <th key={h} style={{ ...TH_ATAS, ...(i === 0 ? TH_NAMA : {}) }}><Jelas k={JELAS_KOLOM_NILAI[h]}>{h}</Jelas></th>
                       ))}
                     </tr>
                   </thead>
@@ -1296,14 +1309,16 @@ export default function CommandCenter() {
           {busy && barTugas}
           {!busy && learners.length === 0 && <p className="hint">Belum ada peserta terekam.</p>}
 
-          {learners.length > 0 && (
+          {learners.length > 0 && (() => {
+            const sekali = buatSekali();
+            return (
             <>
               <div style={WADAH_TABEL}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5, whiteSpace: 'nowrap' }}>
                   <thead>
                     <tr style={{ background: 'var(--surface-2)' }}>
                       {['Peserta', 'Modul', 'Nilai per Modul', 'Sesi', 'Tatap Layar', 'Ditinggal', 'Slide', 'Interaksi', 'Kuis', 'Knowledge Check', 'Video', 'Articulate', 'Catatan', 'Peringatan'].map((h, i) => (
-                        <th key={h} style={{ ...TH_ATAS, ...(i === 0 ? TH_NAMA : {}) }}>{h}</th>
+                        <th key={h} style={{ ...TH_ATAS, ...(i === 0 ? TH_NAMA : {}) }}><Jelas k={JELAS_KOLOM_PESERTA[h]}>{h}</Jelas></th>
                       ))}
                     </tr>
                   </thead>
@@ -1323,8 +1338,8 @@ export default function CommandCenter() {
                                tanpa ada yang sadar. */
                             <>
                               {l.nama_bervariasi && (
-                                <span title={`Nama bervariasi untuk NIP ini: ${l.nama_varian.join(' / ')}`}
-                                      style={{ color: 'var(--danger)', cursor: 'help' }}>⚠</span>
+                                <Jelas k="a-nama" rinci={`Nama yang tercatat: ${l.nama_varian.join(' / ')}`} polos
+                                       style={{ color: 'var(--danger)' }}>⚠</Jelas>
                               )}
                               <BadgePola pola={l.pola_tidak_lazim} />
                             </>
@@ -1381,7 +1396,7 @@ export default function CommandCenter() {
                             section, sesuai kebijakan kantor. */}
                         <td style={{ padding: '8px 11px', whiteSpace: 'normal', minWidth: 190 }}>
                           {l.modul_slugs.filter(slug => (l.modul[slug]?.kuis || []).length).length === 0 ? (
-                            <span style={{ color: 'var(--text-faint)' }} title="Peserta ini belum pernah menyerahkan kuis di modul mana pun">—</span>
+                            <Strip tab={sekali('strip')} rinci="Peserta ini belum pernah menyerahkan kuis di modul mana pun." />
                           ) : l.modul_slugs.map(slug => {
                             const m = l.modul[slug];
                             if (!m || !(m.kuis || []).length) return null;
@@ -1396,7 +1411,8 @@ export default function CommandCenter() {
                               .map(k => `${k.section.toUpperCase()}${k.mode === 'gerbang' ? ' [gerbang]' : ''}: ${k.skor}/${k.total} (${k.persen}%, min ${k.min_lulus}%, ${k.percobaan}${k.maks_percobaan ? ` dari ${k.maks_percobaan}` : ''}×)`)
                               .join(String.fromCharCode(10));
                             return (
-                              <div key={slug} style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginBottom: 2 }} title={rincian}>
+                              <div key={slug} data-jelas={semuaGerbang ? 'lewat' : 'nilai-modul'} data-jelas-rinci={rincian} tabIndex={0}
+                                   style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginBottom: 2, cursor: 'help' }}>
                                 <span style={{ fontVariantNumeric: 'tabular-nums', fontWeight: 700, color: m.lulus ? 'var(--success)' : 'var(--danger)' }}>
                                   {semuaGerbang ? '✓' : m.nilai}
                                 </span>
@@ -1414,17 +1430,16 @@ export default function CommandCenter() {
                         <td style={{ padding: '8px 11px', fontVariantNumeric: 'tabular-nums' }}>{l.durasi_tatap_layar_menit} m</td>
                         <td style={{ padding: '8px 11px', fontVariantNumeric: 'tabular-nums' }}>
                           {l.durasi_ditinggal_menit === null ? (
-                            <span style={{ color: 'var(--text-faint)' }} title="Gak ada sesi yang session_end-nya kekirim — selisihnya gak bisa dihitung">—</span>
+                            <Jelas k="strip-tinggal" tab={sekali('strip-tinggal')} style={{ color: 'var(--text-faint)' }}>—</Jelas>
                           ) : (
                             <>
                               {l.durasi_ditinggal_menit} m
                               {l.durasi_ditinggal_menit > 10 && (
-                                <span title="Total waktu tab dibiarkan kebuka tanpa ditatap, dijumlah lintas semua modul peserta ini"
-                                      style={{ marginLeft: 5, color: 'var(--danger)', cursor: 'help' }}>⚠</span>
+                                <Jelas k="a-tinggal" polos style={{ marginLeft: 5, color: 'var(--danger)' }}>⚠</Jelas>
                               )}
                               {l.sesi_tanpa_end > 0 && (
-                                <span title={`${l.sesi_tanpa_end} dari ${l.jumlah_sesi} sesi gak kehitung di sini (tab ditutup paksa) — angka ini kemungkinan kurang dari yang sebenarnya`}
-                                      style={{ marginLeft: 4, color: 'var(--text-faint)', cursor: 'help' }}>*</span>
+                                <Jelas k="bintang" rinci={`${l.sesi_tanpa_end} dari ${l.jumlah_sesi} sesi tidak ikut terhitung.`} polos
+                                      style={{ marginLeft: 4, color: 'var(--text-faint)' }}>*</Jelas>
                               )}
                             </>
                           )}
@@ -1439,9 +1454,8 @@ export default function CommandCenter() {
                           {l.total_slide_program != null
                             ? <span>{l.jumlah_slide_unik}/{l.total_slide_program}</span>
                             : <span>{l.jumlah_slide_unik}</span>}
-                          <div style={{ fontSize: 10.5, color: 'var(--text-faint)', marginTop: 1 }}
-                               title="Termasuk slide yang dibuka berulang, dijumlah dari semua modulnya">
-                            {l.jumlah_slide_dilihat} kunjungan
+                          <div style={{ fontSize: 10.5, color: 'var(--text-faint)', marginTop: 1 }}>
+                            <Jelas k="kunjungan" tab={sekali('kunjungan')}>{l.jumlah_slide_dilihat} kunjungan</Jelas>
                           </div>
                         </td>
                         <td style={{ padding: '8px 11px', fontVariantNumeric: 'tabular-nums' }}>{l.jumlah_interaksi}</td>
@@ -1449,16 +1463,14 @@ export default function CommandCenter() {
                             ini. Bukan skor terakhir/skor gabungan (itu ambigu, gak jelas
                             gagal-lalu-lulus atau masih gagal) - dianalisis SETELAH pelatihan
                             selesai, jadi status lulus/belum sengaja gak ditampilkan. */}
-                        <td style={{ padding: '8px 11px', fontVariantNumeric: 'tabular-nums' }}
-                            title="Jumlah submit kuis yang gagal, dijumlah dari semua modul yang peserta ini kerjakan">
-                            {l.kuis_gagal > 0 ? `${l.kuis_gagal}× gagal` : <span style={{ color: 'var(--text-faint)' }}>0</span>}
+                        <td style={{ padding: '8px 11px', fontVariantNumeric: 'tabular-nums' }}>
+                            {l.kuis_gagal > 0 ? `${l.kuis_gagal}× gagal` : <Nol tab={sekali('nol')} />}
                         </td>
                         {/* Knowledge Check = blok cek-paham inline yang TIDAK mengunci apa
                             pun. Benar/dijawab, dijumlah lintas semua modul. Sengaja TERPISAH
                             dari kolom Kuis biar angka gagal-kuis tetap bersih. */}
-                        <td style={{ padding: '8px 11px', fontVariantNumeric: 'tabular-nums' }}
-                            title="Knowledge check (cek paham, tidak mengunci): jawaban benar / total dijawab, dari semua modulnya">
-                          {l.kc_dijawab > 0 ? `${l.kc_benar}/${l.kc_dijawab} benar` : '—'}
+                        <td style={{ padding: '8px 11px', fontVariantNumeric: 'tabular-nums' }}>
+                          {l.kc_dijawab > 0 ? `${l.kc_benar}/${l.kc_dijawab} benar` : <Strip tab={sekali('strip')} />}
                         </td>
                         {/* Video (upload + YouTube - Instagram gak mungkin diamati, lihat
                             catatan generator.py): "dimulai" = berapa video yang DIKLIK PLAY
@@ -1470,37 +1482,30 @@ export default function CommandCenter() {
                             di bawah 20%. Klik buat lihat rincian PER video (rata-rata bisa
                             nyembunyiin satu video yang gak ditonton sama sekali di antara
                             yang lain ditonton penuh). */}
-                        <td style={{ padding: '8px 11px', fontVariantNumeric: 'tabular-nums' }}
-                            title="Video (upload + YouTube) yang DIKLIK PLAY / total video di semua modulnya, dan rata-rata seberapa jauh ditonton">
+                        <td style={{ padding: '8px 11px', fontVariantNumeric: 'tabular-nums' }}>
                           {!l.total_video_program ? (
-                            <span style={{ color: 'var(--text-faint)' }}>—</span>
-                          ) : l.video_dimulai > 0 ? (
+                            <Strip tab={sekali('strip')} />
+                          ) : l.video_dimulai > 0 ? (<>
                             <button onClick={() => toggleRow(vKey)}
                                     style={{ font: 'inherit', fontVariantNumeric: 'tabular-nums', background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--text)', textDecoration: 'underline dotted' }}
                                     title="Klik untuk lihat persentase tiap video">
-                              {l.video_dimulai}/{l.total_video_program} diklik · {l.video_rata_persen}%
-                              {(l.video_rata_persen ?? 0) < 20 && (
-                                <span title="Rata-rata ditonton di bawah 20% - kemungkinan video dibuka lalu langsung ditinggal"
-                                      style={{ marginLeft: 4, color: 'var(--danger)' }}>⚠</span>
-                              )}
-                              {' '}<span style={{ fontSize: 10 }}>{vOpen ? '▾' : '▸'}</span>
+                              {l.video_dimulai}/{l.total_video_program} diklik · {l.video_rata_persen}%{' '}<span style={{ fontSize: 10 }}>{vOpen ? '▾' : '▸'}</span>
                             </button>
-                          ) : (
+                            {(l.video_rata_persen ?? 0) < 20 && <Jelas k="a-video" polos style={{ marginLeft: 4, color: 'var(--danger)' }}>⚠</Jelas>}
+                          </>) : (
                             <>0/{l.total_video_program} diklik</>
                           )}
                         </td>
-                        <td style={{ padding: '8px 11px', fontVariantNumeric: 'tabular-nums' }}
-                            title="Paket Storyline 3 / Articulate 360 yang dilaporkan SELESAI oleh paketnya sendiri / total paket di semua modulnya">
+                        <td style={{ padding: '8px 11px', fontVariantNumeric: 'tabular-nums' }}>
                           {!l.total_articulate_program ? (
-                            <span style={{ color: 'var(--text-faint)' }}>—</span>
+                            <Strip tab={sekali('strip')} />
                           ) : (
                             <>{l.articulate_selesai}/{l.total_articulate_program} selesai
-                              <ArticulateAktif menit={l.articulate_aktif_menit} klik={l.articulate_klik} unik={l.articulate_klik_unik} total={l.articulate_total_objek} /></>
+                              <ArticulateAktif tab={sekali('m-aktif')} menit={l.articulate_aktif_menit} klik={l.articulate_klik} unik={l.articulate_klik_unik} total={l.articulate_total_objek} /></>
                           )}
                         </td>
-                        <td style={{ padding: '8px 11px', fontVariantNumeric: 'tabular-nums' }}
-                            title="Catatan Co-creation yang masih tersimpan (yang sudah dihapus tidak dihitung), digabung dari semua modulnya">
-                          {l.catatan ? l.catatan : <span style={{ color: 'var(--text-faint)' }}>0</span>}
+                        <td style={{ padding: '8px 11px', fontVariantNumeric: 'tabular-nums' }}>
+                          {l.catatan ? l.catatan : <Nol tab={sekali('nol')} />}
                         </td>
                         {/* Berapa kali peserta ketangkap ngeklik-lewat slide terlalu cepat
                             sebelum kuis, dijumlah lintas semua modul. Angka utama = total
@@ -1509,20 +1514,18 @@ export default function CommandCenter() {
                             pilih "Yakin, lanjut ke kuis". Ditulis sebagai pecahan eksplisit
                             (bukan cuma ikon ⚠) karena "3× ⚠" ambigu: gak kelihatan apakah
                             3-3nya diabaikan atau cuma 1 dari 3. */}
-                        <td style={{ padding: '8px 11px', fontVariantNumeric: 'tabular-nums' }}
-                            title="Berapa kali peserta ketangkap ngeklik-lewat slide terlalu cepat sebelum kuis (dari semua modulnya)">
+                        <td style={{ padding: '8px 11px', fontVariantNumeric: 'tabular-nums' }}>
                           {l.peringatan_baca_cepat > 0 ? (
                             <button onClick={() => toggleRow(pKey)}
                                     style={{ font: 'inherit', fontVariantNumeric: 'tabular-nums', background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--text)', textDecoration: 'underline dotted' }}
                                     title="Klik untuk lihat slide mana saja yang ketangkap">
                               {l.peringatan_baca_cepat}× <span style={{ fontSize: 10 }}>{pOpen ? '▾' : '▸'}</span>
                             </button>
-                          ) : <span style={{ color: 'var(--text-faint)' }}>0</span>}
+                          ) : <Nol tab={sekali('nol')} />}
                           {l.peringatan_diabaikan > 0 && (
-                            <span title={`${l.peringatan_diabaikan} dari ${l.peringatan_baca_cepat} peringatan itu tetap dipilih "lanjut ke kuis" tanpa baca ulang`}
-                                  style={{ marginLeft: 4, color: 'var(--danger)', cursor: 'help' }}>
+                            <Jelas k="abai" rinci={`${l.peringatan_diabaikan} dari ${l.peringatan_baca_cepat} peringatan itu dijawab “lanjut ke kuis” tanpa baca ulang.`} style={{ marginLeft: 4, color: 'var(--danger)' }}>
                               ({l.peringatan_diabaikan} diabaikan)
-                            </span>
+                            </Jelas>
                           )}
                         </td>
 
@@ -1561,7 +1564,8 @@ export default function CommandCenter() {
                 </p>
               )}
             </>
-          )}
+            );
+          })()}
         </>
       )}
 
@@ -1606,43 +1610,50 @@ export default function CommandCenter() {
             const menit = Math.round(sessions.reduce((a, x) => a + x.durasi_tatap_layar_menit, 0) / peserta.size);
             return (
               <RingkasanBar butir={[
-                { label: 'Peserta', nilai: String(peserta.size), catatan: `${sessions.length} sesi` },
-                { label: 'Materi tuntas', nilai: `${tuntas.size}/${peserta.size}`, catatan: 'semua slide dibuka' },
-                { label: 'Perlu ditindaklanjuti', nilai: String(perlu.size), catatan: 'abai peringatan · ditinggal · gagal kuis · video', awas: perlu.size > 0 },
-                { label: 'Rata-rata tatap layar', nilai: `${menit} m`, catatan: 'per peserta' },
+                { k: 'k-peserta', label: 'Peserta', nilai: String(peserta.size), catatan: `${sessions.length} sesi` },
+                { k: 'k-tuntas', label: 'Materi tuntas', nilai: `${tuntas.size}/${peserta.size}`, catatan: 'semua slide dibuka' },
+                { k: 'k-perlu', label: 'Perlu ditindaklanjuti', nilai: String(perlu.size), catatan: 'abai peringatan · ditinggal · gagal kuis · video · 🤖 cek', awas: perlu.size > 0 },
+                { k: 'k-tatap', label: 'Rata-rata tatap layar', nilai: `${menit} m`, catatan: 'per peserta' },
               ]} />
             );
           })()}
           <div style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
-            <button className="btn-primary btn-sm" onClick={unduhPaketAI} disabled={busy || !sessions.length}
-                    title="Satu berkas berisi petunjuk, hasil hitungan jadi, skrip penghitung, dan semua data modul ini. Unggah sebagai lampiran ke AI mana pun, tanpa perlu menulis perintah.">
-              <Icon name="download" /> Paket untuk AI (.md)
-            </button>
-            <button className="btn-primary btn-sm" onClick={unduhExcelRapi} disabled={busy || !sessions.length}
-                    title="Angka lengkap modul ini: satu baris per peserta, plus kondisi tiap halaman, konten, dan soal. Unggah bersama Paket untuk AI.">
-              <Icon name="download" /> Excel (.xlsx)
-            </button>
-            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13 }}
-                   title="NIP di Paket untuk AI dan Excel diganti NIP samaran, nama tetap tampil. Berkas kuncinya ikut terunduh terpisah dan jangan diunggah ke AI.">
-              <input type="checkbox" checked={samarkan} disabled={busy} onChange={e => setSamarkan(e.target.checked)} />
-              Samarkan NIP
-            </label>
-            <button className="btn-sm" onClick={unduhRingkasan} disabled={!sessions.length}>
-              <Icon name="download" /> CSV ringkasan per sesi
-            </button>
-            <button className="btn-sm" onClick={unduhMentah} disabled={busy}
-                    title={slugDipecah
-                        ? 'Data mentah tersimpan per slug, jadi isinya SEMUA modul yang berbagi slug ini - bukan cuma yang lagi dibuka. Pisahkan lewat kolom module_title di CSV-nya.'
-                        : undefined}>
-              <Icon name="download" /> CSV mentah (semua event){slugDipecah && ' ⚠'}
-            </button>
+            <TombolJelas k="u-ai" nama="Paket untuk AI">
+              <button className="btn-primary btn-sm" onClick={unduhPaketAI} disabled={busy || !sessions.length}>
+                <Icon name="download" /> Paket untuk AI (.md)
+              </button>
+            </TombolJelas>
+            <TombolJelas k="u-excel" nama="Excel">
+              <button className="btn-primary btn-sm" onClick={unduhExcelRapi} disabled={busy || !sessions.length}>
+                <Icon name="download" /> Excel (.xlsx)
+              </button>
+            </TombolJelas>
+            <TombolJelas k="u-samar" nama="Samarkan NIP">
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13 }}>
+                <input type="checkbox" checked={samarkan} disabled={busy} onChange={e => setSamarkan(e.target.checked)} />
+                Samarkan NIP
+              </label>
+            </TombolJelas>
+            <TombolJelas k="u-sesi" nama="CSV ringkasan per sesi">
+              <button className="btn-sm" onClick={unduhRingkasan} disabled={!sessions.length}>
+                <Icon name="download" /> CSV ringkasan per sesi
+              </button>
+            </TombolJelas>
+            <TombolJelas k="u-mentah" nama="CSV mentah"
+                         rinci={slugDipecah ? '⚠ Data mentah tersimpan per slug, jadi isinya SEMUA modul yang berbagi slug ini, bukan cuma yang sedang dibuka. Pisahkan lewat kolom module_title di CSV-nya.' : undefined}>
+              <button className="btn-sm" onClick={unduhMentah} disabled={busy}>
+                <Icon name="download" /> CSV mentah (semua event){slugDipecah && ' ⚠'}
+              </button>
+            </TombolJelas>
           </div>
 
           <div style={{ margin: '10px 0 4px' }}>
-            <button className="btn-sm"
-                    onClick={() => { const b = !panelUji; setPanelUji(b); if (b) muatDitandai(); }}>
-              {panelUji ? '▾' : '▸'} Data uji{ditandai.length ? ` (${ditandai.length})` : ''}
-            </button>
+            <TombolJelas k="data-uji" nama="Data uji">
+              <button className="btn-sm"
+                      onClick={() => { const b = !panelUji; setPanelUji(b); if (b) muatDitandai(); }}>
+                {panelUji ? '▾' : '▸'} Data uji{ditandai.length ? ` (${ditandai.length})` : ''}
+              </button>
+            </TombolJelas>
             {panelUji && (
               <div style={{ marginTop: 8, padding: '10px 12px', border: '1px solid var(--border)',
                             borderRadius: 8, background: 'var(--surface-2)' }}>
@@ -1708,13 +1719,14 @@ export default function CommandCenter() {
             /* Ditaruh paling kanan: ini aksi kerapian data, bukan angka
                belajar - jangan sampai mendorong kolom yang beneran dibaca. */
             kolom.push('');
+            const sekali = buatSekali();
             return (
             <div style={WADAH_TABEL}>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5, whiteSpace: 'nowrap' }}>
                 <thead>
                   <tr style={{ background: 'var(--surface-2)' }}>
                     {kolom.map((h, i) => (
-                      <th key={h} style={{ ...TH_ATAS, ...(i === 0 ? TH_NAMA : {}) }}>{h}</th>
+                      <th key={h} style={{ ...TH_ATAS, ...(i === 0 ? TH_NAMA : {}) }}>{h && <Jelas k={JELAS_KOLOM[h]}>{h}</Jelas>}</th>
                     ))}
                   </tr>
                 </thead>
@@ -1726,7 +1738,7 @@ export default function CommandCenter() {
                     <Fragment key={s.session_id}>
                     <tr style={{ borderTop: '1px solid var(--border)' }}>
                       <td style={SEL_NAMA}><NamaPeserta nama={s.learner_name} nip={s.learner_id} peringatan={<BadgePola pola={s.pola_tidak_lazim} />} /></td>
-                      {bentrok && <td style={{ padding: '8px 11px' }}>{s.module_title || <span style={{ color: 'var(--text-faint)' }}>—</span>}</td>}
+                      {bentrok && <td style={{ padding: '8px 11px' }}>{s.module_title || <Strip tab={sekali('strip')} />}</td>}
                       {/* Cuma muncul kalau sumbernya bercampur — lihat alasannya
                           di tempat `sumberBervariasi` dihitung. 'scorm' artinya
                           ID dari LMS dan BELUM TENTU NIP; 'manual' artinya NIP
@@ -1754,13 +1766,12 @@ export default function CommandCenter() {
                       <td style={{ padding: '8px 11px', fontVariantNumeric: 'tabular-nums' }}>{s.durasi_tatap_layar_menit} m</td>
                       <td style={{ padding: '8px 11px', fontVariantNumeric: 'tabular-nums' }}>
                         {s.durasi_ditinggal_menit === null ? (
-                          <span style={{ color: 'var(--text-faint)' }} title="session_end gak pernah kekirim (tab ditutup paksa) — selisihnya gak bisa dihitung, BUKAN berarti gak pernah ditinggal">—</span>
+                          <Jelas k="strip-tinggal" tab={sekali('strip-tinggal')} style={{ color: 'var(--text-faint)' }}>—</Jelas>
                         ) : (
                           <>
                             {s.durasi_ditinggal_menit} m
                             {s.durasi_ditinggal_menit > 10 && (
-                              <span title="Tab ini dibiarkan kebuka lama tanpa ditatap — kemungkinan peserta pergi sambil modulnya nyala"
-                                    style={{ marginLeft: 5, color: 'var(--danger)', cursor: 'help' }}>⚠</span>
+                              <Jelas k="a-tinggal" polos style={{ marginLeft: 5, color: 'var(--danger)' }}>⚠</Jelas>
                             )}
                           </>
                         )}
@@ -1781,9 +1792,8 @@ export default function CommandCenter() {
                         {s.total_slide != null
                           ? <span>{s.jumlah_slide_unik}/{s.total_slide}</span>
                           : <span>{s.jumlah_slide_unik}</span>}
-                        <div style={{ fontSize: 10.5, color: 'var(--text-faint)', marginTop: 1 }}
-                             title="Termasuk slide yang dibuka berulang — bolak-balik ke slide yang sama ikut dihitung">
-                          {s.jumlah_slide_dilihat} kunjungan
+                        <div style={{ fontSize: 10.5, color: 'var(--text-faint)', marginTop: 1 }}>
+                            <Jelas k="kunjungan" tab={sekali('kunjungan')}>{s.jumlah_slide_dilihat} kunjungan</Jelas>
                         </div>
                       </td>
                       <td style={{ padding: '8px 11px', fontVariantNumeric: 'tabular-nums' }}>{s.jumlah_interaksi}</td>
@@ -1793,15 +1803,13 @@ export default function CommandCenter() {
                           kelewat peserta yang gagal lalu nyerah tanpa pernah klik ulangi).
                           Status lulus/belum sengaja gak ditampilkan - datanya dibaca
                           SETELAH pelatihan selesai, bukan saat masih berjalan. */}
-                      <td style={{ padding: '8px 11px', fontVariantNumeric: 'tabular-nums' }}
-                          title="Jumlah submit kuis yang gagal di modul ini">
-                        {s.kuis_gagal > 0 ? `${s.kuis_gagal}× gagal` : <span style={{ color: 'var(--text-faint)' }}>0</span>}
+                      <td style={{ padding: '8px 11px', fontVariantNumeric: 'tabular-nums' }}>
+                        {s.kuis_gagal > 0 ? `${s.kuis_gagal}× gagal` : <Nol tab={sekali('nol')} />}
                       </td>
                       {/* Knowledge check (blok cek-paham inline, TIDAK mengunci): jawaban
                           benar / total dijawab di modul ini. Terpisah dari kolom Kuis. */}
-                      <td style={{ padding: '8px 11px', fontVariantNumeric: 'tabular-nums' }}
-                          title="Knowledge check (cek paham, tidak mengunci): jawaban benar / total dijawab di modul ini">
-                        {s.kc_dijawab > 0 ? `${s.kc_benar}/${s.kc_dijawab} benar` : '—'}
+                      <td style={{ padding: '8px 11px', fontVariantNumeric: 'tabular-nums' }}>
+                        {s.kc_dijawab > 0 ? `${s.kc_benar}/${s.kc_dijawab} benar` : <Strip tab={sekali('strip')} />}
                       </td>
                       {/* Video (upload + YouTube - Instagram gak mungkin diamati): "dimulai" =
                           berapa video yang DIKLIK PLAY minimal sekali (BUKAN "selesai
@@ -1811,37 +1819,30 @@ export default function CommandCenter() {
                           ini emang gak punya video. ⚠ = rata-rata di bawah 20%. Klik buat
                           lihat rincian PER video - rata-rata bisa nyembunyiin satu video yang
                           gak ditonton sama sekali di antara yang lain ditonton penuh. */}
-                      <td style={{ padding: '8px 11px', fontVariantNumeric: 'tabular-nums' }}
-                          title="Video (upload + YouTube) yang DIKLIK PLAY / total video di modul ini, dan rata-rata seberapa jauh ditonton">
+                      <td style={{ padding: '8px 11px', fontVariantNumeric: 'tabular-nums' }}>
                         {!s.total_video ? (
-                          <span style={{ color: 'var(--text-faint)' }}>—</span>
-                        ) : s.video_dimulai > 0 ? (
+                          <Strip tab={sekali('strip')} />
+                        ) : s.video_dimulai > 0 ? (<>
                           <button onClick={() => toggleRow(vKey)}
                                   style={{ font: 'inherit', fontVariantNumeric: 'tabular-nums', background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--text)', textDecoration: 'underline dotted' }}
                                   title="Klik untuk lihat persentase tiap video">
-                            {s.video_dimulai}/{s.total_video} diklik · {s.video_rata_persen}%
-                            {(s.video_rata_persen ?? 0) < 20 && (
-                              <span title="Rata-rata ditonton di bawah 20% - kemungkinan video dibuka lalu langsung ditinggal"
-                                    style={{ marginLeft: 4, color: 'var(--danger)' }}>⚠</span>
-                            )}
-                            {' '}<span style={{ fontSize: 10 }}>{vOpen ? '▾' : '▸'}</span>
+                            {s.video_dimulai}/{s.total_video} diklik · {s.video_rata_persen}%{' '}<span style={{ fontSize: 10 }}>{vOpen ? '▾' : '▸'}</span>
                           </button>
-                        ) : (
+                          {(s.video_rata_persen ?? 0) < 20 && <Jelas k="a-video" polos style={{ marginLeft: 4, color: 'var(--danger)' }}>⚠</Jelas>}
+                        </>) : (
                           <>0/{s.total_video} diklik</>
                         )}
                       </td>
-                      <td style={{ padding: '8px 11px', fontVariantNumeric: 'tabular-nums' }}
-                          title="Paket Storyline 3 / Articulate 360 yang dilaporkan SELESAI oleh paketnya sendiri / total paket di modul ini">
+                      <td style={{ padding: '8px 11px', fontVariantNumeric: 'tabular-nums' }}>
                         {!s.total_articulate ? (
-                          <span style={{ color: 'var(--text-faint)' }}>—</span>
+                          <Strip tab={sekali('strip')} />
                         ) : (
                           <>{s.articulate_selesai}/{s.total_articulate} selesai
-                            <ArticulateAktif menit={s.articulate_aktif_menit} klik={s.articulate_klik} unik={s.articulate_klik_unik} total={s.articulate_total_objek} /></>
+                            <ArticulateAktif tab={sekali('m-aktif')} menit={s.articulate_aktif_menit} klik={s.articulate_klik} unik={s.articulate_klik_unik} total={s.articulate_total_objek} /></>
                         )}
                       </td>
-                      <td style={{ padding: '8px 11px', fontVariantNumeric: 'tabular-nums' }}
-                          title="Catatan Co-creation yang ditulis atau diubah di sesi ini">
-                        {s.catatan ? s.catatan : <span style={{ color: 'var(--text-faint)' }}>0</span>}
+                      <td style={{ padding: '8px 11px', fontVariantNumeric: 'tabular-nums' }}>
+                        {s.catatan ? s.catatan : <Nol tab={sekali('nol')} />}
                       </td>
                       {/* Berapa kali peserta ketangkap ngeklik-lewat slide terlalu cepat
                           (< 50% waktu baca minimum Brysbaert) sebelum percobaan kuis
@@ -1850,20 +1851,18 @@ export default function CommandCenter() {
                           adalah SUBSET yang tetap pilih "Yakin, lanjut ke kuis" (bukan
                           "Kembali, pelajari lagi"). Dieja eksplisit karena "3× ⚠" ambigu
                           soal berapa dari 3 itu yang beneran diabaikan. */}
-                      <td style={{ padding: '8px 11px', fontVariantNumeric: 'tabular-nums' }}
-                          title="Berapa kali peserta ketangkap ngeklik-lewat slide terlalu cepat sebelum kuis, di modul ini">
+                      <td style={{ padding: '8px 11px', fontVariantNumeric: 'tabular-nums' }}>
                         {s.peringatan_baca_cepat > 0 ? (
                           <button onClick={() => toggleRow(pKey)}
                                   style={{ font: 'inherit', fontVariantNumeric: 'tabular-nums', background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--text)', textDecoration: 'underline dotted' }}
                                   title="Klik untuk lihat slide mana saja yang ketangkap">
                             {s.peringatan_baca_cepat}× <span style={{ fontSize: 10 }}>{pOpen ? '▾' : '▸'}</span>
                           </button>
-                        ) : <span style={{ color: 'var(--text-faint)' }}>0</span>}
+                        ) : <Nol tab={sekali('nol')} />}
                         {s.peringatan_diabaikan > 0 && (
-                          <span title={`${s.peringatan_diabaikan} dari ${s.peringatan_baca_cepat} peringatan itu tetap dipilih "lanjut ke kuis" tanpa baca ulang`}
-                                style={{ marginLeft: 4, color: 'var(--danger)', cursor: 'help' }}>
+                          <Jelas k="abai" rinci={`${s.peringatan_diabaikan} dari ${s.peringatan_baca_cepat} peringatan itu dijawab “lanjut ke kuis” tanpa baca ulang.`} style={{ marginLeft: 4, color: 'var(--danger)' }}>
                             ({s.peringatan_diabaikan} diabaikan)
-                          </span>
+                          </Jelas>
                         )}
                       </td>
                       {/* Kolomnya sengaja tanpa judul & tombolnya samar: yang
@@ -1881,11 +1880,12 @@ export default function CommandCenter() {
                           tampak punya 3 interaksi. Kalau nanti ada kolom baru,
                           tambahkan SEBELUM blok ini. */}
                       <td style={{ padding: '8px 11px', textAlign: 'right' }}>
-                        <button className="btn-sm" disabled={busy}
-                                onClick={() => tandaiSesiUji(s)}
-                                title="Tandai sesi ini sebagai data uji penyusun. Hilang dari semua rekap, tapi barisnya TIDAK dihapus dan bisa dibatalkan.">
-                          tandai uji
-                        </button>
+                        <TombolJelas k="uji" nama="tandai uji">
+                          <button className="btn-sm" disabled={busy}
+                                  onClick={() => tandaiSesiUji(s)}>
+                            tandai uji
+                          </button>
+                        </TombolJelas>
                       </td>
                     </tr>
                     {vOpen && s.video_detail.length > 0 && (
@@ -1937,7 +1937,7 @@ export default function CommandCenter() {
                       ? 'Urut dari yang paling banyak menulis. Slide di dalam tiap peserta urut alur materi.'
                       : 'Disusun mengikuti alur materi.'}
                     {cocreation[0].slide_terramai && cocreation[0].slide_terramai!.jumlah_catatan > 1 && (
-                      <> Paling banyak dicatat: <b>{cocreation[0].slide_terramai!.judul}</b>{' '}
+                      <> <Jelas k="c-ramai">Paling banyak dicatat</Jelas>: <b>{cocreation[0].slide_terramai!.judul}</b>{' '}
                       ({cocreation[0].slide_terramai!.jumlah_catatan} catatan).</>
                     )}
                   </p>

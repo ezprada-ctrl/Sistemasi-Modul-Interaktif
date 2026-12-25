@@ -5,6 +5,8 @@ import { buatXlsx } from '../xlsx';
 import { namaBerkas } from '../namaBerkas';
 import Icon from './Icon';
 import BarProgres from './BarProgres';
+import { Jelas, TombolJelas } from './PopupPenjelasan';
+import { buatSekali } from '../ccPenjelasan';
 
 /* Tab "Refleksi" di Command Center: jawaban blok Refleksi satu modul, per
    peserta (NIP + nama), plus unduhan Excel tiga sheet:
@@ -124,16 +126,18 @@ export default function RefleksiPanel({ password, slug, judul }: { password: str
   if (error) return <p className="hint" style={{ color: 'var(--danger)' }}>{error}</p>;
   if (!items.length) return <p className="hint">Belum ada peserta yang mengirim refleksi di modul ini.</p>;
 
+  const sekali = buatSekali();
   return (
     <>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 12 }}>
         <span className="hint" style={{ margin: 0 }}>
-          <b>{peserta.length}</b> peserta mengirim refleksi · <b>{poin.length}</b> poin
+          <Jelas k="r-jumlah"><b>{peserta.length}</b> peserta mengirim refleksi · <b>{poin.length}</b> poin</Jelas>
         </span>
-        <button className="btn-primary btn-sm" style={{ marginLeft: 'auto' }} onClick={unduh}
-                title="Tiga sheet: Per Peserta, Per Pertanyaan, Rekap Pilihan">
-          <Icon name="download" /> Unduh Excel
-        </button>
+        <TombolJelas k="r-excel" nama="Unduh Excel" style={{ marginLeft: 'auto' }}>
+          <button className="btn-primary btn-sm" onClick={unduh}>
+            <Icon name="download" /> Unduh Excel
+          </button>
+        </TombolJelas>
       </div>
       {terpotong && <p className="hint" style={{ color: 'var(--danger)' }}>⚠ Data kena batas tarikan, yang tampil baru sebagian.</p>}
       <div style={{ overflow: 'auto', maxHeight: '70vh', border: '1px solid var(--border)', borderRadius: 'var(--radius-sm)' }}>
@@ -143,7 +147,9 @@ export default function RefleksiPanel({ password, slug, judul }: { password: str
               {['NIP', 'Nama', 'Waktu kirim', ...poin.map(labelPoin)].map((h, i) => (
                 <th key={i} style={{ ...SEL, ...(i < 2 ? TETAP[i] : null), top: 0, zIndex: i < 2 ? 4 : 3, position: 'sticky',
                                      textAlign: 'left', background: 'var(--surface-2)', verticalAlign: 'bottom',
-                                     minWidth: i > 2 ? 240 : undefined, maxWidth: i > 2 ? 340 : undefined }}>{h}</th>
+                                     minWidth: i > 2 ? 240 : undefined, maxWidth: i > 2 ? 340 : undefined }}>
+                  <Jelas k={i < 2 ? 'r-orang' : i === 2 ? 'r-waktu' : 'r-poin'}>{h}</Jelas>
+                </th>
               ))}
             </tr>
           </thead>
@@ -159,7 +165,7 @@ export default function RefleksiPanel({ password, slug, judul }: { password: str
                     <td key={k.kunci} style={{ ...SEL, minWidth: 240, maxWidth: 340 }}>
                       {t
                         ? <div style={{ maxHeight: 150, overflowY: 'auto', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{t}</div>
-                        : <span style={{ color: 'var(--text-faint)' }}>tidak dijawab</span>}
+                        : <Jelas k="r-kosong" tab={sekali('r-kosong')} style={{ color: 'var(--text-faint)' }}>tidak dijawab</Jelas>}
                     </td>
                   );
                 })}

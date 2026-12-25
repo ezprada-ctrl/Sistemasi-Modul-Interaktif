@@ -1029,8 +1029,9 @@ export async function generateHtmlForZip(module: ModuleData): Promise<string> {
 
 // Panduan cara baca Command Center. Baca terbuka (bukan data pribadi); ubah
 // dikunci password penyunting yang dicek di backend.
-export interface PanduanKolom { nama: string; arti: string; kenapa?: string; curiga?: string }
-export interface PanduanKeputusan { judul: string; isi: string }
+// `kunci` = titik di ccPenjelasan.ts. Data lama tidak punya, jadi diabaikan.
+export interface PanduanKolom { kunci?: string; nama: string; arti: string; kenapa?: string; curiga?: string }
+export interface PanduanKeputusan { kunci?: string; judul: string; isi: string }
 export interface PanduanCC { keputusan: PanduanKeputusan[]; kolom: PanduanKolom[] }
 
 export async function panduanLoad(): Promise<PanduanCC | null> {
